@@ -2142,7 +2142,8 @@ export async function askHeavyWound(actor, declared) {
   const { craftedReading, damageWeapon } = await import("./gear.mjs");
   const reading = item ? craftedReading(item.system?.crafted, { getTrait, difficulties: {}, data: actor.system,
     baseTier: actor.system?.baseTierOfPower ?? 1 }) : null;
-  const tenth = Math.floor((Number(reading?.lifeMax) || 0) / 10);
+  // "By the reduction": no more than the Life Points it has left to lose.
+  const tenth = Math.min(Math.floor((Number(reading?.lifeMax) || 0) / 10), Math.max(0, Number(reading?.lifeLeft) || 0));
   if (!reading || reading.unbreakable || !tenth || !(Number(reading.lifeLeft) > 0)) return declared;
   const yes = await declareQuestion(actor, declared, { key: "heavyWound", slot: "heavyWeapons.wound", title: "Heavy Weapons Specialist",
     tip: "A tenth of its Max Life Points. Once a Round.",
@@ -3187,7 +3188,7 @@ const DIVINE_PAID = new Map();
 /** The pools a price comes out of, as they stand - read again after paying, for what the paying took (paidSince). */
 export function poolSnapshot(actor) {
   return { ki: Number(actor?.system?.ki?.value) || 0, capacity: Number(actor?.system?.capacity?.spent) || 0,
-    divine: Number(actor?.system?.divineKi?.value) || 0 };
+    divine: Number(actor?.system?.divineKi?.value) || 0, stamina: staminaLeft(actor) };
 }
 
 /** What was paid since that snapshot: Ki Points, Capacity and Divine Ki Points - Divine Counter gives them back. */
@@ -3204,7 +3205,7 @@ export function divineCostPaid(declared) {
 export function paidSince(actor, before) {
   const now = poolSnapshot(actor);
   return { ki: Math.max(0, before.ki - now.ki), capacity: Math.max(0, now.capacity - before.capacity),
-    divine: Math.max(0, before.divine - now.divine) };
+    divine: Math.max(0, before.divine - now.divine), stamina: Math.max(0, (Number(before.stamina) || 0) - now.stamina) };
 }
 
 export async function refundManeuverCost(actor, maneuver) {
@@ -4815,7 +4816,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   const featureRows = [...asks.values()].map(({ ask, profiles }) => `<label class="dbu-aw-opt"${profiles
     ? ` data-aw-profiles="${esc(profiles.join(" "))}"` : ""}><span>${esc(ask.label)}</span>
       <input type="number" name="feature-${esc(ask.field)}" value="0" min="0" max="${ask.max ?? 99}"/><em>${esc(ask.hint)}</em></label>`).join("");
-  const weaponPick = Array.isArray(win.weapons) ? `<select name="awWeapon"><option value="">Unarmed</option>${win.weapons.map(entry =>
+  const weaponPick = Array.isArray(win.weapons) ? `<select name="awWeapon">${win.armedOnly ? "" : '<option value="">Unarmed</option>'}${win.weapons.map(entry =>
     `<option value="${esc(entry.value)}" data-foundation="${esc(entry.foundation)}">${esc(entry.label)}</option>`).join("")}</select>` : "";
   // A Modifier Maneuver's own question (Called Shot's area and aim), shown while it is ticked.
   const modifierNotes = (win.modifiers ?? []).filter(entry => entry.asks).map(entry => section(entry.name, `

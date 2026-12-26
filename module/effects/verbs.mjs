@@ -667,9 +667,19 @@ export const VERBS = Object.freeze({
        + "how many Energy Charges in all (chat.mjs markedEnergyCharge) - Concentrated Blue's."
   },
   maneuverOutOfSequence: {
+    args: [1, 3],
+    names: [0, 1, 2],
+    doc: "A Maneuver of yours out of sequence, by its id - Petite Genius (3)'s Movement (chat.mjs maneuverOutOfSequence). After it, any of: "
+      + "uncounted (its limit neither asked nor counted), each-turn (once during each Turn), determined (the Determined State for its duration)."
+  },
+  powerUpWithMore: {
+    args: [1, 1],
+    doc: "The Power Up out of sequence, and so many stacks of Power more from that use of it, once it is made (chat.mjs powerUpWithMore)."
+  },
+  useBack: {
     args: [1, 1],
     names: [0],
-    doc: "A Maneuver of yours out of sequence, by its id - Petite Genius (3)'s Movement (chat.mjs maneuverOutOfSequence)."
+    doc: "The latest use of a limited Maneuver given back, by its id (chat.mjs useBack)."
   },
   blueprintPower: {
     args: [0, 0],

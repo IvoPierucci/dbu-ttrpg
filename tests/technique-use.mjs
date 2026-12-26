@@ -72,6 +72,13 @@ check("and the ground's Environment does not reach you up high",
      restricted("restricted-environment", "lava-environment")),
    Boolean(U.whyNotTechnique(actor({ battlefield: { highEnvironment: 1, environment: "lava-environment" } }),
      restricted("restricted-environment", "lava-environment")))], ["", true]);
+{
+  // Restricted - Weapon: by Category, by the one Weapon; Restricted - Stance: by the Stance's mark, its name as typed once too (2026-12-26).
+  const blade = { id: "w1", type: "gear", system: { equipped: true, crafted: { kind: "weapon", category: "slashing", weaponType: "physical" } } };
+  const by = (id, chosen, held = [], extra = {}) => Boolean(U.whyNotTechnique({ ...actor(extra), items: held }, { ...restricted(id, chosen), foundation: "physical" }));
+  check("Restricted - Weapon: none in hand, its Category, another, that one Weapon, another one", [by("restricted-weapon", "slashing"), by("restricted-weapon", "slashing", [blade]),
+    by("restricted-weapon", "crushing", [blade]), by("restricted-weapon", "w1", [blade]), by("restricted-weapon", "w2", [blade])], [true, false, true, false, true]);
+}
 check("Restricted - State", [Boolean(U.whyNotTechnique(actor(), restricted("restricted-state", "raging"))),
   U.whyNotTechnique(actor({ states: { raging: 1 } }), restricted("restricted-state", "raging"))], [true, ""]);
 check("Restricted - Weather, whatever its Tier",

@@ -4,6 +4,8 @@ kind: conditions
 maxStacks: 1
 # Not a Combat Condition: the Stance Maneuver's mark, held till another Stance takes its place or it is left.
 combatCondition: no
+# What a Technique may be Restricted to (technique-use.mjs stanceWanted).
+stance: yes
 source: Martial Skill
 description: >
   Increase your Defense Value and Speeds by 1(T), but reduce your Soak Value by 1(T).

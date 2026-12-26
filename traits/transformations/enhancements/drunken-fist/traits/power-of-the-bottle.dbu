@@ -31,6 +31,7 @@ if (inState("drunk")) {
 
 # (3) An Opponent's Attacking Maneuver dodged: a stack of Toppling (max. 3).
 [triggered/dodged-attack, effect 3]
+requires dodgedOpponent;
 toppling.stacks += 1;
 
 # (4) Spent on an attack: Strike and Wound 1(T) a stack - asked at its Strike (chat.mjs stacksOnRoll).

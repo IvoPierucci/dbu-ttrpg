@@ -5,6 +5,8 @@ slot: mastery
 mastery: 1
 # Its [Permanent] effects: they hold outside the Transformation too.
 permanent: 1
+# (2) Growth up to 4 levels.
+aspectMax: Growth 4
 description: >
   You are extremely adept at manipulating your size and making use of that increased bulk in combat.
 text: >
@@ -17,7 +19,7 @@ text: >
 
 ---
 
-# (1)(2) Its 4th Grade and Growth 4: said on its Grade box.
+# (1) Its 4th Grade: its Grade box. (2) Its header.
 
 # (3) Damage Reduction 1/2 (rounded up) of G(T).
 [passive, effect 3]

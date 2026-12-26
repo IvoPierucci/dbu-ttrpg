@@ -49,9 +49,11 @@ if (stacksAtLeast(4, "progressstrike", "progressdodge", "progresswound")) {
 
 # (5) Knocked through a Health Threshold by an Opponent's attack, or knocking one through, once a Round: a stack of Progress.
 [triggered/threshold, 1/round, effect 5]
+requires knockedByOpponent;
 gainOneOf(progressstrike, progressdodge, progresswound);
 
 [triggered/knock-through, 1/round, effect 5]
+requires knockedOpponent;
 gainOneOf(progressstrike, progressdodge, progresswound);
 
 # (6) At the start of your turn with 6 stacks, once an Encounter: an Action spent, the Flow State till the Encounter ends.

@@ -26,8 +26,11 @@ allow multiProfile.timeMore;
 [passive, effect 4]
 allow timeControl.noDrain;
 
-# (2) The Unique Abilities with 'Time' in their name 2(T) cheaper: Time Freeze, Time Seal, Time Reversion.
+# (2) The Unique Abilities with 'Time' in their name 2(T) cheaper.
 [passive, effect 2]
 time-freeze.kiCost -= 2(T);
 time-seal.kiCost -= 2(T);
 time-reversion.kiCost -= 2(T);
+time-skip.kiCost -= 2(T);
+time-labyrinth.kiCost -= 2(T);
+space-time-connection.kiCost -= 2(T);

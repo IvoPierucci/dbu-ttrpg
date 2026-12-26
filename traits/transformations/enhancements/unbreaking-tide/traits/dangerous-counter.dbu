@@ -30,7 +30,8 @@ if (!ownTurn) {
 requires !hitUncounted;
 maneuverOutOfSequence(basic-attack);
 
-# (4) Once an Encounter, with (3): the Determined State for that attack.
-[triggered/hit-not-knocked, 1/encounter, effect 4]
+# (4) Once an Encounter, (3) triggered with it: the same Adversary Action and Basic Attack, made in the Determined State for its duration - taken in
+# (3)'s place, one or the other.
+[triggered/hit-not-knocked, 1/encounter, costs 1 counter, outOfSequence, effect 4]
 requires !hitUncounted;
-enterState(determined, 1, turn);
+maneuverOutOfSequence(basic-attack, determined);

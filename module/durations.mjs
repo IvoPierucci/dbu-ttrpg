@@ -23,7 +23,7 @@
  * from keeping every buff on them for the rest of the Encounter.
  */
 
-import { lowerState, setCondition, replaceObject, stateSumOf } from "./conditions.mjs";
+import { lowerState, setCondition, replaceObject, stateSumOf, writeOn } from "./conditions.mjs";
 
 /** The edges a duration can end on. */
 export const EDGES = Object.freeze({
@@ -123,11 +123,7 @@ export async function lasting(actor, { kind, key, edge, next = false, source = "
   // is the first to set one from the other side: the Damage is applied by whoever plays
   // the one who took it, and the clock is the attacker's.
   const changes = { "system.timed": [...(actor.system.timed ?? []), entry] };
-  if (actor.isOwner === false) {
-    const { requestActorUpdate } = await import("./chat.mjs");
-    await requestActorUpdate(actor, changes);
-  }
-  else await actor.update(changes);
+  await writeOn(actor, changes);
   return true;
 }
 
@@ -373,7 +369,7 @@ export async function endedBy(actor, moment) {
     // Written first, as `edgeReached` writes first: taking the thing off re-derives the
     // character and can fire Moments of its own, and an entry still on the list while
     // that happens is an entry that can be ended twice.
-    await owner.update({ "system.timed": held.filter(entry => !done.includes(entry)) });
+    await writeOn(owner, { "system.timed": held.filter(entry => !done.includes(entry)) });
 
     for (const entry of done) {
       await takeOff(owner, entry);
@@ -426,7 +422,7 @@ export async function clockOff(subject, kind, keys = []) {
     if (kept.length === held.length) continue;
 
     dropped += held.length - kept.length;
-    await owner.update({ "system.timed": kept });
+    await writeOn(owner, { "system.timed": kept });
   }
 
   return dropped;
@@ -516,7 +512,7 @@ async function takeOff(owner, entry) {
     else delete resources[entry.key];
 
     // Run out by its clock - what answers that is asked in edgeReached, not again by the Power-lost hook (registerPowerLossHooks).
-    return actor.update({ "system.resources": replaceObject(resources) }, { dbuPowerClock: true });
+    return writeOn(actor, { "system.resources": replaceObject(resources) }, { dbuPowerClock: true });
   }
 
   if (entry.kind === KINDS.DOT) {
@@ -524,10 +520,10 @@ async function takeOff(owner, entry) {
     // Combat Round are two clocks, and a stack that arrived later must not be taken off
     // by a clock that started sooner.
     const left = Math.max(0, (actor.system.dotStacks ?? 0) - 1);
-    return actor.update({ "system.dotStacks": left });
+    return writeOn(actor, { "system.dotStacks": left });
   }
 
-  if (entry.kind === KINDS.DRAIN) return actor.update({ "system.statDrain": 0 });
+  if (entry.kind === KINDS.DRAIN) return writeOn(actor, { "system.statDrain": 0 });
 
   if (entry.kind === KINDS.ZONE) return (await import("./zones.mjs")).closeZone(entry.key);
 

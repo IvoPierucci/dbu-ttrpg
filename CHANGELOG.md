@@ -5,7 +5,22 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **States, Resources and durations on another player's character** (Conduit of Spirit (3), Glowing Gaze (6), Hocus Pocus, Yardrat Genes (2), turning a
+  transfigured character back...) go through the GM. A player's client was refused, and the effect stopped halfway with its price paid.
+- **A Duel's start** gives each part of the Ki Wager back to what paid it: a United Attack joiner's Divine Ki, Desperation's Life Points, an Adversary's
+  Narrative Stamina. It came back as Ki. What nobody paid as a wager (Final Chance, Genki, Blazing God (2)) does not come back. A Duel wager paid in Narrative
+  Stamina takes the Stamina: it took Ki.
+- **Restricted - Weapon** and **Restricted - Stance** are read: with another Weapon or in another Stance, the Technique is not used. They did nothing.
+- **Divine Flame** in the Power Up's place on the offers of a card too (Power of the Hera (3), Skill of the Watcher, Trusted Ally...).
+- **Giant Form and Great Namekian**, 4th Grade: Growth reaches 4 levels, Colossal. It stayed at 3.
+- **Sinful Soliloquy** comes back with Incessant Monologue (5), and (4) is Combat Recovery as if 2 Actions were spent. **Quick Foe:** (4) is once each Turn and is not
+  one of the Round's Movements; (6) does not count towards Break Free's limit.
+- **Dominion Over Time (2):** the other three 'Time' Unique Abilities cheaper as well. **Super Armor (4)** goes up with You Can't Win. **FTL (1):** no Heartbeat in
+  the 1st Grade. **Dangerous Counter (4)** pays (3)'s Adversary Action and lasts that attack. **Villainous Crash (6)** asks how many stacks. **Class Up's Hero:** its
+  stack only once the Power Up is made. **Frenzied Assault (4)** and **Unpredictable Combat (5)** cover the Cross Counter made with a Signature Technique.
+- **Divine Roar** and **Explosion Sorcery** no longer Defeat a Special Minion or a Duplicate. **Unify** rolls 2d10(bT) as dice. **Long Shot** counts 9 Squares, whatever your
+  Size. **High Risk Battler (2)** never lowers Ki Points already past the Maximum. **Heavy Weapons Specialist (2)** gives no more than the Weapon lost.
+- **Willpower (2)** rolls twice on a Saving Throw against a DC, and the windows of a Block, Power Flare, Saviour and a Saving Throw show the die as it is rolled.
 
 ## 0.3.85
 

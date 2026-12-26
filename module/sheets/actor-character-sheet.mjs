@@ -3966,7 +3966,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     if (!save) return;
 
     const ready = await prepareRoll(this.actor, [], `${save.label} Saving Throw`, "", { formula: {
-      base: DBUCharacterData.BASE_DIE,
+      base: (await import("../chat.mjs")).baseDieFormula(this.actor, "save"),
       parts: [{ label: save.label, value: save.value, workings: workingsTable(this.actor.system, `save.${key}`) }] } });
     if (!ready) return;
 
@@ -9932,7 +9932,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const save = this.actor.system.savingThrows?.[key];
     if (!save) return null;
     const ready = await prepareRoll(this.actor, [], `${save.label} Saving Throw`, `DC ${dc}`, { formula: {
-      base: DBUCharacterData.BASE_DIE,
+      base: (await import("../chat.mjs")).baseDieFormula(this.actor, "save"),
       parts: [{ label: save.label, value: save.value, workings: workingsTable(this.actor.system, `save.${key}`) }] } });
     if (!ready) return "closed";
     const total = await this.#rollCheck({
@@ -9941,6 +9941,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       criticalDice: this.actor.system.dice.critical.formula,
       criticalTarget: save.criticalTarget,
       naturalAdd: Number(this.actor.system.saveNatural) || 0,
+      // Willpower (2), as any Saving Throw's.
+      twice: this.actor.system.effects?.slots?.["save.baseDieTwice"] === true,
       target: { label: "DC", tn: dc },
       settles
     });

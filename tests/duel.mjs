@@ -99,7 +99,7 @@ const U = await import(modUrl("united-attack.mjs"));
     const chat = read("module", "chat.mjs");
     check("the window's most is the fullest pool's, paid from the chip's, and a tie gives it back to that pool", [
       chat.includes("held: kiHeldMost(actor) });"), chat.includes('reason: "the Duel\'s Ki Wager", capacity: 0, pool: asked.pool })'),
-      chat.includes('await requestActorUpdate(who, (entry.pool === "dkp")')], [true, true, true]);
+      chat.includes('divine: entry.pool === "dkp", stamina: entry.stamina, uncounted: true }));')], [true, true, true]);
   }
   check("everyone else: 1/10", D.duelWagerCap(actor(45, 100)), 4);
   check("never more Ki than they have", D.duelWagerCap(actor(45, 9), { primary: true }), 9);
@@ -186,7 +186,7 @@ const U = await import(modUrl("united-attack.mjs"));
        { "system.ki.value": 35, "system.capacity.spent": 40 }, { "system.divineKi.value": 5, "system.capacity.spent": 33 }, { "system.life.value": 15, "system.capacity.spent": 40 }]);
     const chat = read("module", "chat.mjs");
     check("both ways through it, the Divine Ki wager marked", [chat.includes("await requestActorUpdate(who, wagerReturnChanges(who.system, entry));"),
-      chat.includes("await requestActorUpdate(who, wagerReturnChanges(who.system, entry, -1));"), chat.includes("(attack.wagerFromDivine && !life) ? { divine: true }")],
+      chat.includes("await requestActorUpdate(who, wagerReturnChanges(who.system, entry, -1));"), read("module/duel.mjs").includes("(attack?.wagerFromDivine && !life) ? { divine: true }")],
       [true, true, true]);
   }
   check("an Out-of-Sequence attack spent no Action to give back",
@@ -215,7 +215,26 @@ const U = await import(modUrl("united-attack.mjs"));
     CHAT.includes("if (!attackIsReady(attack) || (attack.pending ?? []).length || duelRunning(attack) || endedByDuel(attack) || attack.sacrifice?.pending\n"), true);
   check("the others wait for its winner",
     CHAT.includes("const waiting = unresolved && (duelRunning(attack) || Boolean(duelSideOf(attack, actor.uuid)));"), true);
-  check("the attacker gets their wager back", CHAT.includes("const returned = [{ uuid: attack.attackerUuid, amount: own, life,"), true);
+  check("the attacker gets their wager back", CHAT.includes("const returned = [...initialWagerEntries(attack, joinersWager),"), true);
+  // Each part of it for the pool that paid it (2026-12-26).
+  {
+    const of = attack => D.initialWagerEntries({ attackerUuid: "a", ...attack }, attack.joiners ?? 0);
+    check("the initial wager by what paid it: Divine Ki; Desperation's Life Points apart, no Capacity; the joiners' and what nobody paid left out", [
+      of({ kiWager: 30, wagerFromDivine: true, joiners: 10 }), of({ kiWager: 18, desperationLife: 8 }), of({ kiWager: 25, wagerNotPaid: 25 }),
+      of({ kiWager: 20, wagerStamina: 12 })],
+      [[{ uuid: "a", amount: 20, life: false, divine: true }], [{ uuid: "a", amount: 10, life: false }, { uuid: "a", amount: 8, life: true, uncounted: true }],
+        [{ uuid: "a", amount: 0, life: false }], [{ uuid: "a", amount: 20, life: false, stamina: 12 }]]);
+    check("what of a wager the Narrative Stamina paid: apart in it, beside a cost in it, paid with the cost", [
+      D.wagerFromStamina({ wager: 10, stamina: 6, costPool: "dkp", wagerPool: "ns" }), D.wagerFromStamina({ wager: 10, cost: 8, stamina: 8, costPool: "ns", wagerPool: "ki" }),
+      D.wagerFromStamina({ wager: 10, cost: 8, stamina: 12, costPool: "ns", wagerPool: "ns" })], [6, 0, 4]);
+    const system = { ki: { value: 10, max: 100 }, capacity: { spent: 20 }, narrativeStamina: { value: 3 }, life: { value: 40, max: 100, min: 0 }, divineKi: { value: 5, max: 50 } };
+    check("given back there: the Stamina with no Capacity, the Life Points of Desperation with none", [
+      D.wagerReturnChanges(system, { amount: 20, stamina: 12 }), D.wagerReturnChanges(system, { amount: 8, life: true, uncounted: true }),
+      D.wagerReturnChanges(system, { amount: 6, divine: true, uncounted: true })], [
+      { "system.ki.value": 18, "system.capacity.spent": 12, "system.narrativeStamina.value": 15 }, { "system.life.value": 48 }, { "system.divineKi.value": 11 }]);
+    check("kept on the attack and on whoever joins it", [CHAT.includes("{ desperationLife: desperationLifeOf({ desperationLife }) }"), CHAT.includes("wagerNotPaid: (Number(freeWager) || 0)"),
+      read("module", "united-attack.mjs").includes("...(wagerDivine ? { wagerFromDivine: true } : {}),")], [true, true, true]);
+  }
   check("both kinds of Diminishing for the initiator",
     /"system\.attacksThisRound": \(Number\(actor\.system\.attacksThisRound\) \|\| 0\) \+ 1,\s*"system\.diminishingDefense"/.test(CHAT),
     true);

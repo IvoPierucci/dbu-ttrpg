@@ -171,7 +171,7 @@ check("the Strike and Wound read the rows, Power Burst, Last Legs, Twin/Dead-Lin
    "linked: attack.technique?.linked?.strike", "...techniqueWoundParts(attacker, attack),",
    "linked: attack.technique?.linked?.wound"].every(bit => CHAT.includes(bit)), true);
 check("per target: Long Shot, Short Range, Trick Attack, Sky Assault, Condition, Karmic",
-  ["techniqueStrikePartsAgainst(attacker, attack,", "{ longRange: atLongRange(attacker, target), outsideMelee: Boolean(whyNotWithinMelee(attacker, target, \"\")),",
+  ["techniqueStrikePartsAgainst(attacker, attack,", "{ longRange: longShotAway(attacker, target), outsideMelee: Boolean(whyNotWithinMelee(attacker, target, \"\")),",
    "weapon.ignoresLongRange || skyWaived", "alreadyConditioned: conditionAlreadyOn(attack, target)",
    "+ karmicSteps(attacker, attack, target)"].every(bit => CHAT.includes(bit)), true);
 check("the Damage: the Technique's parts, Armor-Piercing, Broken at the hit, Peppering Blows",

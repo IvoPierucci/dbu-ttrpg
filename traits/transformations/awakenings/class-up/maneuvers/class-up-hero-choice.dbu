@@ -8,6 +8,8 @@ requiresTarget: false
 usageLimit: 1/encounter
 # A Special Maneuver, open while its Trait effect applies (its `allow`).
 special: true
+# The Maneuver it makes: with no uses of it left, none of this one.
+makes: power-up
 source: Core Rule
 description: >
   Use the Power Up Maneuver as an Instant Maneuver. If you do, gain an additional stack of Power from this use of the Power Up Maneuver.
@@ -21,6 +23,4 @@ text: >
 ---
 
 [on used]
-maneuverOutOfSequence(power-up);
-power.stacks += 1;
-expires(power, next-turn);
+powerUpWithMore(1);

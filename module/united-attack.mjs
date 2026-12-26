@@ -19,9 +19,10 @@ import { applySlot } from "./effects/interpreter.mjs";
 import { areAllies } from "./allies.mjs";
 import { isCharacter } from "./actor-types.mjs";
 import {
-  getManeuver, maneuverKiCost, maneuverUsesLeft, recordManeuverUse, spendManeuverCost, squaresAway,
+  getManeuver, maneuverKiCost, maneuverUsesLeft, paidSince, poolSnapshot, recordManeuverUse, spendManeuverCost, squaresAway,
   whyNotAnotherInstant
 } from "./maneuvers.mjs";
+import { wagerFromStamina } from "./duel.mjs";
 import { featureDef, maxRanks } from "./technique.mjs";
 import { featureRanks, POWER_SHOT_MAX_RANKS } from "./signature.mjs";
 import { techniqueUseEntries, whyNotTechnique } from "./technique-use.mjs";
@@ -307,10 +308,15 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
   const relied = relyOpen && Boolean(answer.relied);
   const noAction = free || synced || raged || relied;
   if (!noAction && !await spendActions(joiner, 1)) return null;
+  const pools = poolSnapshot(joiner);
   if (!await spendManeuverCost(joiner, { name: united.name }, cost + wager)) {
     if (!noAction) await refundActions(joiner, 1);
     return null;
   }
+  // Which pool paid the wager, the one price with the cost: a Duel gives it back there (chat.mjs returnInitialWagers).
+  const paid = paidSince(joiner, pools);
+  const wagerDivine = (wager > 0) && (paid.divine > 0);
+  const wagerStamina = wagerFromStamina({ wager, cost, stamina: paid.stamina });
   if (ignored) await spendIgnored(joiner);
   if (synced) await joiner.setFlag("dbu-ttrpg", "superiorUnitedEncounter", encounter);
   if (raged) await joiner.setFlag("dbu-ttrpg", "dragonRageRound", round);
@@ -347,6 +353,8 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
     choices: choice?.technique.featureChoices ?? {},
     cost,
     wager,
+    ...(wagerDivine ? { wagerFromDivine: true } : {}),
+    ...(wagerStamina ? { wagerStamina } : {}),
     wound: bonus.value,
     modifier: bonus.modifier,
     attributeLabel: (bonus.attribute === "magic") ? "Magic" : "Force",

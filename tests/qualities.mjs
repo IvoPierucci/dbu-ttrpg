@@ -411,10 +411,10 @@ const check = (label, actual, expected) => {
 
   const { KINDS } = await import(modUrl("durations.mjs"));
   const takeOff = new Function("KINDS", "setState", "setCondition", "replaceObject",
-    "fromUuidSync", "console",
+    "fromUuidSync", "console", "writeOn",
     `${DURATIONS.slice(from, to)}\nreturn takeOff;`)(
       KINDS, async () => true, async () => true, v => v, () => null,
-      { warn: () => {} });
+      { warn: () => {} }, (actor, changes, options) => actor.update(changes, options));
 
   const burning = {
     system: { dotStacks: 2 },

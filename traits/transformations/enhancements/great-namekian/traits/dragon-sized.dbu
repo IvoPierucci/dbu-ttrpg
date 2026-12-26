@@ -5,6 +5,8 @@ slot: mastery
 mastery: 1
 # Its [Permanent] effects: they hold outside the Transformation too.
 permanent: 1
+# (2) Growth up to 4 levels.
+aspectMax: Growth 4
 description: >
   You have grown to such proportions that you dwarf even the greatest of titans.
 text: >

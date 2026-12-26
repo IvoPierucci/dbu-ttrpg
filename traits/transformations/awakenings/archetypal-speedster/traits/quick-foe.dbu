@@ -31,9 +31,9 @@ allow maneuver.break-free;
 [passive, effect 3]
 chargingAssault.capPerTier += 4;
 
-# (4) Once a Turn, dodging an Attacking Maneuver: an Adversary Action for the Movement Maneuver out of sequence.
+# (4) Once during each Turn, dodging an Attacking Maneuver: an Adversary Action for the Movement Maneuver out of sequence, not one of its Round.
 [triggered/dodged-attack, costs 1 counter, outOfSequence, effect 4]
-maneuverOutOfSequence(movement);
+maneuverOutOfSequence(movement, uncounted, each-turn);
 
 # (5) Moving on an Opponent's Turn: Dodge 1(T) for the rest of it - ticked as the Movement Maneuver is declared on another's turn.
 [triggered/declare-maneuver, toggle, effect 5]
@@ -42,8 +42,7 @@ dodge += 1(T);
 
 # (6) Your turn beginning: an Adversary Action for Break Free out of sequence, its 1/Round not counted.
 [triggered/start-of-turn, costs 1 counter, outOfSequence, effect 6]
-break-free.uses += 1;
-maneuverOutOfSequence(break-free);
+maneuverOutOfSequence(break-free, uncounted);
 
 # (7) No Opponent in a Large Sphere on you: Basic Attack, Signature Technique, Power Up or Energy Charge out of sequence.
 [triggered/start-of-round, outOfSequence, effect 7]

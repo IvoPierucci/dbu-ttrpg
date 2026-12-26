@@ -13,7 +13,7 @@ import { desperationCost, desperationEffect, desperationHolders, payDesperation 
 import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, opponentsWithin, SPHERE_RADIUS, withinGuidance } from "./guidance.mjs";
 import { entryEffectLine, plainText, slotEffectLine } from "./racial.mjs";
 import { getRace } from "./races.mjs";
-import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelParticipants, duelRunning, duelSideOf, duelSides, duelTieLoss,
+import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelParticipants, duelRunning, duelSideOf, duelSides, duelTieLoss, initialWagerEntries, wagerFromStamina,
   duelTotal, duelUnderway, duelWaitingOn, duelWagerCap, duelWagerRows, endedByDuel, powerDuelWound, settleDuelClash, wagerReturnChanges, whyNotDuel,
   woundResourceStacks, woundResources } from "./duel.mjs";
 import { featureDef } from "./technique.mjs";
@@ -107,6 +107,7 @@ import { kiCostTier,
   whyNotMinionManeuver,
   whyNotCopyClone,
   minionRoom,
+  squaresAway,
   throughBasicAttack
 } from "./maneuvers.mjs";
 import { appliedTraits, boughtTraits, evasionOf, uniqueDefinitionOf } from "./unique.mjs";
@@ -4796,7 +4797,7 @@ async function settleBlockade(message, clash) {
  * at what the library declares, like every other write to the bag.
  */
 export async function setResource(actor, name, stacks, { lost = false, options = {} } = {}) {
-  const { replaceObject } = await import("./conditions.mjs");
+  const { replaceObject, writeOn } = await import("./conditions.mjs");
   const { resourceLimits } = await import("./effects/traits.mjs");
 
   const held = { ...(actor.system.resources ?? {}) };
@@ -4813,7 +4814,8 @@ export async function setResource(actor, name, stacks, { lost = false, options =
   const mine = timed.filter(entry => (entry.kind === "resource") && (entry.key === name) && !entry.on)
     .sort((a, b) => (Number(a.edges) || 1) - (Number(b.edges) || 1));
   const orphans = (capped < before) ? mine.slice(0, Math.max(0, mine.length - capped)) : [];
-  const done = await actor.update({ "system.resources": replaceObject(held),
+  // Another player's too - an Ally's Adaptation Points on your Combat Roll (Yardrat Genes (2)), who was an Item turned back.
+  const done = await writeOn(actor, { "system.resources": replaceObject(held),
     ...(orphans.length ? { "system.timed": timed.filter(entry => !orphans.includes(entry)) } : {}) }, options);
   // Adaptation Points spent - not lost (Demon Genes (3)'s `lost`): adaptation-spent, how many (Genetic Focus: Angel's).
   if ((name === "adaptation") && !lost && (capped < before)) await answerFor(actor, "adaptation-spent", { spent: before - capped });
@@ -12865,19 +12867,20 @@ function hitRollData(actor, attack) {
   const dice = combatDiceGroups(actor);
   const diceOf = roll => combatDiceGroups(actor, null, roll);
   const base = DBUCharacterData.BASE_DIE;
+  const baseOf = roll => baseDieFormula(actor, roll);
   const charges = (Number(attack.energyCharges) || 0) + (Number(attack.powerShot) || 0);
   return {
     block: { what: `Strike Roll &middot; Block, with your Shield &middot; ${attack.result?.strike ? strikeWorth(attack, attack.result.strike, targetResult(attack, actor.uuid)) : "?"} to beat`,
-      formula: { base, dice: diceOf("strike"),
+      formula: { base: baseOf("strike"), dice: diceOf("strike"),
         parts: windowParts(actor, [{ label: "Strike", value: actor.system.combat?.strike ?? 0, workingsKey: "strike" }], "strike") } },
     barrier: { what: "Wound Roll &middot; Barrier &middot; taken off the Damage",
-      formula: { base, dice: diceOf("wound"),
+      formula: { base: baseOf("wound"), dice: diceOf("wound"),
         parts: windowParts(actor, barrierParts(actor, "energy"), "wound", "energy") } },
     deflect: { what: "Might Clash &middot; Deflect &middot; against the attacker",
       formula: { base, dice, parts: [{ label: "Might", value: Number(actor.system.might) || 0 },
         ...(charges ? [{ label: "Energy Charges and Power Shot", value: -charges * tier }] : [])] } },
     flare: { what: "Wound Roll &middot; Power Flare &middot; now, before theirs",
-      formula: { base, dice: diceOf("wound"),
+      formula: { base: baseOf("wound"), dice: diceOf("wound"),
         parts: windowParts(actor, flareParts(actor, fromUuidSync(attack.attackerUuid ?? ""), attack, targetResult(attack, actor.uuid)), "wound", targetResult(attack, actor.uuid)?.defenceFoundation || "energy") } }
   };
 }
@@ -13289,7 +13292,7 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     }
     if (man === "saviour") {
       const save = actor.system.savingThrows?.impulsive;
-      return show("Clash &middot; Impulsive vs Impulsive/Cognitive &middot; against the attacker", formulaHtml({ base: DBUCharacterData.BASE_DIE, dice: [],
+      return show("Clash &middot; Impulsive vs Impulsive/Cognitive &middot; against the attacker", formulaHtml({ base: baseDieFormula(actor, "save"), dice: [],
         parts: [{ label: save?.label ?? "Impulsive", value: Number(save?.value) || 0 }] }));
     }
     if (entry.flare) {
@@ -22892,8 +22895,10 @@ export async function unify(actor, aimed, card = null) {
   const { setCondition } = await import("./conditions.mjs");
   const said = [];
   for (const other of aimed) {
-    const roll = await new Roll("2d10").evaluate();
-    const amount = roll.total * Math.max(1, Number(other.system?.baseTierOfPower) || 1) + (Number(other.system?.surgency) || 0);
+    // 2d10(bT): so many dice, as every other (Treatment's, Repair's).
+    const dice = `${2 * Math.max(1, Number(other.system?.baseTierOfPower) || 1)}d10`;
+    const roll = await new Roll(dice).evaluate();
+    const amount = roll.total + (Number(other.system?.surgency) || 0);
     const life = actor.system.life ?? {};
     const ki = actor.system.ki ?? {};
     await actor.update({
@@ -22905,7 +22910,7 @@ export async function unify(actor, aimed, card = null) {
     await (await import("./transformations.mjs")).ensureConditionAwakening(actor, "unified-awakening");
     await removeFromEncounter(other);
     said.push(`${other.name} becomes part of ${actor.name}: a stack of the Unified Lesser Awakening, `
-      + `${amount} Life and Ki Points back (2d10 ${roll.total} x ${Math.max(1, Number(other.system?.baseTierOfPower) || 1)} + Surgency).`);
+      + `${amount} Life and Ki Points back (${dice} ${roll.total} + Surgency).`);
   }
   if (card && said.length) await settledNote(card, said.join(" "));
 }
@@ -23175,7 +23180,8 @@ export async function highRiskForgo(actor, before) {
   const answer = await askPlayerChoice(actor, `${actor.name}: High Risk Battler - ${gained} Life Points`,
     [{ value: "keep", label: `Keep the ${gained} Life Points` }, { value: "forgo", label: `Forgo them: ${ki} Ki Points` }]);
   if (answer !== "forgo") return;
-  const kiMax = Number(actor.system.ki?.max) || 0;
+  // The most they may be brought to - past the Maximum where an effect lets them (`ki.ceiling`), never lowered by regaining.
+  const kiMax = Number(actor.system.ki?.ceiling ?? actor.system.ki?.max) || 0;
   // Written by the client that wrote the Life Points - an owner of them.
   await actor.update({ "system.life.value": before,
     "system.ki.value": Math.min(kiMax, (Number(actor.system.ki?.value) || 0) + ki),
@@ -24494,26 +24500,62 @@ function deniedBlocks(attack, actor) {
 /** What being hit answers with against that attack: the Automatic ones alone where it denies the rest. */
 const hitAnswering = (attack, actor, options = {}) => (answersDenied(attack, actor) ? { ...options, mode: "automatic" } : options);
 
-/** A Maneuver of theirs out of sequence, by its id - Petite Genius (3)'s Movement. Unspent where none is made. */
-export async function maneuverOutOfSequence(actor, id) {
+/**
+ * A Maneuver of theirs out of sequence, by its id - Petite Genius (3)'s Movement. Unspent where none is made. What else is said of it: `uncounted`, no
+ * use of its limit and none needed (Quick Foe (6)'s "ignoring its [1/Round] limitation"); `each-turn`, once during each Turn, whoever's (its (4));
+ * `determined`, in the Determined State for its duration (Dangerous Counter (4)).
+ */
+export async function maneuverOutOfSequence(actor, id, ...how) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
-  return (await ownOutOfSequence(actor, id)) ? undefined : UNSPENT;
+  const turn = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}:${game.combat?.combatant?.id ?? ""}`;
+  const once = how.includes("each-turn") && Boolean(game.combat?.started);
+  if (once && (actor?.getFlag?.(SCOPE, `oosTurn-${id}`) === turn)) {
+    ui.notifications.warn(`${actor.name}: already used this Turn.`);
+    return UNSPENT;
+  }
+  if (!await ownOutOfSequence(actor, id, "", { uncounted: how.includes("uncounted"), determined: how.includes("determined") })) return UNSPENT;
+  if (once) await requestActorUpdate(actor, { [`flags.${SCOPE}.oosTurn-${id}`]: turn });
 }
 
-async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "", enteringThrough = null, determined = false, targetUuid = "" } = {}) {
+/**
+ * The Power Up out of sequence with stacks of Power more from that use of it - Class Up's Hero: once it is made, never before (put away or with no
+ * use left, the stack was had all the same). Each on its clock, as the Power Up's own.
+ */
+export async function powerUpWithMore(actor, more = 1) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  if (!await ownOutOfSequence(actor, "power-up")) return UNSPENT;
+  const held = () => Number(actor.system.resources?.power?.stacks) || 0, before = held();
+  await setResource(actor, "power", before + Math.max(1, Number(more) || 1));
+  const { lasting, EDGES, KINDS } = await import("./durations.mjs");
+  for (let n = before; n < held(); n += 1) await lasting(actor, { kind: KINDS.RESOURCE, key: "power", edge: EDGES.END, next: true, source: "Power Up" });
+}
+
+/** The latest use of a limited Maneuver given back - "regain your use of the Sinful Soliloquy Villainous Maneuver". Unspent where none was used. */
+export async function useBack(actor, id) {
+  const uses = [...(actor?.system?.usedManeuvers ?? [])];
+  const at = uses.findLastIndex(entry => (entry === id) || (entry === `round:${id}`) || (entry === `encounter:${id}`));
+  if (at < 0) return (await import("./effects/moments-runtime.mjs")).UNSPENT;
+  await requestActorUpdate(actor, { "system.usedManeuvers": uses.filter((entry, index) => index !== at) });
+}
+
+/** What makes the Power Up where an effect has them use it: it, or what stands in for it - its id; "" where the question was put away. */
+async function powerUpChosen(actor) {
+  const { maneuverUsesLeft, standInsForPowerUp } = await import("./maneuvers.mjs");
+  const beside = standInsForPowerUp(actor), itself = getManeuver("power-up");
+  if (!beside.length) return "power-up";
+  const open = [...((itself && (maneuverUsesLeft(actor, itself) > 0)) ? [itself] : []), ...beside];
+  return ((open.length === 1) ? open[0].id : await askPlayerChoice(actor, `${actor.name}: the Power Up Maneuver, made as`,
+    open.map(each => ({ value: each.id, label: each.name })))) || "";
+}
+
+async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "", enteringThrough = null, determined = false, targetUuid = "",
+  uncounted = false } = {}) {
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
   // The Power Up: what is "considered the Power Up Maneuver for any effects" (Divine Flame) may be made in its place, its own Cost paid and
   // its own use taken - asked, where one is open to them; the Power Up with no use left, that one alone (the owner's, 2026-12-25).
   if (id === "power-up") {
-    const { maneuverUsesLeft, standInsForPowerUp } = await import("./maneuvers.mjs");
-    const beside = standInsForPowerUp(actor), itself = getManeuver("power-up");
-    const open = [...((itself && (maneuverUsesLeft(actor, itself) > 0)) ? [itself] : []), ...beside];
-    if (beside.length) {
-      const which = (open.length === 1) ? open[0].id : await askPlayerChoice(actor, `${actor.name}: the Power Up Maneuver, made as`,
-        open.map(each => ({ value: each.id, label: each.name })));
-      if (!which) return null;
-      id = which;
-    }
+    id = await powerUpChosen(actor);
+    if (!id) return null;
   }
   const own = Array.from(actor?.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === id));
   const found = own ? definitionOf(own) : getManeuver(id);
@@ -24521,7 +24563,9 @@ async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, int
   const granted = (found && into) ? { ...found, into, intoBy } : found;
   const entering = (granted && enteringThrough) ? { ...granted, enteringThrough } : granted;
   // Made in the Determined State for its duration (use-maneuver.mjs declarationTaken).
-  const maneuver = (entering && determined) ? { ...entering, determinedFor: true } : entering;
+  const how = (entering && determined) ? { ...entering, determinedFor: true } : entering;
+  // Its limit neither asked nor counted.
+  const maneuver = (how && uncounted) ? { ...how, usageLimit: null } : how;
   return maneuver ? useManeuver(actor, through ? { ...maneuver, madeThrough: through } : maneuver,
     { outOfSequence: true, ...(targetUuid ? { targetUuid } : {}), ...(extraCharges ? { extraCharges } : {}) }) : null;
 }
@@ -34530,8 +34574,7 @@ export async function postDivineRoar(actor, maneuver, uuids) {
 
 /**
  * Divine Roar, won: "the losing Character(s) gain the Guard Down and Impediment Combat Conditions until the end of your
- * next turn. If that Opponent is a Minion (except a Special Minion), they are Defeated." The system knows a Minion and
- * not a Special one: the card says it.
+ * next turn. If that Opponent is a Minion (except a Special Minion), they are Defeated."
  */
 async function settleRoar(message, clash) {
   await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, roar: { ...clash.roar, applied: true } });
@@ -34540,9 +34583,9 @@ async function settleRoar(message, clash) {
   if (!roarer || !target || (whoWonClash(clash.result) !== "challenger")) return;
   await markUntilNextTurn(roarer, target, "guard-down", 1, "end", clash.maneuverName);
   await markUntilNextTurn(roarer, target, "impediment", 1, "end", clash.maneuverName);
-  if (target.system?.minion) {
+  if (typicalMinion(target)) {
     await reduceLifePoints(target, lifeToDefeat(target), { reason: `${clash.maneuverName}, a Minion` });
-    await settledNote(message, `${target.name} is Defeated - unless a Special Minion.`);
+    await settledNote(message, `${target.name} is Defeated.`);
   }
 }
 
@@ -34715,7 +34758,7 @@ export async function postExplosion(actor, maneuver, uuids) {
 
 /**
  * Explosion Sorcery, won: "reduce that Character's Life Points by your Magic Modifier. If that Character was a Minion
- * (except a Special Minion), they are Defeated instead." The system knows a Minion and not a Special one: the card says it.
+ * (except a Special Minion), they are Defeated instead."
  */
 async function settleExplosion(message, clash) {
   await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, explosion: { ...clash.explosion, applied: true } });
@@ -34726,10 +34769,10 @@ async function settleExplosion(message, clash) {
     await settledNote(message, `${target.name} holds together.`);
     return;
   }
-  if (target.system?.minion) {
+  // A Special Minion or a Duplicate loses the Magic Modifier as anybody.
+  if (typicalMinion(target)) {
     await reduceLifePoints(target, lifeToDefeat(target), { reason: `${clash.maneuverName}, a Minion` });
-    await settledNote(message, `${target.name} is Defeated - unless a Special Minion, who loses ${Math.max(0,
-      Number(caster.system.attributes?.magic?.mod) || 0)} Life Points instead.`);
+    await settledNote(message, `${target.name} is Defeated.`);
     return;
   }
   await reduceLifePoints(target, Math.max(0, Number(caster.system.attributes?.magic?.mod) || 0), { reason: clash.maneuverName });
@@ -34800,10 +34843,13 @@ async function dashFollowUp(actor, dash) {
   });
 }
 
+/** Long Shot's own distance, "9+ Squares away from you" - its number, not Long Range, which the attacker's Size and Second Sight move. */
+const longShotAway = (attacker, target) => (squaresAway(attacker, target) ?? 0) >= 9;
+
 /** Long Shot granted to an attack that is no Technique - Spread Shot Retreat's: 1(T) a rank, 9+ Squares away. */
 function grantedLongShot(attacker, attack, target) {
   const granted = Number(attack?.longShotRanks) || 0;
-  if ((granted <= 0) || attack.technique || !atLongRange(attacker, target)) return 0;
+  if ((granted <= 0) || attack.technique || !longShotAway(attacker, target)) return 0;
   return granted * Math.max(1, attacker.system.tierOfPower ?? 1);
 }
 
@@ -34877,6 +34923,71 @@ async function takeTechniqueOffer(message, actor, offer) {
   if (used && offer.grants?.perfectMimicry) await actor.setFlag(SCOPE, "perfectMimicryEncounter", game.combat?.id ?? "none");
   if (used && offer.grants?.catsPawTechnique) await actor.setFlag(SCOPE, "catsPawTechniqueEncounter", game.combat?.id ?? "none");
   return used;
+}
+
+/** What an offer taken counts: each effect's once a Round or an Encounter, on whoever has it, and what it took (Adaptation Points, Overwhelm). */
+async function offerCounted(actor, offer) {
+  // "Each Character can only use the Basic Attack Maneuver through the effects of Binding Volleyball once during
+  // each Combat Encounter."
+  if (offer.volleyball) await requestActorUpdate(actor, { [`flags.${SCOPE}.volleyballUsed`]: game.combat?.id ?? "none" });
+  // Powerful Physique's, once per Encounter.
+  if (offer.grants?.physique) await requestActorUpdate(actor, { [`flags.${SCOPE}.physiqueUsed`]: game.combat?.id ?? "none" });
+  // Bouncy Physique's Movement after a collision, once a Round.
+  if (offer.grants?.bouncy) await requestActorUpdate(actor, { [`flags.${SCOPE}.bouncyCollided`]: roundKey() });
+  if (offer.grants?.giverFlag) {
+    const giver = fromUuidSync(offer.grants.giverFlag.uuid ?? "");
+    if (giver) await requestActorUpdate(giver, { [`flags.${SCOPE}.${offer.grants.giverFlag.flag}`]: roundKey() });
+  }
+  // Brigand Combat (2)'s, once a Round - counted on whoever has it.
+  if (offer.grants?.brigandFrom) {
+    const brigand = fromUuidSync(offer.grants.brigandFrom);
+    if (brigand) await requestActorUpdate(brigand, { [`flags.${SCOPE}.brigandRound`]: roundKey() });
+  }
+  // Neko Mimicry (4)'s, once a Round.
+  if (offer.grants?.mimicry) await requestActorUpdate(actor, { [`flags.${SCOPE}.mimicryRound`]: roundKey() });
+  // Violent Rebuke (3)'s, once a Round.
+  if (offer.grants?.rebuke) await requestActorUpdate(actor, { [`flags.${SCOPE}.rebukeRound`]: roundKey() });
+  if (offer.grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.roundFlag}`]: roundKey() });
+  if (offer.grants?.encounterFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.encounterFlag}`]: game.combat?.id ?? "none" });
+  if (offer.grants?.adaptationCost) {
+    await setResource(actor, "adaptation", Math.max(0, (Number(actor.system.resources?.adaptation?.stacks) || 0) - Number(offer.grants.adaptationCost)));
+  }
+  // Questing Wisdom (3)'s, once a Round.
+  if (offer.grants?.questing) await requestActorUpdate(actor, { [`flags.${SCOPE}.questingRound`]: roundKey() });
+  // Power Gifter (2)'s, once a Round - counted on whoever Empowered.
+  if (offer.grants?.powerGifterFrom) {
+    const gifter = fromUuidSync(offer.grants.powerGifterFrom);
+    if (gifter) await requestActorUpdate(gifter, { [`flags.${SCOPE}.powerGifterRound`]: roundKey() });
+  }
+  // Power of the Hera (3)'s, once a Round.
+  if (offer.grants?.heraPowerUp) await requestActorUpdate(actor, { [`flags.${SCOPE}.heraPowerUpRound`]: roundKey() });
+  // Refined Combat's Grappler, once a Round - and its Opponent no longer Studied.
+  if (offer.grants?.refinedGrappler) {
+    await refinedSpent(actor, "grappler");
+    await unstudy(actor, offer.grants.refinedGrappler);
+  }
+  // Refined Combat's Trusted Ally, once a Round - the one who Empowered them.
+  if (offer.grants?.trustedFrom) {
+    const giver = fromUuidSync(offer.grants.trustedFrom);
+    if (giver) await refinedSpent(giver, "trusted");
+  }
+  // Greed of the Hera (2)'s, once a Round.
+  if (offer.grants?.greedStrike) await requestActorUpdate(actor, { [`flags.${SCOPE}.greedStrikeRound`]: roundKey() });
+  // Angelic Offense (3)'s Basic Attack, once a Round.
+  if (offer.grants?.angelicCounter) await requestActorUpdate(actor, { [`flags.${SCOPE}.angelicCounterRound`]: roundKey() });
+  // Elongated Tail (2)'s Grapple, once a Round - "forgo gaining a stack of Overwhelm": the one the Tail Attack gave, back.
+  if (offer.grants?.tailGrapple) {
+    const held = { ...(actor.system.resources ?? {}) };
+    const left = Math.max(0, (Number(held.overwhelm?.stacks) || 0) - 1);
+    if (left > 0) held.overwhelm = { ...held.overwhelm, stacks: left };
+    else delete held.overwhelm;
+    const { replaceObject } = await import("./conditions.mjs");
+    await requestActorUpdate(actor, { [`flags.${SCOPE}.tailGrappleRound`]: roundKey(), "system.resources": replaceObject(held) });
+  }
+  // Skill of the Watcher's Power Up: once a Combat Round.
+  if (offer.grants?.watcherRound) {
+    await requestActorUpdate(actor, { "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), WATCHER_POWER_UP] });
+  }
 }
 
 /**
@@ -35248,6 +35359,21 @@ async function takeOffer(message, actor, offer, undo = {}) {
   if (offer.genki) {
     undo.snapshot = null;
     return takeGenkiCharge(message, actor, offer);
+  }
+  // The Power Up offered on a card, made as what stands in for it (Divine Flame) - asked as everywhere else; that one through its own door.
+  if ((offer.maneuverId === "power-up") && !offer.free) {
+    const as = await powerUpChosen(actor);
+    if (!as) return null;
+    if (as !== "power-up") {
+      const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
+      const own = Array.from(actor.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === as));
+      const used = await within(() => useManeuver(actor, own ? definitionOf(own) : getManeuver(as), { outOfSequence: true }));
+      if (!used) return null;
+      undo.made = true;
+      requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
+      await offerCounted(actor, offer);
+      return used;
+    }
   }
   let maneuver = getManeuver(offer.maneuverId);
   if (!maneuver) return;
@@ -35705,63 +35831,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
   await recordManeuverType(actor, "outOfSequence", { messageId: message.id });
 
   requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
-  // "Each Character can only use the Basic Attack Maneuver through the effects of Binding Volleyball once during
-  // each Combat Encounter."
-  if (offer.volleyball) await requestActorUpdate(actor, { [`flags.${SCOPE}.volleyballUsed`]: game.combat?.id ?? "none" });
-  // Powerful Physique's, once per Encounter.
-  if (offer.grants?.physique) await requestActorUpdate(actor, { [`flags.${SCOPE}.physiqueUsed`]: game.combat?.id ?? "none" });
-  // Bouncy Physique's Movement after a collision, once a Round.
-  if (offer.grants?.bouncy) await requestActorUpdate(actor, { [`flags.${SCOPE}.bouncyCollided`]: roundKey() });
-  if (offer.grants?.giverFlag) {
-    const giver = fromUuidSync(offer.grants.giverFlag.uuid ?? "");
-    if (giver) await requestActorUpdate(giver, { [`flags.${SCOPE}.${offer.grants.giverFlag.flag}`]: roundKey() });
-  }
-  // Brigand Combat (2)'s, once a Round - counted on whoever has it.
-  if (offer.grants?.brigandFrom) {
-    const brigand = fromUuidSync(offer.grants.brigandFrom);
-    if (brigand) await requestActorUpdate(brigand, { [`flags.${SCOPE}.brigandRound`]: roundKey() });
-  }
-  // Neko Mimicry (4)'s, once a Round.
-  if (offer.grants?.mimicry) await requestActorUpdate(actor, { [`flags.${SCOPE}.mimicryRound`]: roundKey() });
-  // Violent Rebuke (3)'s, once a Round.
-  if (offer.grants?.rebuke) await requestActorUpdate(actor, { [`flags.${SCOPE}.rebukeRound`]: roundKey() });
-  if (offer.grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.roundFlag}`]: roundKey() });
-  if (offer.grants?.encounterFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.encounterFlag}`]: game.combat?.id ?? "none" });
-  if (offer.grants?.adaptationCost) {
-    await setResource(actor, "adaptation", Math.max(0, (Number(actor.system.resources?.adaptation?.stacks) || 0) - Number(offer.grants.adaptationCost)));
-  }
-  // Questing Wisdom (3)'s, once a Round.
-  if (offer.grants?.questing) await requestActorUpdate(actor, { [`flags.${SCOPE}.questingRound`]: roundKey() });
-  // Power Gifter (2)'s, once a Round - counted on whoever Empowered.
-  if (offer.grants?.powerGifterFrom) {
-    const gifter = fromUuidSync(offer.grants.powerGifterFrom);
-    if (gifter) await requestActorUpdate(gifter, { [`flags.${SCOPE}.powerGifterRound`]: roundKey() });
-  }
-  // Power of the Hera (3)'s, once a Round.
-  if (offer.grants?.heraPowerUp) await requestActorUpdate(actor, { [`flags.${SCOPE}.heraPowerUpRound`]: roundKey() });
-  // Refined Combat's Grappler, once a Round - and its Opponent no longer Studied.
-  if (offer.grants?.refinedGrappler) {
-    await refinedSpent(actor, "grappler");
-    await unstudy(actor, offer.grants.refinedGrappler);
-  }
-  // Refined Combat's Trusted Ally, once a Round - the one who Empowered them.
-  if (offer.grants?.trustedFrom) {
-    const giver = fromUuidSync(offer.grants.trustedFrom);
-    if (giver) await refinedSpent(giver, "trusted");
-  }
-  // Greed of the Hera (2)'s, once a Round.
-  if (offer.grants?.greedStrike) await requestActorUpdate(actor, { [`flags.${SCOPE}.greedStrikeRound`]: roundKey() });
-  // Angelic Offense (3)'s Basic Attack, once a Round.
-  if (offer.grants?.angelicCounter) await requestActorUpdate(actor, { [`flags.${SCOPE}.angelicCounterRound`]: roundKey() });
-  // Elongated Tail (2)'s Grapple, once a Round - "forgo gaining a stack of Overwhelm": the one the Tail Attack gave, back.
-  if (offer.grants?.tailGrapple) {
-    const held = { ...(actor.system.resources ?? {}) };
-    const left = Math.max(0, (Number(held.overwhelm?.stacks) || 0) - 1);
-    if (left > 0) held.overwhelm = { ...held.overwhelm, stacks: left };
-    else delete held.overwhelm;
-    const { replaceObject } = await import("./conditions.mjs");
-    await requestActorUpdate(actor, { [`flags.${SCOPE}.tailGrappleRound`]: roundKey(), "system.resources": replaceObject(held) });
-  }
+  await offerCounted(actor, offer);
   // Dragon Dash's Movement taken: what follows it, where an Advancement says so.
   if (offer.dash?.follow) await dashFollowUp(actor, offer.dash);
 
@@ -35841,10 +35911,6 @@ async function takeOffer(message, actor, offer, undo = {}) {
   if (granted?.targeted) {
     const held = actor.getFlag?.(SCOPE, "targetedExploits");
     await actor.setFlag(SCOPE, "targetedExploits", { round: roundKey(), n: ((held?.round === roundKey()) ? (Number(held.n) || 0) : 0) + 1 });
-  }
-  // Skill of the Watcher's Power Up: once a Combat Round.
-  if (granted?.watcherRound) {
-    await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), WATCHER_POWER_UP] });
   }
   // "When you use the Power Up Maneuver" - out of sequence too: its Triggered effects offered in a window.
   if (maneuver.powerUp) await answerPower(actor, message);
@@ -36091,7 +36157,7 @@ export async function postAttack(actor, target, maneuver,
                                    advantages = [], squaresCharged = 0, thrown = null,
                                    area = null, weapon = null, transformed = false, gigaFlare = 0,
                                    superCombination = 0, powerbomb = false, powerbombDouble = false, areaFrom = "",
-                                   extraTargets = [], freeWager = 0, unitedWith = null,
+                                   extraTargets = [], freeWager = 0, finalChanceLife = 0, costPool = "", wagerPool = "", unitedWith = null,
                                    markFrom = "", compressedElement = false, volleyball = null, longShotRanks = 0,
                                    genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null,
                                    kiSurcharge = 0, multiProfileKi = 0, superProfileKi = 0, desperationLife = 0, chargeMark = "",
@@ -36713,6 +36779,13 @@ export async function postAttack(actor, target, maneuver,
             - (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife })))) } : {}),
           // In Divine Ki Points - Cosmic Flow (4) reads it.
           ...((wagerFromDivine && kiWager) ? { wagerFromDivine: true } : {}),
+          // What of its Ki Wager a Duel gives back, and to what (duel.mjs initialWagerEntries): Desperation's Life Points, what the Stamina paid, what
+          // nobody paid as a wager.
+          ...((!reflecting && desperationLifeOf({ desperationLife })) ? { desperationLife: desperationLifeOf({ desperationLife }) } : {}),
+          ...((!reflecting && paid?.stamina && kiWager && !wagerFromLife && !wagerFromDivine) ? { wagerStamina: wagerFromStamina({
+            wager: Math.max(0, kiWager - desperationLifeOf({ desperationLife }) - (Number(finalChanceLife) || 0)), stamina: paid.stamina, costPool, wagerPool,
+            cost: Math.max(0, (Number(paid.ki) || 0) + paid.stamina - Math.max(0, kiWager - desperationLifeOf({ desperationLife }) - (Number(finalChanceLife) || 0))) }) } : {}),
+          ...((!reflecting && ((Number(freeWager) || 0) + (Number(finalChanceLife) || 0))) ? { wagerNotPaid: (Number(freeWager) || 0) + (Number(finalChanceLife) || 0) } : {}),
           // What stands in for the Damage Attribute, where something other than the
           // attacker's own does - a Bomb's recorded Scholarship Modifier, the Hologram
           // Projector's Personality. Null for every attack made with the Foundation's own.
@@ -39206,7 +39279,7 @@ function techniqueAgainstParts(attacker, attack) {
   return attackTargets(attack).flatMap(entry => {
     const target = fromUuidSync(entry.uuid ?? "");
     if (!target) return [];
-    return techniqueStrikePartsAgainst(attacker, attack, { longRange: atLongRange(attacker, target),
+    return techniqueStrikePartsAgainst(attacker, attack, { longRange: longShotAway(attacker, target),
       outsideMelee: Boolean(whyNotWithinMelee(attacker, target, "")), tricked: (attack.tricked ?? []).includes(entry.uuid) })
       .filter(part => part.value).map(part => ({ ...part, label: `${part.label} (against ${target.name})` }));
   });
@@ -39411,7 +39484,7 @@ async function resolveAttackWork(message, attack) {
     // Long Shot, Short Range and a Trick Attack's won Clash: against this one alone - counted with the distance as before, each
     // named on the card of its own (techniqueRows), not as the Long Range's.
     const techniqueRows = (weapon.telekinetic || attack.portal) ? [] : techniqueStrikePartsAgainst(attacker, attack,
-      { longRange: atLongRange(attacker, target), outsideMelee: Boolean(whyNotWithinMelee(attacker, target, "")),
+      { longRange: longShotAway(attacker, target), outsideMelee: Boolean(whyNotWithinMelee(attacker, target, "")),
         tricked: (attack.tricked ?? []).includes(uuid) });
     const longRange = (weapon.telekinetic || attack.portal) ? 0
       : ((weapon.ignoresLongRange || skyWaived ? 0 : longRangePenalty(attacker, target))
@@ -41634,7 +41707,7 @@ function chosenTechniqueHeld(actor, techniqueId) {
  * Signature Technique - kept apart, since they are two different rules and the card says which is which.
  */
 /** The Base Die as this character rolls it for a Combat Roll: twice and the highest kept where an effect says so (Critical Wound (1)). */
-function baseDieFormula(actor, slot) {
+export function baseDieFormula(actor, slot) {
   return (actor?.system?.effects?.slots?.[`${slot}.baseDieTwice`] === true) ? `${DBUCharacterData.BASE_DIE.replace(/^1d/, "2d")}kh` : DBUCharacterData.BASE_DIE;
 }
 
@@ -42089,6 +42162,8 @@ async function homingRetry(message, attack, uuid) {
       });
       const next = others.find(who => who.uuid === pick);
       if (!next) return;
+      // Read again, past the two windows.
+      attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
       requestEdit(message, { type: "attack", attack: { ...attack, result: { ...attack.result,
         targets: replaceTarget(attack, uuid, { homingTries: misses, homingDone: true }) } } });
       await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: attacker }), content: "",
@@ -42615,7 +42690,7 @@ async function rollAttackWoundWork(message, attack) {
       { label: "Tai Chi Expert", value: (taiChiWound && !alliesOnScene(attacker).some(ally => ally.uuid === target.uuid))
         ? Math.ceil(Math.max(0, Number(target.system?.might) || 0) / 4) : 0 },
       { label: attack.technique?.name ?? "Technique",
-        value: techniqueWoundAgainst(attacker, attack, { longRange: !attack.portal && atLongRange(attacker, target),
+        value: techniqueWoundAgainst(attacker, attack, { longRange: !attack.portal && longShotAway(attacker, target),
           outsideMelee: !attack.portal && Boolean(whyNotWithinMelee(attacker, target, "")),
           alreadyConditioned: conditionAlreadyOn(attack, target) }) }].filter(p => p.value);
     // Blessed by Fate (4): the Wound Roll twice, the lower - asked of the one hit, once for this attack, kept as it is settled again.
@@ -45036,12 +45111,11 @@ async function enterDuel(message, actor) {
  */
 async function returnInitialWagers(attack, attacker) {
   const joinersWager = (attack.united ?? []).reduce((sum, entry) => sum + (Number(entry.wager) || 0), 0);
-  const own = Math.max(0, (Number(attack.kiWager) || 0) - joinersWager);
-  const life = Boolean(attack.wagerFromLife);
-  const returned = [{ uuid: attack.attackerUuid, amount: own, life, ...((attack.wagerFromDivine && !life) ? { divine: true } : {}) },
-    ...(attack.united ?? []).map(entry => ({ uuid: entry.uuid, amount: Number(entry.wager) || 0, life: false }))];
-  for (const [at, entry] of returned.entries()) {
-    const who = at ? fromUuidSync(entry.uuid) : attacker;
+  const returned = [...initialWagerEntries(attack, joinersWager),
+    ...(attack.united ?? []).map(entry => ({ uuid: entry.uuid, amount: Number(entry.wager) || 0, life: false,
+      ...(entry.wagerFromDivine ? { divine: true } : {}), ...(entry.wagerStamina ? { stamina: Number(entry.wagerStamina) || 0 } : {}) }))];
+  for (const entry of returned) {
+    const who = (entry.uuid === attack.attackerUuid) ? attacker : fromUuidSync(entry.uuid);
     if (who && entry.amount) await requestActorUpdate(who, wagerReturnChanges(who.system, entry));
   }
   return returned;
@@ -45411,12 +45485,15 @@ async function submitDuelWager(message, actor) {
   });
   if (!Number.isFinite(asked?.amount)) return;
   const wager = Math.max(0, Math.min(Math.floor(asked.amount), cap));
+  const staminaHeld = staminaLeft(actor);
   const paid = wager ? await payEffectKi(actor, wager, { reason: "the Duel's Ki Wager", capacity: 0, pool: asked.pool }) : "";
   if (wager && !paid) return;
+  const stamina = (paid === "ns") ? Math.min(wager, staminaHeld) : 0;
 
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const next = { ...fresh, duel: { ...fresh.duel,
-    wagers: [...(fresh.duel.wagers ?? []), { uuid: actor.uuid, name: actor.name, side, amount: wager, ...((paid === "dkp") ? { pool: paid } : {}) }] } };
+    wagers: [...(fresh.duel.wagers ?? []), { uuid: actor.uuid, name: actor.name, side, amount: wager, ...((paid === "dkp") ? { pool: paid } : {}),
+      ...(stamina ? { stamina } : {}) }] } };
   if (duelWaitingOn(next).length) return requestEdit(message, { type: "attack", attack: next });
   return rollDuelClash(message, next);
 }
@@ -45484,9 +45561,7 @@ async function rollDuelClash(message, attack) {
   for (const entry of settled.refund) {
     const who = fromUuidSync(entry.uuid);
     // Back to the pool it came from.
-    if (who) await requestActorUpdate(who, (entry.pool === "dkp")
-      ? { "system.divineKi.value": Math.min(Math.max(who.system.divineKi.max, who.system.divineKi.value), who.system.divineKi.value + entry.amount) }
-      : { "system.ki.value": Math.min(who.system.ki.refund ?? who.system.ki.max, who.system.ki.value + entry.amount) });
+    if (who) await requestActorUpdate(who, wagerReturnChanges(who.system, { amount: entry.amount, divine: entry.pool === "dkp", stamina: entry.stamina, uncounted: true }));
   }
   const next = { ...attack, duel: { ...settled.duel, clashes } };
   if (!next.duel.outcome) return requestEdit(message, { type: "attack", attack: next });

@@ -1318,7 +1318,9 @@ async function runVerb(actor, call, context) {
     case "blueprintPower": return (await import("../chat.mjs")).blueprintPower(actor);
     case "mindsetShed": return (await import("../chat.mjs")).mindsetShed(actor);
     case "markedEnergyCharge": return (await import("../chat.mjs")).markedEnergyCharge(actor, String(args[0] ?? ""), Number(args[1]) || 1);
-    case "maneuverOutOfSequence": return (await import("../chat.mjs")).maneuverOutOfSequence(actor, String(args[0] ?? ""));
+    case "maneuverOutOfSequence": return (await import("../chat.mjs")).maneuverOutOfSequence(actor, ...args.map(each => String(each ?? "")));
+    case "powerUpWithMore": return (await import("../chat.mjs")).powerUpWithMore(actor, Number(args[0]) || 1);
+    case "useBack": return (await import("../chat.mjs")).useBack(actor, String(args[0] ?? ""));
     case "grappleStrike": return (await import("../chat.mjs")).grappleStrike(actor);
     case "nearestStrike": return (await import("../chat.mjs")).nearestStrike(actor);
     case "guardRobot": return (await import("../chat.mjs")).guardRobot(actor);

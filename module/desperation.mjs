@@ -141,8 +141,10 @@ export async function nowsYourChance(message, attack, holder) {
   const ki = Math.min(most, asked.amount);
   if (!(ki > 0) || !await payDesperation(holder, "your-chance")) return;
   if (!await payEffectKi(holder, ki, { reason: effect.name, pool: asked.pool })) return;
-  return requestEdit(message, { type: "attack", attack: { ...attack,
-    woundExtra: [...(attack.woundExtra ?? []), { label: `Now's Your Chance! (${holder.name})`, value: ki, by: holder.uuid }] } });
+  // Read again: what was put on the attack while the amount was asked and paid - another holder's own - is not written over.
+  const now = message.getFlag?.("dbu-ttrpg", "attack") ?? attack;
+  return requestEdit(message, { type: "attack", attack: { ...now,
+    woundExtra: [...(now.woundExtra ?? []), { label: `Now's Your Chance! (${holder.name})`, value: ki, by: holder.uuid }] } });
 }
 
 /** "It's Up to You, Now.": an Ally's turn begins - Entrusted till the start of their next. */

@@ -72,13 +72,43 @@ export function duelEscapeUndo(attack) {
 }
 
 /**
- * A Ki Wager given back as the Duel starts (`sign` 1), or taken again by a Duel Escape (-1): to and from the pool that paid it - Life Points
- * (`life`), Divine Ki Points at half the Capacity (`divine`, the owner's, 2026-12-26), else Ki. What is written on the character.
+ * What the Duel gives back of the attack's own Ki Wager (`joiners`: the part of `attack.kiWager` others put there), each part for the pool that
+ * paid it: Life Points, Divine Ki, an Adversary's Narrative Stamina, Ki. Desperation's extra wager is Life Points no Capacity was used for; what
+ * nobody paid as a wager (`wagerNotPaid` - Final Chance's Life Points, Genki's gathered Energy, Blazing God (2)'s) does not come back.
  */
-export function wagerReturnChanges(system, { amount = 0, life = false, divine = false } = {}, sign = 1) {
+export function initialWagerEntries(attack, joiners = 0) {
+  const number = value => Math.max(0, Number(value) || 0);
+  const uuid = attack?.attackerUuid;
+  const whole = Math.max(0, number(attack?.kiWager) - number(joiners) - number(attack?.wagerNotPaid));
+  const desperate = Math.min(whole, number(attack?.desperationLife)), amount = whole - desperate;
+  const life = Boolean(attack?.wagerFromLife);
+  const stamina = life ? 0 : Math.min(amount, number(attack?.wagerStamina));
+  return [{ uuid, amount, life, ...((attack?.wagerFromDivine && !life) ? { divine: true } : {}), ...(stamina ? { stamina } : {}) },
+    ...(desperate ? [{ uuid, amount: desperate, life: true, uncounted: true }] : [])];
+}
+
+/**
+ * Of a Ki Wager, what an Adversary's Narrative Stamina paid: all the Stamina that went where the wager was paid apart in it, else what was left of
+ * it past the Ki Point Cost paid with it.
+ */
+export function wagerFromStamina({ wager = 0, cost = 0, stamina = 0, costPool = "", wagerPool = "" } = {}) {
+  const number = value => Math.max(0, Number(value) || 0);
+  const apart = Boolean(wagerPool) && (wagerPool !== (costPool || "ki"));
+  if (apart) return (wagerPool === "ns") ? Math.min(number(wager), number(stamina)) : 0;
+  return Math.min(number(wager), Math.max(0, number(stamina) - number(cost)));
+}
+
+/**
+ * A Ki Wager given back as the Duel starts (`sign` 1), or taken again by a Duel Escape (-1): to and from the pool that paid it - Life Points
+ * (`life`), Divine Ki Points at half the Capacity (`divine`, the owner's, 2026-12-26), else Ki - `stamina` of it an Adversary's Narrative Stamina, no
+ * Capacity used for that. `uncounted`: none used for any of it. What is written on the character.
+ */
+export function wagerReturnChanges(system, { amount = 0, life = false, divine = false, stamina = 0, uncounted = false } = {}, sign = 1) {
   const number = value => Number(value) || 0;
-  const counted = divine ? Math.ceil(number(amount) / 2) : number(amount);
-  const spent = { "system.capacity.spent": Math.max(0, number(system.capacity?.spent) - sign * counted) };
+  const fromStamina = (life || divine) ? 0 : Math.min(number(amount), Math.max(0, number(stamina)));
+  const counted = uncounted ? 0 : divine ? Math.ceil(number(amount) / 2) : number(amount) - fromStamina;
+  const spent = { ...(uncounted ? {} : { "system.capacity.spent": Math.max(0, number(system.capacity?.spent) - sign * counted) }),
+    ...(fromStamina ? { "system.narrativeStamina.value": Math.max(0, number(system.narrativeStamina?.value) + sign * fromStamina) } : {}) };
   if (life) {
     const now = number(system.life?.value) + sign * number(amount);
     return { "system.life.value": (sign > 0) ? Math.min(number(system.life?.ceiling ?? system.life?.max), now)
@@ -88,7 +118,7 @@ export function wagerReturnChanges(system, { amount = 0, life = false, divine = 
     const held = number(system.divineKi?.value), now = held + sign * number(amount);
     return { "system.divineKi.value": (sign > 0) ? Math.min(Math.max(number(system.divineKi?.max), held), now) : Math.max(0, now), ...spent };
   }
-  const now = number(system.ki?.value) + sign * number(amount);
+  const now = number(system.ki?.value) + sign * (number(amount) - fromStamina);
   return { "system.ki.value": (sign > 0) ? Math.min(number(system.ki?.refund ?? system.ki?.max), now) : Math.max(0, now), ...spent };
 }
 

@@ -127,8 +127,8 @@ const foe = { documentName: "Actor", uuid: "A.foe", id: "foe", type: "character"
      CH.includes("if (!attack || attack.result || attackArea(attack)) return;\n  for (const entry of attackTargets(attack)) {\n    const actor = fromUuidSync(entry.uuid);\n    if (!actor?.isOwner || (actor.system?.effects?.slots?.[\"petite.swap\"] !== true)"),
      CH.includes("const willing = await askPlayerChoice(ally, `${ally.name}: swap places with ${actor.name} and take ${attack.maneuverName}?`,"),
      CH.includes("await requestSwap(actor.uuid, ally.uuid);"),
-     CH.includes("export async function maneuverOutOfSequence(actor, id) {"),
-     read("module", "effects", "moments-runtime.mjs").includes("case \"maneuverOutOfSequence\": return (await import(\"../chat.mjs\")).maneuverOutOfSequence(actor, String(args[0] ?? \"\"));")],
+     CH.includes("export async function maneuverOutOfSequence(actor, id, ...how) {"),
+     read("module", "effects", "moments-runtime.mjs").includes("case \"maneuverOutOfSequence\": return (await import(\"../chat.mjs\")).maneuverOutOfSequence(actor, ...args.map(each => String(each ?? \"\")));")],
     Array(6).fill(true));
 }
 

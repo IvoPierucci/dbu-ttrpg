@@ -5,8 +5,8 @@ slot: mastery
 mastery: 1
 # Its [Permanent] effects: they hold outside the Transformation too.
 permanent: 1
-# (1) Its second and higher Grades gain Heartbeat (LV2) - had at every Grade here.
-aspects: +Heartbeat (LV2)
+# (1) Its second and higher Grades gain Heartbeat (LV2).
+grantsAspectTo: This = Heartbeat (LV2) if $G >= 2
 description: >
   You rocket forward faster than light itself, streaking past friend and foe alike to strike at your desired target.
 text: >

@@ -417,6 +417,13 @@ export function aspectsOf(item, items = item?.parent?.items) {
   return [...held.values()];
 }
 
+/** The most levels of an Aspect a Transformation's own Traits let it reach (`aspectMax: Growth 4` - Super Giant Form (2)), 0 where none says. */
+function aspectMostOf(item, items, id) {
+  return Math.max(0, ...items.filter(each => (each.type === "racial") && (each.system?.transformation === item.id) && !transformationTraitAside(each, items))
+    .map(each => String(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.aspectMax ?? "").match(/^(.+?)\s+(\d+)$/))
+    .map(said => (said && (aspectId(said[1]) === id)) ? Number(said[2]) : 0));
+}
+
 /**
  * Every Aspect in use on a character, put together as the rules say: "Aspects that are shared are not duplicated, unless they
  * have levels, which are added together (up to their maximum)" - and an Aspect marked `solo` in its file, whose levels are not
@@ -446,7 +453,7 @@ export function combineAspects(actor) {
     }
   }
   for (const aspect of combined.values()) {
-    const max = Number(aspect.file?.max) || 0;
+    const max = Math.max(Number(aspect.file?.max) || 0, ...aspect.items.map(item => aspectMostOf(item, items, aspect.id)));
     if (max && (aspect.level !== null)) aspect.level = Math.min(aspect.level, max);
   }
   return [...combined.values()];

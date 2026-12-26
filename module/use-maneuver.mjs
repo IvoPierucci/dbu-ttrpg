@@ -92,7 +92,7 @@ import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, sig
   techniqueKiPerTier, techniqueKiSplit, techniqueKiParts } from "./technique.mjs";
 import { MAGNITUDES, atLongRange, attackKiFloor, desperationLifeOf, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
 import { disadvantagesOf, ignoringDisadvantage, mayIgnoreDisadvantage, techniqueUseEntries, ultimatesUsed, waivedAgainst, waivedDisadvantage,
-  whyNotTechnique, whyNotTechniqueAgainst }
+  weaponRestriction, whyNotTechnique, whyNotTechniqueAgainst }
   from "./technique-use.mjs";
 // Imported as a bag rather than by name: `soarNote` is not async and cannot wait for a
 // dynamic import, and use-maneuver.mjs already imports enough at the top.
@@ -827,7 +827,7 @@ export function priceShort(actor, maneuver, declared, price, modifierKi = Number
   const perfect = maneuver?.ultimate && (declared?.advantages ?? []).includes("perfect-strike");
   // The Ki Point Cost in Divine Ki with a Ki Wager in Ki: two instances of paying, each asked of its own - the two together were asked of the Divine Ki, and
   // the window would not declare it (found playing Sereh, 2026-12-25). What the Modifiers cost is Ki. An effect that takes some off it paid so, taken off.
-  if ((declared?.costPool === "dkp") && actor?.system?.divineKi?.active && (declared.wagerPool === "ki")) {
+  if ((declared?.costPool === "dkp") && actor?.system?.divineKi?.active && ["ki", "ns"].includes(declared.wagerPool)) {
     const wager = (declared.wagerFromLife || declared.wagerFromDivine) ? 0 : Math.max(0, (Number(declared.kiWager) || 0) - desperationLifeOf(declared));
     const inKi = Math.min(need, wager + Math.max(0, Number(modifierKi) || 0));
     const listed = need - inKi;
@@ -835,7 +835,8 @@ export function priceShort(actor, maneuver, declared, price, modifierKi = Number
     const off = Math.min(Math.max(0, listed - least), Math.max(0, -(Number(actor.system.effects?.slots?.["attack.divineKiCost"]?.add) || 0)));
     const inDivine = listed - off;
     const asked = (id, amount, capacity) => kiPayers(actor, { amount, capacity: perfect ? 0 : capacity }).find(each => each.id === id);
-    const divine = asked("dkp", inDivine, inDivine), ki = asked("ki", inKi, inKi + Math.ceil(inDivine / 2));
+    // The wager's own pool: Ki, or an Adversary's Narrative Stamina and Ki past it.
+    const divine = asked("dkp", inDivine, inDivine), ki = asked((declared.wagerPool === "ns") ? "ns" : "ki", inKi, inKi + Math.ceil(inDivine / 2));
     return (divine && !divine.ok && divine.why) || (inKi && ki && !ki.ok && ki.why) || "";
   }
   const payers = kiPayers(actor, { amount: need, capacity: perfect ? 0 : need });
@@ -2138,7 +2139,7 @@ async function attackWindowOf(actor, maneuver, { switchable = false, target = nu
         ...(buddy ? [{ value: "buddy", label: `Their ${buddy.name}`,
           tip: "On a hit, the Buddy is destroyed - and they take nothing. Not if they Guard or take a Direct Hit." }] : [])] : [] };
   });
-  const weapons = weaponAsked ? Object.keys(DBUCharacterData.FOUNDATIONS).flatMap(foundation => weaponOffers(actor, foundation)
+  const weapons = weaponAsked ? Object.keys(DBUCharacterData.FOUNDATIONS).flatMap(foundation => weaponOffers(actor, foundation, weaponRestriction(actor, maneuver))
     .flatMap(entry => entry.item.system?.integrated
       ? [{ value: `${entry.key}|armed`, label: `${entry.label} - Armed`, foundation },
         { value: `${entry.key}|unarmed`, label: `${entry.label} - Unarmed`, foundation }]
@@ -2154,7 +2155,7 @@ async function attackWindowOf(actor, maneuver, { switchable = false, target = nu
       name="awBlade"><option value="own">Keep ${esc(SUPER_PROFILES[own]?.label ?? own)}</option><option value="blade">Multi-Profile (${
       esc(PROFILES[blade].label)})</option></select></label>`] : [];
   }).join("") : "";
-  return { maneuvers, signatures, modifiers, weapons, ...(blades ? { bladeOptions: blades } : {}) };
+  return { maneuvers, signatures, modifiers, weapons, ...(weaponRestriction(actor, maneuver) ? { armedOnly: true } : {}), ...(blades ? { bladeOptions: blades } : {}) };
 }
 
 async function pickSignatureTechnique(actor, maneuver) {
@@ -5867,7 +5868,7 @@ function isAnItem(target) {
  * Item", not one you turned.
  */
 async function revertTransfiguration(actor, target, maneuver) {
-  const { setCondition } = await import("./conditions.mjs");
+  const { setCondition, writeOn } = await import("./conditions.mjs");
   const { setResource, postManeuver } = await import("./chat.mjs");
   const { clockOff, KINDS } = await import("./durations.mjs");
 
@@ -5877,7 +5878,7 @@ async function revertTransfiguration(actor, target, maneuver) {
   await setCondition(target, "transfigured", 0);
   await clockOff(target, KINDS.RESOURCE, ["anitem"]);
   await clockOff(target, KINDS.CONDITION, ["transfigured"]);
-  await target.update({
+  await writeOn(target, {
     "system.transfigured.item": "",
     "system.transfigured.byName": ""
   });
@@ -6333,7 +6334,7 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
     }
     // The Modifier Maneuvers ticked (Called Shot's, Feint's...), and the Weapon armed again with them - Precision's - and Burst Fire.
     const taken = Array.isArray(state.modifiers) ? ((await askModifiers(actor, maneuver, target, state.modifiers)) ?? []) : [];
-    const chosen = (declared.weapon && state.weapon) ? await askWeapon(actor, declared, state.weapon) : null;
+    const chosen = (declared.weapon && state.weapon) ? await askWeapon(actor, declared, state.weapon, maneuver) : null;
     const weaponItem = chosen?.item ?? null;
     let burst = 0;
     if (weaponItem) {
@@ -7542,7 +7543,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
           advantages: withGranted(maneuver.advantages ?? [], PROFILES[state.profile].grantsAdvantage) });
       }
       if (weaponAsked && state.weapon) {
-        const chosen = await askWeapon(actor, draft, state.weapon);
+        const chosen = await askWeapon(actor, draft, state.weapon, maneuver);
         if (chosen?.item) draft.weapon = { ...armedWith(actor, chosen.item, draft, [], targetActor, chosen.form ?? null),
           ...(chosen.unarmed ? { unarmed: true } : {}) };
       }
@@ -7797,7 +7798,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       declared = await askWayOfThePilot(actor, vehicle, declared, targetActor);
     }
     else if (!thrown && !(maneuver.tags ?? []).includes("unarmed") && !unassisted && !maneuver.buddyAttack && (armedAs !== "unarmed")) {
-      const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon);
+      const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon, maneuver);
       if (chosen === null) return false;
       weaponItem = chosen?.item ?? null;
       weaponForm = chosen?.form ?? null;
@@ -9579,11 +9580,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
 /**
  * Each Weapon in hand, in each form this Attack Type may be made with: as it is, and - a Transforming Weapon - as the Category of another
- * Type it may be used as. `key` its id and form's place - what the attack window and askWeapon both name it by.
+ * Type it may be used as. `key` its id and form's place - what the attack window and askWeapon both name it by. `fits`: only those a Technique
+ * Restricted - Weapon may be used with (technique-use.mjs weaponRestriction).
  */
-function weaponOffers(actor, foundation) {
+function weaponOffers(actor, foundation, fits = null) {
   return weaponsFor(actor.items.contents, foundation, getTrait)
-    .flatMap(item => weaponForms(item, getTrait).filter(form => form.weaponType === foundation)
+    .flatMap(item => weaponForms(item, getTrait).filter(form => (form.weaponType === foundation) && (!fits || fits(item, form)))
       .map((form, at) => ({ key: `${item.id}:${at}`, item, form,
         label: (form.category === activeForm(item.system.crafted).category) ? item.name
           : `${item.name} (as ${getTrait(form.category)?.name ?? form.category})` })));
@@ -9596,8 +9598,9 @@ function weaponOffers(actor, foundation) {
  * @returns {Promise<?(object|false)>} the Weapon, false for none - Unarmed - or null when the
  *   whole thing was put away
  */
-async function askWeapon(actor, declared, picked = undefined) {
-  const offered = weaponOffers(actor, declared?.foundation);
+async function askWeapon(actor, declared, picked = undefined, maneuver = null) {
+  const fits = weaponRestriction(actor, maneuver);
+  const offered = weaponOffers(actor, declared?.foundation, fits);
   if (!offered.length) return false;
   // Picked in the attack window's Options (the user's, 2026-12-03): "" Unarmed, a Weapon's key - an Integrated one's "|armed" or
   // "|unarmed".
@@ -9613,7 +9616,7 @@ async function askWeapon(actor, declared, picked = undefined) {
     window: { title: "Weapon" },
     content: "",
     buttons: [
-      { action: "unarmed", label: "Unarmed" },
+      ...(fits ? [] : [{ action: "unarmed", label: "Unarmed" }]),
       ...offered.map(entry => ({ action: entry.key, label: entry.label })),
       { action: "cancel", label: "Cancel" }
     ],
@@ -9708,7 +9711,7 @@ export async function armOutOfSequence(actor, maneuver, declared, target = null,
   const unassisted = (maneuver.tags ?? []).includes("signature")
     && !(declared.advantages ?? []).includes("weapon-assisted");
   if ((maneuver.tags ?? []).includes("unarmed") || unassisted) return declared;
-  const chosen = await askWeapon(actor, declared);
+  const chosen = await askWeapon(actor, declared, undefined, maneuver);
   if (chosen === null) return null;
   if (!chosen?.item) return declared;
   const weapon = weaponAttack(chosen.item, actor, { profile: declared.profile, target, form: chosen.form,

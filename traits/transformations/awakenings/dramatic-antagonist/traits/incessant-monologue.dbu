@@ -31,11 +31,11 @@ allow maneuver.sinful-soliloquy;
 # (4) No Opponent in a Large Sphere on you: Combat Recovery as if 2 Actions were spent, out of sequence.
 [triggered/start-of-round, outOfSequence, effect 4]
 requires !opponentWithin("large");
-maneuverOutOfSequence(combat-recovery);
+recoveryAsIf(2);
 
-# (5) PCC an Encounter, Defeating an Opponent: Sinful Soliloquy's use back - its 1/Encounter one more (sinful-soliloquy.uses).
+# (5) PCC an Encounter, Defeating an Opponent: Sinful Soliloquy's use back.
 [triggered/defeat-opponent, $PCC/encounter, effect 5]
-sinful-soliloquy.uses += 1;
+useBack(sinful-soliloquy);
 
 # (6) The Encounter beginning: Sinful Soliloquy out of sequence.
 [triggered/start-of-encounter, outOfSequence, effect 6]

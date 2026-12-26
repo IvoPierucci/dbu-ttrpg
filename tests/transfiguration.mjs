@@ -427,8 +427,8 @@ const who = (tier) => ({
     source(DUR, "clockOff").includes("((entry.on || owner.uuid) === subject.uuid)"), true);
 
   // Run it: a clock kept by somebody else about this character comes off.
-  const clockOff = new Function("globalThis",
-    `${source(DUR, "clockOff")}\nreturn clockOff;`)({ canvas: { tokens: { placeables: [] } } });
+  const clockOff = new Function("globalThis", "writeOn",
+    `${source(DUR, "clockOff")}\nreturn clockOff;`)({ canvas: { tokens: { placeables: [] } } }, (actor, changes) => actor.update(changes));
   const held = (entries) => {
     const actor = { uuid: "Actor.kuro", system: { timed: entries } };
     actor.update = async (changes) => { actor.system.timed = changes["system.timed"]; };

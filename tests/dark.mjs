@@ -212,8 +212,8 @@ const dark = PROFILES.elementalDark;
   // a character this client may not own.
   const lasting = source(DURATIONS, "lasting");
   check("a clock on somebody else's character is relayed",
-    [lasting.includes("if (actor.isOwner === false) {"),
-     lasting.includes("await requestActorUpdate(actor, changes);")], [true, true]);
+    [lasting.includes("await writeOn(actor, changes);"),
+     read("module", "conditions.mjs").includes("return (await import(\"./chat.mjs\")).requestActorUpdate(actor, changes, options);")], [true, true]);
 }
 
 // --- The wager, in Life ------------------------------------------------------------------------------

@@ -11,7 +11,7 @@
  * Colours in the stylesheet (.dbu-ki-chip[data-pool]).
  */
 
-import { asksStamina, staminaForKi } from "./adversary.mjs";
+import { asksStamina, staminaForKi, staminaLeft } from "./adversary.mjs";
 
 export const KI_POOLS = Object.freeze({
   ki: { label: "Ki", name: "Ki Points" },
@@ -224,8 +224,17 @@ export async function payKi(actor, amount, { capacity = amount, reason = "", poo
     await KI_SAID.divineSpent(actor, need);
     return "dkp";
   }
+  // The Narrative Stamina, taken here: the write's own part (adversary.mjs payKiWithStamina) is only for a price the Capacity counts, and a Duel's
+  // Ki Wager is none - it came whole out of the Ki Points, under nothing held.
+  if (chosen === "ns") {
+    const taken = Math.min(need, staminaForKi(actor));
+    await write({ "system.ki.value": (Number(system.ki?.value) || 0) - (need - taken),
+      "system.capacity.spent": (Number(system.capacity?.spent) || 0) + Math.max(0, Math.max(0, capacity) - taken),
+      "system.narrativeStamina.value": staminaLeft(actor) - taken }, { dbuNoStamina: true });
+    return chosen;
+  }
   await write({ "system.ki.value": (Number(system.ki?.value) || 0) - need,
-    "system.capacity.spent": (Number(system.capacity?.spent) || 0) + Math.max(0, capacity) }, { dbuNoStamina: chosen === "ki" });
+    "system.capacity.spent": (Number(system.capacity?.spent) || 0) + Math.max(0, capacity) }, { dbuNoStamina: true });
   return chosen;
 }
 

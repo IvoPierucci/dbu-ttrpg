@@ -13,7 +13,8 @@
 
 import { environmentIdOf } from "./environments.mjs";
 import { inNormalState, inTransformationOf, traitStanding } from "./transformations.mjs";
-import { getTrait } from "./effects/traits.mjs";
+import { getTrait, traitsOfKind } from "./effects/traits.mjs";
+import { weaponForms, wieldedWeapons } from "./gear.mjs";
 import { featureRanks } from "./signature.mjs";
 import { ULTIMATES_PER_ENCOUNTER, featureDef } from "./technique.mjs";
 import { effectThreshold } from "./custom-buffs.mjs";
@@ -28,6 +29,30 @@ export const FAKE_OUT_USE = "round:fake-out";
 const has = (technique, id) => (technique?.advantages ?? []).includes(id);
 const ranks = (technique, id) => featureRanks(technique?.advantages ?? [], id);
 const choice = (technique, id) => technique?.featureChoices?.[id] ?? "";
+
+/** Majin See, Majin Do: what is Restricted is ignored on a Technique from Quick Learner. */
+const restrictionsIgnored = (actor, technique) => Boolean(technique?.fromQuickLearner)
+  && (actor?.system?.effects?.slots?.["quickLearner.ignoreRestricted"] === true);
+
+/**
+ * Restricted - Weapon: "You can only use this Signature Technique with a Weapon of that Weapon Category. If you have two ranks ... You can only use it
+ * with that specific Weapon." The test each Weapon in hand is put to, in the form it is used in - or null where nothing restricts it.
+ */
+export function weaponRestriction(actor, technique) {
+  if (!has(technique, "restricted-weapon") || restrictionsIgnored(actor, technique)) return null;
+  const wanted = choice(technique, "restricted-weapon");
+  if (!wanted) return null;
+  // By what was chosen rather than the ranks: a Weapon's id, or a Category's.
+  return (item, form) => (item?.id === wanted) || (form?.category === wanted);
+}
+
+/** The Stance a Technique is Restricted to: its id, by its name too where one was typed before there was a list. */
+function stanceWanted(technique) {
+  const said = choice(technique, "restricted-stance").trim().toLowerCase();
+  if (!said) return null;
+  return traitsOfKind("conditions").find(each => (each.stance === true)
+    && ((each.id === said) || (String(each.name).toLowerCase() === said) || (String(each.name).toLowerCase() === `${said} stance`))) ?? null;
+}
 
 /** How many Ultimates this character has used this Combat Encounter. */
 export function ultimatesUsed(actor) {
@@ -165,8 +190,15 @@ function techniqueRefusal(actor, technique, { via = "", ascended = false } = {})
   }
 
   // Restricted - Environment / State / Weather. Majin See, Majin Do: ignored on a Technique from Quick Learner.
-  const unrestricted = technique.fromQuickLearner
-    && (actor.system?.effects?.slots?.["quickLearner.ignoreRestricted"] === true);
+  const unrestricted = restrictionsIgnored(actor, technique);
+  const fits = weaponRestriction(actor, technique);
+  const ofIts = type => !technique.foundation || (type === technique.foundation);
+  if (fits && !wieldedWeapons(Array.from(actor.items ?? []))
+    .some(item => weaponForms(item, getTrait).some(form => ofIts(form.weaponType) && fits(item, form)))) {
+    return `${name} is only used with its chosen Weapon.`;
+  }
+  const stance = unrestricted ? null : stanceWanted(technique);
+  if (stance && !((Number(actor.system?.conditions?.[stance.id]) || 0) > 0)) return `${name} is only used in the ${stance.name}.`;
   if (!unrestricted && has(technique, "restricted-environment")) {
     const wanted = choice(technique, "restricted-environment");
     const high = Number(actor.system?.battlefield?.highEnvironment) || 0;

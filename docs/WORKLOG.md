@@ -300,6 +300,10 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-26 (Ivo's Claude):** a review by passes, the first one: five readers, each its own area, and what they found checked in the code. For whoever writes code: a
+  write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
+  `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
+  [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
 - **2026-12-26 (Ivo's Claude):** in 0.3.85. What fights between Gali and Sereh in the simulator turned up, none of it tried in Foundry. No Energy by the Divine Ki
   for God Ki Transformations (transformations.mjs `outOfEnergy`); a Duel's wagers payable in Divine Ki and given back to the pool that paid them
   (duel.mjs `wagerReturnChanges`, ki-pools.mjs `kiPoolFor`); Super Stacks from effects in the Duel Wager; every value 0 at the least; Full Power on

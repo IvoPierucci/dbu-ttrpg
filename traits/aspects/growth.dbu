@@ -24,6 +24,10 @@ if ($level == 1) {
 if ($level == 2) {
     allow size.base.enormous;
 }
-if ($level >= 3) {
+if ($level == 3) {
     allow size.base.gigantic;
+}
+# Past its 3: where a Trait of the Transformation lets it (`aspectMax:` - Super Giant Form (2), Dragon-Sized (2)).
+if ($level >= 4) {
+    allow size.base.colossal;
 }

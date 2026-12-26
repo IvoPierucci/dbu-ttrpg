@@ -19,5 +19,5 @@ text: >
 
 ---
 
-# No script: what this does is read where the Technique is built or the attack is rolled
-# (module/technique.mjs, module/signature.mjs). See the plan's feature table.
+# No script: read where the Technique is used and its Weapon picked (module/technique-use.mjs weaponRestriction; use-maneuver.mjs weaponOffers) - no
+# such Weapon in hand, not used; Unarmed not offered.

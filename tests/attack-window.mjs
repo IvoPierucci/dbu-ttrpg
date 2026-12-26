@@ -210,7 +210,7 @@ const basic = M.getManeuver("basic-attack");
     [USE.includes("const attackWindow = await attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked, throwAs: throwingTechniques });"),
      USE.includes("const items = Array.from(actor.items ?? []).filter(item => (item.type === \"maneuver\") && usable(item));"),
      USE.includes('if (to.startsWith("technique:")) return await useTechnique(actor, to.slice("technique:".length), { targetUuid });'),
-     USE.includes(": defaultTechnique(actor);"), USE.includes("const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon);"),
+     USE.includes(": defaultTechnique(actor);"), USE.includes("const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon, maneuver);"),
      USE.includes("const modifiers = await askModifiers(actor, maneuver, targetActor, declared?.windowPicks?.modifiers);")],
     [true, true, true, true, true, true]);
   check("declareAttack: a switch passed back, the Advantages' numbers from the window, the rest carried",

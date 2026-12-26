@@ -43,5 +43,25 @@ check("one that fails does not stop the next", after, ["next"]);
 check("the GM's socket carries every relayed edit through it",
   CHAT.includes("await queuedEdit(request?.messageId, () => applyRequest(request));"), true);
 
+// What is another player's, written through the GM (2026-12-26): a State an effect enters an Ally into, a clock somebody else keeps, a Resource of an
+// Ally's - written straight, Foundry refuses it and what was being settled stops halfway.
+{
+  const COND = read("module", "conditions.mjs"), DUR = read("module", "durations.mjs"), DESP = read("module", "desperation.mjs"), USE = read("module", "use-maneuver.mjs");
+  const start = COND.indexOf("export async function writeOn("), stop = COND.indexOf("\n}\n", start) + 3;
+  const sent = [];
+  const writeOn = new Function("requestActorUpdate", `${COND.slice(start, stop).replace("export ", "").replace('(await import("./chat.mjs"))', "({ requestActorUpdate })")}; return writeOn;`)(
+    (actor, changes) => { sent.push(["relayed", actor.name, changes]); });
+  const who = (name, isOwner) => ({ name, isOwner, update: changes => { sent.push(["written", name, changes]); } });
+  await writeOn(who("mine", true), { a: 1 });
+  await writeOn(who("theirs", false), { b: 2 });
+  check("one's own written, another's relayed", sent, [["written", "mine", { a: 1 }], ["relayed", "theirs", { b: 2 }]]);
+  const part = (text, name) => text.slice(text.indexOf(`function ${name}(`), text.indexOf("\n}\n", text.indexOf(`function ${name}(`)));
+  check("the States, the clocks and the Resources through it", [
+    ...["setState", "raiseState", "lowerState", "clearStates"].map(name => part(COND, name).includes("await writeOn(actor,") && !part(COND, name).includes("actor.update(")),
+    ...["clockOff", "endedBy", "takeOff"].map(name => part(DUR, name).includes("writeOn(") && !/\b(owner|actor)\.update\(/.test(part(DUR, name))),
+    part(CHAT, "setResource").includes("await writeOn(actor,"), part(USE, "revertTransfiguration").includes("await writeOn(target,")], Array(9).fill(true));
+  check("Now's Your Chance! reads the attack again before it writes", part(DESP, "nowsYourChance").includes('const now = message.getFlag?.("dbu-ttrpg", "attack") ?? attack;'), true);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

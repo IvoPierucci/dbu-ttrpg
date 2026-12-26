@@ -32,9 +32,12 @@ armorpoints.stacks += floor(life.max / 4);
 [automatic/transform, effect 3]
 conditionOnLeave(unbreaking-tide, broken, 2, start-of-next-turn);
 
-# (4) Damage Reduction by this Transformation's TE Attribute Modifier Bonus (1(T)).
+# (4) Damage Reduction by this Transformation's TE Attribute Modifier Bonus: 1(T), and 1(T) more with You Can't Win (1).
 [passive, effect 4]
 damageReduction += 1(T);
+if (stacksAtLeast(1, "cantwin")) {
+    damageReduction += 1(T);
+}
 
 # (5) PCC an Encounter, a hit dealing Direct Damage: an Adversary Action for the Damage Category Standard - ticked in Respond.
 [triggered/direct-hit, $PCC/encounter, costs 1 counter, chosen, effect 5]

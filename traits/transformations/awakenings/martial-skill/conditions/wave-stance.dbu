@@ -4,6 +4,8 @@ kind: conditions
 maxStacks: 1
 # Not a Combat Condition: the Stance Maneuver's mark, held till another Stance takes its place or it is left.
 combatCondition: no
+# What a Technique may be Restricted to (technique-use.mjs stanceWanted).
+stance: yes
 source: Martial Skill
 description: >
   Increase your Awareness and Impulsive/Corporeal Saves by 1(T), but reduce your Wound Rolls by 2(T).

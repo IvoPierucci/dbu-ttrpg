@@ -168,6 +168,16 @@ function neverEnters(actor, key) {
   return true;
 }
 
+/**
+ * A write on a character by whoever may: through the GM (chat.mjs requestActorUpdate) where they are not this client's - Conduit of Spirit's
+ * Superior on an Ally another player plays, a clock somebody else keeps. Written straight, Foundry refused it and what was being settled stopped
+ * halfway, its price paid.
+ */
+export async function writeOn(actor, changes, options = {}) {
+  if (actor?.isOwner !== false) return actor?.update(changes, options);
+  return (await import("./chat.mjs")).requestActorUpdate(actor, changes, options);
+}
+
 /** Enter a State at a level, or leave it. */
 export async function setState(actor, key, level) {
   const definition = statesFor(actor).find(s => s.key === key);
@@ -184,7 +194,7 @@ export async function setState(actor, key, level) {
   else states[key] = wanted;
 
   // Set outright - by hand, or left: what entering effects had summed is this now, and a State left takes its clocks with it.
-  await actor.update({ "system.states": replaceObject(states), ...stateSumChange(key, wanted) });
+  await writeOn(actor, { "system.states": replaceObject(states), ...stateSumChange(key, wanted) });
   if (wanted <= 0) {
     const { clockOff, KINDS } = await import("./durations.mjs");
     await clockOff(actor, KINDS.STATE, [key]);
@@ -226,7 +236,7 @@ export async function raiseState(actor, key, level = 1, { upTo = false } = {}) {
   if (!added) return 0;
   const sum = (inIt ? stateSumOf(actor, key) : 0) + added;
   const states = { ...actor.system.states, [key]: Math.min(definition.levels, sum) };
-  await actor.update({ "system.states": replaceObject(states), ...stateSumChange(key, sum) });
+  await writeOn(actor, { "system.states": replaceObject(states), ...stateSumChange(key, sum) });
   return added;
 }
 
@@ -238,7 +248,7 @@ export async function lowerState(actor, key, by = 1) {
   const states = { ...actor.system.states };
   if (sum > 0) states[key] = Math.min(definition.levels, sum);
   else delete states[key];
-  await actor.update({ "system.states": replaceObject(states), ...stateSumChange(key, sum) });
+  await writeOn(actor, { "system.states": replaceObject(states), ...stateSumChange(key, sum) });
   return true;
 }
 
@@ -267,7 +277,7 @@ export function ownLifeLoss(actor, amount) {
 /** Leave every State at once, which is what returning to your Normal State means. */
 export async function clearStates(actor) {
   if (foundry.utils.isEmpty(actor.system.states ?? {})) return true;
-  await actor.update({ "system.states": replaceObject({}) });
+  await writeOn(actor, { "system.states": replaceObject({}) });
   return true;
 }
 

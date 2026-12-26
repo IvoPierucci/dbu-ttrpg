@@ -141,12 +141,12 @@ function progressionTo(powerLevel) {
   for (let lvl = 2; lvl <= powerLevel; lvl++) rows.push({ lvl, choice: "Attribute Addition", locked: false, attributes: { insight: 1, agility: 1 }, skillRanks: [] });
   return rows;
 }
-function holding(items, { powerLevel = 12 } = {}) {
+function holding(items, { powerLevel = 12, ...over } = {}) {
   const parent = new ActorStub({}, { strict: false });
   parent.items = items;
   for (const item of items) item.parent = parent;
   parent.uuid = "Actor.me";
-  const model = new DBUCharacterData({ powerLevel, progression: progressionTo(powerLevel) }, { parent, strict: false });
+  const model = new DBUCharacterData({ powerLevel, progression: progressionTo(powerLevel), ...over }, { parent, strict: false });
   parent.system = model;
   model.prepareBaseData?.();
   model.prepareDerivedData();
@@ -2671,8 +2671,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const funnel = chatText.slice(chatText.indexOf("async function ownOutOfSequence("), chatText.indexOf("async function ownOutOfSequence(") + 1900);
     check("an effect's Power Up may be made as Divine Flame - granted, in God Ki, its Cost held - and asked which, at the one place they all go through",
       [standing(), standing({ slots: {} }), standing({ active: false }), standing({ value: 3 }), standing({ value: 4 }),
-       funnel.includes("standInsForPowerUp(actor)") && funnel.includes("the Power Up Maneuver, made as")],
+       funnel.includes("id = await powerUpChosen(actor);")],
       [["divine-flame"], [], [], [], ["divine-flame"], true]);
+    const whole = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+    check("the Power Up offered on a card too (Power of the Hera (3)'s): the same question, what it counts counted", [
+      whole.includes('if ((offer.maneuverId === "power-up") && !offer.free) {'), (whole.match(/await offerCounted\(actor, offer\);/g) ?? []).length], [true, 2]);
     check("a God Maneuver made cheaper costs nothing at the least, never less - what is added after it paid in full",
       [flameOf(lavish), flameOf(strained(lavish)), flameOf(strained(plain)) - flameOf(plain) > 0], [0, flameOf(strained(plain)) - flameOf(plain), true]);
   }
@@ -3648,6 +3651,36 @@ allow counter.free;`).program.blocks[0].requires;
   const held = CT.slice(CT.indexOf("export async function answerCounter("), CT.indexOf("export function counterUsed("));
   check("what makes a Counter Maneuver free is not held for its duration: answered as it is paid",
     [free.allow, free.what, held.includes('statement.allow && ["counter.free", "counter.determined"].includes(statement.what)')], [true, "counter.free", true]);
+}
+
+// --- Found reviewing the Awakenings and Enhancements (2026-12-26) -----------------------------------------------------------------------
+{
+  const level = (id, grade, trait, aspect) => {
+    const item = transformation(id, { active: true, grade, mastery: trait ? 1 : 0 });
+    return T.combineAspects({ items: [item, ...(trait ? [traitItem(item, trait)] : [])] }).find(each => each.id === aspect)?.level ?? 0;
+  };
+  check("Growth past its 3 levels where the Mastery Trait lets it (aspectMax): Giant Form's and Great Namekian's 4th Grade", [
+    level("giant-form", 4, "", "growth"), level("giant-form", 4, "giant-form-super-giant-form", "growth"), level("great-namekian", 4, "great-namekian-dragon-sized", "growth")], [3, 4, 4]);
+  const giant = transformation("giant-form", { active: true, grade: 4, mastery: 1 });
+  check("and the Size with it: Colossal", holding([giant, traitItem(giant, "giant-form-super-giant-form")]).system.effects.slots["size.base.colossal"], true);
+  check("FTL (1): Heartbeat (LV2) from the 2nd Grade, not in the 1st", [level("lightspeed-mode", 1, "lightspeed-mode-ftl", "heartbeat"), level("lightspeed-mode", 2, "lightspeed-mode-ftl", "heartbeat")], [0, 2]);
+  const tide = transformation("unbreaking-tide", { active: true });
+  const reduction = resources => Number(holding([tide, traitItem(tide, "unbreaking-tide-super-armor")], { resources }).system.effects.slots.damageReduction?.add) || 0;
+  check("Super Armor (4): the TE Bonus, 1(T) more with You Can't Win", reduction({ cantwin: { stacks: 1 } }), 2 * reduction({}));
+  const TUSE = await import(modUrl("technique-use.mjs"));
+  const inStance = (chosen, conditions = {}) => Boolean(TUSE.whyNotTechnique(holding([], { conditions }), { id: "t", itemId: "t", name: "Tech", advantages: ["restricted-stance"],
+    featureChoices: { "restricted-stance": chosen } }));
+  check("Restricted - Stance: in none, in it, its name as typed before there was a list, in another", [inStance("flame-stance"), inStance("flame-stance", { "flame-stance": 1 }),
+    inStance("Flame", { "flame-stance": 1 }), inStance("wind-stance", { "flame-stance": 1 })], [true, false, false, true]);
+  const script = id => String(getTrait(id)?.script ?? "");
+  check("Quick Foe (4)(6): not of the Round's Movements, once a Turn; Break Free uncounted. Incessant Monologue (4)(5): as if 2 Actions, the use given back", [
+    script("archetypal-speedster-quick-foe").includes("maneuverOutOfSequence(movement, uncounted, each-turn);"), script("archetypal-speedster-quick-foe").includes("maneuverOutOfSequence(break-free, uncounted);"),
+    script("dramatic-antagonist-incessant-monologue").includes("recoveryAsIf(2);"), script("dramatic-antagonist-incessant-monologue").includes("useBack(sinful-soliloquy);")], [true, true, true, true]);
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), RT = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
+  check("carried out: the limit neither asked nor counted, the use taken off the list, Hero's stack once the Power Up is made", [
+    CH.includes("const maneuver = (how && uncounted) ? { ...how, usageLimit: null } : how;"), CH.includes("export async function useBack(actor, id) {"),
+    CH.includes('if (!await ownOutOfSequence(actor, "power-up")) return UNSPENT;\n  const held =') || CH.includes('if (!await ownOutOfSequence(actor, "power-up")) return UNSPENT;\r\n  const held ='),
+    RT.includes('case "useBack":') && RT.includes('case "powerUpWithMore":')], [true, true, true, true]);
 }
 
 // --- Time Power: what was the table's -------------------------------------------------------------------------------------------
@@ -4922,7 +4955,7 @@ allow counter.free;`).program.blocks[0].requires;
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), DT = fs.readFileSync(path.join(ROOT, "module", "dbu-ttrpg.mjs"), "utf8");
   check("Power lost any other way: asked by a hook, a clock's own and an Encounter's ends left out; Overflowing Power's spending marked; given back with clocks of their own",
     [DU.includes("export function registerPowerLossHooks() {") && DT.includes("registerPowerLossHooks();"),
-     DU.includes('return actor.update({ "system.resources": replaceObject(resources) }, { dbuPowerClock: true });'),
+     DU.includes('return writeOn(actor, { "system.resources": replaceObject(resources) }, { dbuPowerClock: true });'),
      DU.includes("if (options.dbuPowerClock || options.dbuPowerKept || options.dbuEncounterStart || !globalThis.game?.combat?.started) return;"),
      DU.includes("if (!overflowing && await powerDelayed(actor, lost)) kept = { edge: EDGES.ROUND, edges: 2, delayed: true };"),
      CH.includes('await setResource(actor, "power", powerHeld - powerSpent, { options: { dbuOverflowing: true } });')],
@@ -5885,7 +5918,7 @@ allow counter.free;`).program.blocks[0].requires;
       [await born(2), await born(3), await born(2, false)], [[["zenkai", 3], ["grand", "ez"]], [["states", ["surging"]], ["grand", "ez"], ["spared", true, "Actor.foe2", false]], [["zenkai", 3]]]);
     const UMZ = await import(modUrl("use-maneuver.mjs"));
     check("a free Maneuver that does one thing alone, its window closed: its use back (S-Cells' Power Up, this one's Life for Ki) - not one that did something else too, or only that",
-      ["s-cells-power-up", "endless-zenkai-life-for-ki", "class-up-hero-choice", "ascension-counter-action", "amplified-power-up", ""].map(id => UMZ.doesOneThing(id)), [true, true, false, false, false, false]);
+      ["s-cells-power-up", "endless-zenkai-life-for-ki", "class-up-hero-choice", "ascension-counter-action", "amplified-power-up", ""].map(id => UMZ.doesOneThing(id)), [true, true, true, false, false, false]);
     const TRZ = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8");
     check("the Full Awakening's answers asked where they are the player's, before what is Automatic", TRZ.indexOf('offerTriggers(actor, "full-awakening", {});') > 0
       && (TRZ.indexOf('offerTriggers(actor, "full-awakening", {});') < TRZ.indexOf('fireMoment(actor, "full-awakening", {});')), true);
