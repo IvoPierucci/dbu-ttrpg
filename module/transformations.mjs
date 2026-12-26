@@ -562,7 +562,8 @@ export function bonusesOf(item, file = fileOf(item)) {
   for (const [attribute, written] of Object.entries(table)) {
     const bonus = readBonus(written, letters);
     if (!bonus || !bonus.coefficient) continue;
-    if (awakening) bonus.coefficient *= Math.max(0, letters.Z);
+    // Once a Stack - but none for one a Trait gives without it (freeStacksOf).
+    if (awakening) bonus.coefficient *= Math.max(0, letters.Z - freeStacksOf(item, file));
     if (bonus.unit === "T") {
       if (scales && !["scholarship", "insight", "personality"].includes(attribute)) bonus.coefficient += scales;
       if (item?.system?.prelude && (bonus.coefficient > 0)) bonus.coefficient = Math.max(1, bonus.coefficient - 1);
@@ -605,7 +606,8 @@ export function bonusesOf(item, file = fileOf(item)) {
   const [rule, amount] = String(file.bonusesPerOwner ?? "").split(/\s+/);
   if (rule === "top3") {
     for (const owner of ownersOf(item, file)) {
-      const scores = Object.entries(owner.actor?.system?.attributes ?? {}).map(([key, value]) => [key, Number(value?.score) || 0])
+      const scores = (owner.scores ? Object.entries(owner.scores)
+        : Object.entries(owner.actor?.system?.attributes ?? {}).map(([key, value]) => [key, Number(value?.score) || 0]))
         .sort((a, b) => b[1] - a[1]).slice(0, 3);
       for (const [attribute] of scores) {
         const had = bonuses[attribute] ?? { coefficient: 0, unit: "" };
@@ -685,7 +687,9 @@ export function ownersOf(item, file = fileOf(item)) {
   const find = uuid => (uuid && globalThis.fromUuidSync) ? globalThis.fromUuidSync(uuid) : null;
   if (file?.ownersFromFlag) {
     return Array.from(item?.parent?.getFlag?.("dbu-ttrpg", file.ownersFromFlag) ?? [])
-      .map(entry => ({ uuid: entry?.uuid ?? "", name: entry?.name ?? "", temporary: Boolean(entry?.temporary), actor: find(entry?.uuid) }));
+      .map(entry => ({ uuid: entry?.uuid ?? "", name: entry?.name ?? "", temporary: Boolean(entry?.temporary), actor: find(entry?.uuid),
+        // A DNA Copy's Attribute Scores, as they were when it was taken.
+        ...(entry?.dna ? { dna: true, scores: entry.scores ?? {} } : {}) }));
   }
   if (file?.ownerChoice) {
     const uuid = (item?.system?.choices ?? []).find(entry => entry?.key === "owner")?.value ?? "";
@@ -1474,6 +1478,30 @@ async function makeTraits(actor, item, file) {
   }
 }
 
+/**
+ * The Stacks of an Awakening its character's Traits give free (`grantsFreeStack: spirit-control` - People of the Spirit (1), Yardrat-Raised (1), Genetic
+ * Focus: Yardrat (2)): "This stack of Spirit Control does not count towards your Awakening Limit, and you do not gain the Attribute Modifier Bonus
+ * from this stack". One a Trait, no more than it has.
+ */
+export function freeStacksOf(item, file = fileOf(item)) {
+  const items = Array.from(item?.parent?.items ?? []);
+  const given = items.filter(each => (each.type === "racial") && (String(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.grantsFreeStack ?? "") === file?.id)).length;
+  return Math.min(given, Math.max(0, Number(item?.system?.stacks) || 0));
+}
+
+/** That Stack given as the Trait is gained, and taken as it goes: the Awakening with it where it was all it had. */
+export async function giveFreeStack(actor, id) {
+  const had = transformationItems(actor).find(item => item.system?.transformationId === id);
+  return had ? had.update({ "system.stacks": (Number(had.system.stacks) || 0) + 1 }) : addTransformation(actor, id);
+}
+
+export async function takeFreeStack(actor, id) {
+  const had = transformationItems(actor).find(item => item.system?.transformationId === id);
+  if (!had) return;
+  const left = (Number(had.system.stacks) || 0) - 1;
+  return (left > 0) ? had.update({ "system.stacks": left }) : removeTransformation(actor, had.id);
+}
+
 /** Take a Transformation away, with its Traits and whatever they gave (those `grantedBy` them). */
 export async function removeTransformation(actor, itemId) {
   const items = Array.from(actor?.items ?? []);
@@ -1520,7 +1548,7 @@ export function awakeningCount(actor) {
     if (file.outsideLimitRule && optionalRule(file.outsideLimitRule)) continue;
     const type = String(file.subtype ?? "").toLowerCase();
     if (!(type in count)) continue;
-    count[type] += Math.max(0, (Number(item.system?.stacks) || 0) - (Number(item.system?.temporaryStacks) || 0));
+    count[type] += Math.max(0, (Number(item.system?.stacks) || 0) - (Number(item.system?.temporaryStacks) || 0) - freeStacksOf(item, file));
   }
   const base = Math.min(7, Math.max(1, Number(actor?.system?.baseTierOfPower) || 1));
   // An Adversary "ignores the Awakening Limit"; a Fusion has its own ("Fusion Awakenings": "up to its own limit by base Tier of Power").

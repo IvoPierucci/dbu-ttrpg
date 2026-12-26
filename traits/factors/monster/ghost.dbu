@@ -24,7 +24,7 @@ text: >
 # (2) The Frequent Flyer Talent, its header's - given where the Soar was yours already as this is gained. (3) Its header.
 [passive]
 # (1), (2)
-allow unnatural;
+forbid unnatural;
 allow maneuver.soar;
 # (4) Read where each target's Damage Category is settled (chat.mjs ghostCategory).
 allow ghost.categories;

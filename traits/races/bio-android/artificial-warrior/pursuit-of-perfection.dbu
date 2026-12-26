@@ -14,5 +14,5 @@ text: >
 # (4)
 allow maneuver.absorb;
 adaptation.max += 1;
-# (5) Its Addendum, Absorbed Perfection, on the Trait's Options tab - the Perfection Target the ARC's, the Absorption and Perfection
-# Awakenings not built yet.
+# (5) Its Addendum, Absorbed Perfection, on the Trait's Options tab - the Perfection Target and the stack of Perfection
+# it gives the ARC's; the Absorption and Perfection Awakenings are on the Transformations tab.

@@ -682,6 +682,9 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Restricted - Weapon and Restricted - Stance** (2026-12-26, *my reading*): refused as the other Restricted ones are, not warned about - "You can only use this Signature
   Technique". Under a Restricted - Weapon the attack window offers no Unarmed.
 - **Dangerous Counter (4)** (*my reading*, 2026-12-26): offered as (3) made in the Determined State - one Adversary Action, one Basic Attack - in the place of (3).
+- **Performance Enhancer** (*my reading*, 2026-12-26): it has you enter Doping with no Stress Test - its text asks for none. Not had, it is lent till it is left.
+- **Superior with Impediment** (2026-12-26): each ignores the other's first effect only where the Impediment reaches them; one ignored already (Plastered, Heart of Courage) takes nothing.
+- **Exhausting's Stress Exhaustion** (*my reading*, 2026-12-26) comes once the Transformation is left, so it halves no Ki Points for that one's Ki Multiplier.
 - **Long Shot** (*my reading*, 2026-12-26): "9+ Squares away" is that number, not Long Range: the attacker's Size and Second Sight do not move it.
 - **No Energy** (dbu-rpg.com/transformation-rules, read at the owner's word, 2026-12-26): "If your Ki Points reach 0, you will instantly leave any
   Form or Enhancement you are in and suffer from Stress Exhaustion until the end of your next turn (if your Ki Points reached 0 while using a

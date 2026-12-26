@@ -31,7 +31,7 @@ text: >
 # Winged Beast, held to in Shapeshift's window (uniqueRestrictionChoices); (4) Feast, and Fangs with Savage - not asked. All its headers.
 [passive]
 # (1), (2)
-allow unnatural;
+forbid unnatural;
 allow maneuver.soar;
 # (5) Life Points regained but through a Surge: asked once they are written, once a Round - your Surgency more (combat.mjs).
 allow vampire.feed;

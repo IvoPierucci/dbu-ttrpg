@@ -20,6 +20,20 @@ What each version brought, in broad strokes. Every change is described in its co
   stack only once the Power Up is made. **Frenzied Assault (4)** and **Unpredictable Combat (5)** cover the Cross Counter made with a Signature Technique.
 - **Divine Roar** and **Explosion Sorcery** no longer Defeat a Special Minion or a Duplicate. **Unify** rolls 2d10(bT) as dice. **Long Shot** counts 9 Squares, whatever your
   Size. **High Risk Battler (2)** never lowers Ki Points already past the Maximum. **Heavy Weapons Specialist (2)** gives no more than the Weapon lost.
+- **"Gain an Action" with none spent yet** gives it: Lightning Initiative (3), Entrusted, Unpredictable (7), Faith in Love (3), Master of Minions. It was lost.
+- **Superior and Impediment** together: each gives up its first effect, as the rule says. Superior kept its Greater Dice.
+- **Stress Exhaustion** halves your Ki Points where you had Ki Multiplier. It never did. A Reroll that turns the Stress Test round gives them back.
+- **You are Unnatural** (Ghost, Mummy, Vampire, Undead Survival, Majin Genes, Life Support): no Poisoned, no Suffocating, no Natural Healing Hands. It did nothing.
+- **Lightning** (Storm Weather) goes by the Weather Tier you feel (Brace, Weather Resistant), and strikes nobody it does not reach.
+- **Built, the systems they waited on being here:** the stack of Spirit Control of People of the Spirit, Yardrat-Raised and Genetic Focus: Yardrat (outside the Limit,
+  without its bonuses); DNA Absorption's DNA Copies; Transforming Demon's Super Demon; God of Power's Force Modifier; the Performance Enhancer's Doping; a Snack's
+  Hunger; the Elemental Tool's Favored Element (chosen on its sheet); a Boomerang's Homing at 2 Slots; the Magic Staff on Magical Unique Abilities; a Spiritual Weapon
+  as a Crystal Ball; the Smart Buddy's Research; Psychic Grip; Divine Pulse's Attribute Modifier Bonus; Dead (3); the Stress Test as the Fusion of Ki ends; Unleash Dormant
+  Power's Transformation Maneuver.
+- **All-Out Super Saiyan (7)** asks for Unleash Your Power (1), as written. **True God of Peace (8)**'s level of Mindful goes with the Transformation. **Snack Motivated (3)**'s
+  Power runs out as any. **Burning Brilliantly (2)** gives one stack for a hit that does both.
+- A **Blockade** gives the Movement's price back to what paid it (a Vehicle, Divine Ki), another player's too. A cancelled Maneuver no longer gives back to what paid an earlier one.
+- A Shifting Buddy's Weapon is gone with the Combat Encounter. Nothing that regains Life or Ki lowers it where it is past the Maximum.
 - **Willpower (2)** rolls twice on a Saving Throw against a DC, and the windows of a Block, Power Flare, Saviour and a Saving Throw show the die as it is rolled.
 
 ## 0.3.85

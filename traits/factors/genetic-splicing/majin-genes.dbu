@@ -20,7 +20,7 @@ text: >
 # [Morale]: its Racial Saving Throw Bonus.
 allow save.racial.morale;
 # (1)
-allow unnatural;
+forbid unnatural;
 # (2) The Majin Secondary Trait: given by it, chosen as it is gained (its grantsRacialOf header); that it cannot be traded for a Factor
 # Trait, the table's.
 # (3) Collision Damage about to be taken, an Adaptation Point to spend: asked - spent, none of it (chat.mjs majinCollision).

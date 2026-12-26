@@ -824,6 +824,20 @@ export function bigBlasterFor(vehicle, item) {
 /** What a Vehicle paid of a Maneuver, so taking it back gives it back to the Vehicle. */
 const VEHICLE_PAID = new Map();
 
+/** What it paid of a Maneuver last, for its card; and put back in mind where a card says so (maneuvers.mjs paidForLast, refundManeuverCost). */
+export function vehiclePaidOf(key) {
+  return VEHICLE_PAID.get(key) ?? null;
+}
+
+export function rememberVehiclePaid(key, paid) {
+  VEHICLE_PAID.set(key, paid);
+}
+
+/** Its last payment of a Maneuver forgotten - another being paid for now (maneuvers.mjs spendManeuverCost). */
+export function forgetVehiclePaid(key) {
+  VEHICLE_PAID.delete(key);
+}
+
 /**
  * A Pilot's Movement or attack paid by the Vehicle: its Ki Points, and as much of its Capacity - through the GM when it is not the
  * Pilot's to change.

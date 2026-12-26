@@ -210,7 +210,7 @@ export async function enterKiFusion(a, b) {
 
 /**
  * (2): both leave it - half the Linked Ki Points each, the God Ki it entered left with it. The Stress Test of one in a
- * Transformation said on the card: Transformations are not in this system yet. The GM's.
+ * Transformation rolled then (chat.mjs forcedStressTest). The GM's.
  */
 export async function endKiFusion(actor) {
   const link = actor?.getFlag?.(SCOPE, KI_FUSION);
@@ -229,7 +229,13 @@ export async function endKiFusion(actor) {
     }
     const escape = foundry.utils.escapeHTML;
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
-      content: `<p>Fusion of Ki ends</p><div class="dbu-settled-note">${escape(pair.map(each => each.name).join(" and "))}: ${kept} Ki Points each (half of the Linked Ki Points). Either of them in a Transformation makes a Stress Test - failed, Stress Exhaustion until the end of their next turn.</div>` });
+      content: `<p>Fusion of Ki ends</p><div class="dbu-settled-note">${escape(pair.map(each => each.name).join(" and "))}: ${kept} Ki Points each (half of the Linked Ki Points). </div>` });
+    // "If either of the Linked Characters are in a Transformation, they must make a Stress Test. If they fail ... Stress Exhaustion."
+    const { forcedStressTest } = await import("./chat.mjs");
+    const { transformationsInUse, kindOf, fileOf } = await import("./transformations.mjs");
+    for (const self of pair) {
+      if (transformationsInUse(self).some(item => kindOf(fileOf(item)) !== "awakening")) await forcedStressTest(self, "Fusion of Ki ended");
+    }
     return true;
   }
   finally {

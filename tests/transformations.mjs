@@ -570,7 +570,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("Unified: the Unify Maneuver's marks and Merged Characters", [unifiedFile.stacksFromCondition, unifiedFile.ownersFromFlag],
     ["unified-awakening", "unifiedWith"]);
   check("Absorb and Unify make the Awakening where it is not had", fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8")
-    .match(/ensureConditionAwakening\(actor, "(absorption|unified)-awakening"\)/g)?.length, 2);
+    .match(/ensureConditionAwakening\(actor, "(absorption|unified)-awakening"\)/g)?.length, 3);
 }
 
 // --- Stage 4: entering and leaving ------------------------------------------------------------------------------------------------
@@ -1562,7 +1562,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const peace = getTrait("divinity-unleashed-true-god-of-peace").script;
   check("True God of Peace: L the Mindful level - (4) its Wound back, (5) Strike and Dodge, (6) Divine Peace cheaper, (7) back to Calm, (8) a level up",
     [peace.includes("wound += states.mindful * 1(T);"), peace.includes("strike += states.mindful * 1(T);"), peace.includes("divinePeace.costOff += states.mindful * 1(T);"),
-     peace.includes("setStateLevel(mindful, 1);"), peace.includes("enterState(mindful, 1);")], [true, true, true, true, true]);
+     peace.includes("setStateLevel(mindful, 1);"), peace.includes("enterStateWhileIn(mindful);")], [true, true, true, true, true]);
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const CB = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
   check("wired: Favored Element doubled; Divine Armament on Strike and Wound; Magic's Round; Time's Damage Attribute lent; a Minion on its Master's Counter Actions; "
@@ -3683,6 +3683,43 @@ allow counter.free;`).program.blocks[0].requires;
     RT.includes('case "useBack":') && RT.includes('case "powerUpWithMore":')], [true, true, true, true]);
 }
 
+// --- Found reviewing, the second pass (2026-12-26) ------------------------------------------------------------------------------------
+{
+  const RT = await import(modUrl("effects/moments-runtime.mjs"));
+  const actions = (standard, spent, gained = 0) => ({ system: { actions: { standard }, actionsSpent: { standard: spent, gained } } });
+  check("an Action gained: one fewer spent, or one more where none was", [RT.actionsLeftChanges(actions(3, 2), 2), RT.actionsLeftChanges(actions(3, 0), 4), RT.actionsLeftChanges(actions(4, 0, 1), 5),
+    RT.actionsLeftChanges(actions(3, 1), 0)], [{ "system.actionsSpent.standard": 1 }, { "system.actionsSpent.standard": 0, "system.actionsSpent.gained": 1 },
+    { "system.actionsSpent.standard": 0, "system.actionsSpent.gained": 2 }, { "system.actionsSpent.standard": 3 }]);
+  check("and had this Round", holding([], { actionsSpent: { standard: 0, gained: 1 } }).system.actions.standard - holding([]).system.actions.standard, 1);
+  const greater = over => JSON.stringify(holding([], over).system.effects.slots["combatRolls.dice"] ?? "").includes("Superior");
+  check("Superior (1) given up while suffering from Impediment - not one Plastered ignores already", [greater({ states: { superior: 1 } }),
+    greater({ states: { superior: 1 }, conditions: { impediment: 1 } }), greater({ states: { superior: 1, drunk: 2 }, conditions: { impediment: 1 } })], [true, false, true]);
+  check("You are Unnatural: forbidden, as its readers ask", ["majin-genes", "ghost", "mummy", "vampire", "undead-survival", "life-support", "rubbery-body", "construct", "lifeless-weapon"]
+    .map(id => /forbid unnatural;/.test(getTrait(id)?.script ?? "")), Array(9).fill(true));
+  check("Stress Exhaustion halves the Ki Points with Ki Multiplier as it was when gained", [/if \(benefitingKiMultiplier\) \{\s*ki\.value = floor\(ki\.value \/ 2\);/.test(getTrait("stress-exhaustion").script),
+    fs.readFileSync(path.join(ROOT, "module", "conditions.mjs"), "utf8").includes("options.dbuKiMultiplied = kiMultipliedNow(actor);")], [true, true]);
+  const REG = await import(modUrl("effects/registry.mjs"));
+  const under = (felt, high = 0) => REG.weatherReaches({ items: [], system: { battlefield: { highEnvironment: high, weather: { id: "storm-weather", tier: 3, felt } } } });
+  check("a Battle Weather felt as Tier 0 reaches nobody, lightning too", [under(3), under(1), under(0)], [true, true, false]);
+  // People of the Spirit (1): a stack outside the Limit, without its Attribute Modifier Bonus.
+  const spirit = (stacks, given) => { const item = transformation("spirit-control", { stacks }); const who = holding([item, ...(given ? [{ id: "ps", name: "x", type: "racial", flags: { "dbu-ttrpg": { sourceId: "people-of-the-spirit" } }, system: {} }] : [])]);
+    return [T.awakeningCount(who).lesser, T.bonusesOf(item).agility?.coefficient ?? 0]; };
+  check("a stack of Spirit Control given by a Trait: not in the Awakening Limit, no Attribute Modifier Bonus", [spirit(1, false), spirit(1, true), spirit(2, true)], [[1, 1], [0, 0], [1, 1]]);
+  const MAN = await import(modUrl("maneuvers.mjs"));
+  const tool = (equipped, element = "elementalFire") => ({ system: { effects: { slots: {} } }, items: [{ type: "gear", system: { equipped, crafted: { kind: "weapon", category: "elemental-tool", element } } }] });
+  check("an Elemental Tool wielded: its Element Favored", [MAN.favoredElement(tool(true), "elementalFire"), MAN.favoredElement(tool(false), "elementalFire"), MAN.favoredElement(tool(true), "elementalIce")], [true, false, false]);
+  check("Transforming Demon gives Super Demon, the Performance Enhancer enters Doping, a Smart Buddy gives Research", [getTrait("transforming-demon").grantsTransformation,
+    getTrait("performance-enhancer").consumeTransformation, getTrait("smart-buddy").grantsAdventuring].map(String), ["super-demon", "doping", "research"]);
+  // DNA Absorption (2): a DNA Copy's Attribute Scores as they were kept, nobody asked for them.
+  const absorbed = transformation("absorption", {});
+  const copyOf = { uuid: "Actor.gone", name: "Cell", temporary: true, dna: true, scores: { agility: 9, force: 8, tenacity: 7, insight: 1 } };
+  absorbed.parent = { getFlag: (scope, key) => (key === "absorbedWith") ? [copyOf] : undefined, items: [absorbed], system: {} };
+  check("a stack of Absorption with a DNA Copy: +1 in its three highest", Object.keys(T.bonusesOf(absorbed)).sort(), ["agility", "force", "tenacity"]);
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  check("what paid a Maneuver before is forgotten as it is paid anew; Combat Recovery as if, on the card to come", [MN.includes("DIVINE_PAID.delete(paidKey);") && MN.includes("forgetVehiclePaid(paidKey);"),
+    CH.includes("if (!own && (await import(\"./effects/moments-runtime.mjs\")).holdOffers([offer])) return;")], [true, true]);
+}
+
 // --- Time Power: what was the table's -------------------------------------------------------------------------------------------
 
 {
@@ -5457,7 +5494,7 @@ allow counter.free;`).program.blocks[0].requires;
     + "the roster's 12",
     [CH.includes("if (await desperateHalving(actor, into, roll.total)) return entered();"), CH.includes('[into.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE,'),
      CH.includes("return legendRealized(actor, { double, entering: true, carried });"), CH.includes("entering.enhancedBoost = true;"),
-     CH.includes('if (item && into.enhancedBoost) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: 2, magic: 2 }));'),
+     CH.includes('const boosted = (into.enhancedBoost ? 2 : 0) +') && CH.includes('if (item && boosted) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: boosted, magic: boosted }));'),
      CH.includes('(attacker.system.effects?.slots?.["heartbeat.charge"] === true)'), UM.includes('answerFor(actor, "revert-all");'),
      SH.includes("roundInstant: DBUCharacterSheet._onRoundInstant,"), TR.includes('answerFor(actor, "apparel-burst", { pieceName: top.name });'),
      TR.includes('useTransformationQuestion("ignoresAspect", (actor, id) => aspectIgnoredForNow(actor, id) ||'),

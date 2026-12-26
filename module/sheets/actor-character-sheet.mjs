@@ -1616,7 +1616,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
           || item.system.chargesPerBaseTier)
           ? (item.system.chargesLabel || "charges") : "",
         // A Crystal Ball, for one without Second Sight of their own: the Use Magic Check to see through it.
-        crystalBall: (item.system.gearId === "crystal-ball")
+        // Or a Spiritual Weapon: "also treated as a Crystal Ball".
+        crystalBall: ((item.system.gearId === "crystal-ball") || qualityEntries(item.system.crafted).some(entry => entry.id === "spiritual-weapon"))
           && !this.actor.items.some(each => each.system?.unique?.libraryId === "second-sight"),
         // A Poison Vial with a Drop left, and a Weapon to put it on.
         poisons: (item.system.gearId === "poison-vial") && ((item.system.charges ?? 0) > 0)
@@ -6036,7 +6037,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     if (full) {
       const pools = item.system.heal.ki ? ["life", "ki"] : ["life"];
       await this.actor.update(Object.fromEntries(pools.map(pool =>
-        [`system.${pool}.value`, this.actor.system[pool].max])));
+        [`system.${pool}.value`, Math.max(this.actor.system[pool].max, Number(this.actor.system[pool].value) || 0)])));
     }
 
     // Regained, and never past the maximum - which is what regaining is everywhere here.
@@ -6056,7 +6057,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
             + `${pool === "ki" ? "Ki" : "Life"} Points${doubled ? " x2 (Snack Motivated)" : ""}`
         });
         const now = this.actor.system[pool];
-        changes[`system.${pool}.value`] = Math.min(now.max, now.value + Math.max(0, roll.total) * (doubled ? 2 : 1));
+        changes[`system.${pool}.value`] = Math.min(now.ceiling ?? now.max, now.value + Math.max(0, roll.total) * (doubled ? 2 : 1));
       }
       await this.actor.update(changes);
     }
@@ -6065,6 +6066,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       await this.actor.update({
         "system.usedManeuvers": [...(this.actor.system.usedManeuvers ?? []), encounterUseKey(item)]
       });
+    }
+    // "Consuming a Snack will also reduce your Hunger by 1 until the end of the Combat Encounter" (combat.mjs endEncounterFor gives it back).
+    const hungry = Number(this.actor.system.conditions?.hunger) || 0;
+    if (snack && hungry && game.combat?.started) {
+      await setCondition(this.actor, "hunger", hungry - 1);
+      await this.actor.setFlag("dbu-ttrpg", "snackHunger", (Number(this.actor.getFlag("dbu-ttrpg", "snackHunger")) || 0) + 1);
     }
     // A Snack eaten this Combat Round - Snack Motivated's Power.
     if (snack) await this.actor.setFlag("dbu-ttrpg", "snackRound", `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`);
@@ -6083,6 +6090,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // An Awakening it gives as a Temporary Awakening - the Ensenji's Unlocked Potential (`consumeAwakening: <id> <level>`).
     const [awakening, level] = String(getTrait(item.system.gearId ?? "")?.consumeAwakening ?? "").split(/\s+/);
     if (awakening) await (await import("../transformations.mjs")).gainTemporaryAwakening(this.actor, awakening, Number(level) || 1);
+    // A Transformation it has them enter, without access to it too and with no Stress Test (`consumeTransformation: doping`).
+    const enters = String(getTrait(item.system.gearId ?? "")?.consumeTransformation ?? "");
+    if (enters) await (await import("../chat.mjs")).enterThroughItem(this.actor, enters, item.name);
     const names = held.map(key => getTrait(key)?.name ?? key);
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
@@ -8341,7 +8351,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     let knowledge = "";
     if (definition.asksKnowledge === true) {
       const { knowledgeHeld } = await import("../adventure.mjs");
-      const held = knowledgeHeld(this.actor.system);
+      // With no Ranks enough - had through a Smart Buddy - any Knowledge they may roll.
+      const ranked = knowledgeHeld(this.actor.system);
+      const held = ranked.length ? ranked : knowledgeHeld(this.actor.system, 0).filter(key => !this.actor.system.skills?.[key]?.untrained);
       knowledge = held[0] ?? "";
       if (held.length > 1) {
         knowledge = await foundry.applications.api.DialogV2.wait({
@@ -8521,7 +8533,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       .map(item => item.system.unique.libraryId);
     // And one an Active Buddy gives access to - the Oracle Fish's Precognition, and what its Passive grants.
     return [...owned, ...activeBuddies(this.actor.items.contents)
-      .flatMap(buddy => grantedUniques(buddy, this.actor.items, (item, key) => buddyHeader(item, getTrait, key)))];
+      .flatMap(buddy => grantedUniques(buddy, this.actor.items, (item, key) => buddyHeader(item, getTrait, key))),
+      // An Adventuring Maneuver it gives access to (`grantsAdventuring:` - the Smart Buddy's Research), by its id.
+      ...activeBuddies(this.actor.items.contents).map(buddy => String(buddyHeader(buddy, getTrait, "grantsAdventuring") ?? "")).filter(Boolean)];
   }
 
   /**

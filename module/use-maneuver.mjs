@@ -38,6 +38,7 @@ import {
   spendManeuverCost,
   refundManeuverCost,
   poolSnapshot,
+  paidForLast,
   paidSince,
   godStrikeCost,
   squaresAway,
@@ -589,7 +590,7 @@ async function transferKi(actor, ally, actionsSpent, { spiritSurge = false } = {
     if ((await askPlayerChoice(ally, `${ally.name}: Yardrat-Raised (${actor.name})`,
       [{ value: "yes", label: `${life} Life Points back (once an Encounter)` }, { value: "no", label: "No" }])) === "yes") {
       await actor.setFlag("dbu-ttrpg", "yardratHealEncounter", encounter);
-      await requestActorUpdate(ally, { "system.life.value": Math.min(Number(ally.system.life.max) || 0, (Number(ally.system.life.value) || 0) + life) });
+      await requestActorUpdate(ally, { "system.life.value": Math.min(Number(ally.system.life.ceiling ?? ally.system.life.max) || 0, (Number(ally.system.life.value) || 0) + life) });
     }
   }
 
@@ -6175,7 +6176,7 @@ export async function undoDeclaration(actor, snapshot, { lifePaid = 0, vehiclePa
   if (!same(now.states, snapshot.states)) changes["system.states"] = replaceObject(snapshot.states ?? {});
   if (lifePaid > 0) {
     const life = Number(actor.system?.life?.value) || 0;
-    changes["system.life.value"] = Math.min(Number(actor.system?.life?.max) || (life + lifePaid), life + lifePaid);
+    changes["system.life.value"] = Math.max(life, Math.min(Number(actor.system?.life?.ceiling ?? actor.system?.life?.max) || (life + lifePaid), life + lifePaid));
   }
   for (const key of new Set([...Object.keys(now.flags), ...Object.keys(snapshot.flags)])) {
     if (same(now.flags[key], snapshot.flags[key])) continue;
@@ -9379,6 +9380,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
           actions: actionCostOf(maneuver, actionsSpent).amount,
           kind: actionCostOf(maneuver, actionsSpent).kind,
           ki: moving.fromSelf,
+          // And what paid it - Divine Ki, a Vehicle, the Stamina - for whoever gives it back, on whichever client.
+          paid: await paidForLast(actor, maneuver),
           store: moving.store ? { itemId: moving.store.id, ki: moving.fromStore } : null
         }
       });

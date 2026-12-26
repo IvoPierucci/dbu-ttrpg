@@ -21,7 +21,7 @@ text: >
 # (3) Its header: the Extension Attack Monstrous Trait - in the Other Traits list, gained with it.
 [passive]
 # (1), (2)
-allow unnatural;
+forbid unnatural;
 damageReduction += 2(bT);
 surgency += 2(bT);
 

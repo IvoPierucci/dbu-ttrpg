@@ -3,7 +3,7 @@ name: Psychic Grip
 advancement: true
 prerequisite: Telekinesis, Force or Magic Score 8+
 tpCost: 5
-# The Telekinesis Unique Ability is not in this system yet: said, for the table.
+# On the Clash of Telekinesis' Launch at whom your Binding holds Pinned (chat.mjs postGrappleCheck).
 source: Core Rule
 description: >
   Whoever your Binding holds has 2(T) off their Dice Score against your Telekinesis.

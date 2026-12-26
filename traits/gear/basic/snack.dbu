@@ -32,8 +32,4 @@ text: >
 # [Food]: made with a Cooking Skill Check of the Craft DC, through the Create Maneuver or
 # Magic Materialization. Neither is in this system yet; the tag is carried for when they are.
 #
-# --- What is not built ---------------------------------------------------------------------------
-#
-# "Consuming a Snack will also reduce your Hunger by 1 until the end of the Combat Encounter."
-# There is no Hunger in this system yet. When it arrives, this is a reduction of 1 per Snack
-# eaten, lasting to the end of the Combat Encounter.
+# Its Hunger, in a Combat Encounter: a stage lower till it ends (the Gear tab's consume; combat.mjs endEncounterFor).

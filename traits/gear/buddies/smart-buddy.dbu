@@ -4,6 +4,8 @@ kind: gear
 itemType: buddy
 buddyEffect: passive
 analysis: true
+# "You gain access to the Research Adventuring Maneuver", its Prerequisite asked of nobody it is given to.
+grantsAdventuring: research
 source: Core Rule
 description: >
   Active: the Analysis Special Maneuver, with the Buddy Attribute in place of Scholarship where
@@ -20,10 +22,7 @@ text: >
 
 # "You may use your Buddy Attribute instead of Scholarship for its effects": whichever gives more,
 # since nobody chooses less - analysisBonus() in module/chat.mjs.
-#
-# --- What is not built ---------------------------------------------------------------------------
-#
-# The Research Adventuring Maneuver is not in this system.
+# Research: its header, on the Adventure tab while it is Active (adventure.mjs adventuringManeuvers).
 
 [passive]
 if ($active == 1) {

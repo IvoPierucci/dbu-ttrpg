@@ -33,39 +33,7 @@ attack.energyCharges += 1;
 [passive, effect 5]
 allow area.destructiveAdded;
 
-# (6) Once an Encounter, a Signature Technique: Energy Burst stacks spent for as many Energy Charges - how many, a box each (as Rebellion's), one of them
-# ticked.
-[triggered/declare-maneuver, 1/encounter, toggle, effect 6]
-requires usingSignature && stacksAtLeast(1, "energyburst");
-attack.energyCharges += 1;
-energyburst.stacks -= 1;
-
-[triggered/declare-maneuver, 1/encounter, toggle, effect 6]
-requires usingSignature && stacksAtLeast(2, "energyburst");
-attack.energyCharges += 2;
-energyburst.stacks -= 2;
-
-[triggered/declare-maneuver, 1/encounter, toggle, effect 6]
-requires usingSignature && stacksAtLeast(3, "energyburst");
-attack.energyCharges += 3;
-energyburst.stacks -= 3;
-
-[triggered/declare-maneuver, 1/encounter, toggle, effect 6]
-requires usingSignature && stacksAtLeast(4, "energyburst");
-attack.energyCharges += 4;
-energyburst.stacks -= 4;
-
-[triggered/declare-maneuver, 1/encounter, toggle, effect 6]
-requires usingSignature && stacksAtLeast(5, "energyburst");
-attack.energyCharges += 5;
-energyburst.stacks -= 5;
-
-[triggered/declare-maneuver, 1/encounter, toggle, effect 6]
-requires usingSignature && stacksAtLeast(6, "energyburst");
-attack.energyCharges += 6;
-energyburst.stacks -= 6;
-
-[triggered/declare-maneuver, 1/encounter, toggle, effect 6]
-requires usingSignature && stacksAtLeast(7, "energyburst");
-attack.energyCharges += 7;
-energyburst.stacks -= 7;
+# (6) Once an Encounter, a Signature Technique: Energy Burst stacks spent for as many Energy Charges - how many, asked under its box.
+[triggered/declare-maneuver, 1/encounter, effect 6]
+requires usingSignature && hasResource("energyburst");
+stackCharges.energyburst = 7;

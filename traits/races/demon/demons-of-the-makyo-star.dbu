@@ -28,7 +28,7 @@ text: >
 if (stacksAtLeast(2, "demonicpower")) {
     combatRolls += 1(T);
 }
-# (2) Its text box, on the Item's Description. The Makyo Star Awakening waits on Awakenings, not built yet - and how near
+# (2) Its text box, on the Item's Description. The Makyo Star Awakening is on the Transformations tab - and how near
 # the Makyo Star is, the ARC's.
 # (4) Asked as each Pressure Check is made: 2 off it - a success all the same, a stack of Demonic Power more (chat.mjs
 # pressureCheck).

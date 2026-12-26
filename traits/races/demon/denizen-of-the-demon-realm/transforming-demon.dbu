@@ -3,6 +3,7 @@ name: Transforming Demon
 order: 6
 optionOf: denizen-of-the-demon-realm
 optionEffect: 3
+grantsTransformation: super-demon
 description: >
   Gain access to the Super Demon Alternate Form. Additionally, increase your Stress Bonus by 1. Double this bonus if your base Tier of Power is 5+.
 text: >
@@ -10,7 +11,7 @@ text: >
 
 ---
 
-# The Super Demon Alternate Form waits on Forms, not built yet.
+# The Super Demon Alternate Form: its header, gone with it.
 [passive]
 if (baseTierOfPower >= 5) {
     stressBonus += 2;

@@ -302,6 +302,13 @@ const PREDICATES = {
 
   /** Do you have a named Combat Condition. */
   // Or a mark a Custom Buff holds on by hand - Hyped, Rooted (custom-buffs.mjs).
+  /** A Combat Condition had, its effects reaching them - not one ignored (registry.mjs conditionFelt). */
+  suffersEffectsOf: (scope, name) => {
+    const key = String(name?.value ?? name ?? "").toLowerCase();
+    return (Boolean(scope.data?.conditions?.[key]) || customBuffMarked(scope.data, key)) && (transformationQuestion("conditionFelt", scope.data?.parent, key) !== false)
+      && (transformationQuestion("ignoresCondition", scope.data?.parent, key) !== true);
+  },
+
   hasCondition: (scope, name) => Boolean(scope.data?.conditions?.[String(name).toLowerCase()]) || customBuffMarked(scope.data, name),
 
   /**
@@ -394,7 +401,7 @@ const PREDICATES = {
       && ((Number(held.uses?.[String(id?.value ?? id ?? "")]) || 0) >= (Number(times) || 1));
   },
   /** Benefiting from the Ki Multiplier, however it came. */
-  benefitingKiMultiplier: scope => (scope.data?.debug?.kiMultiplier === true) || (scope.data?.effects?.slots?.["kiMultiplier.always"] === true),
+  benefitingKiMultiplier: scope => (scope.context?.kiMultiplied === true) || (scope.data?.debug?.kiMultiplier === true) || (scope.data?.effects?.slots?.["kiMultiplier.always"] === true),
   /** An Attacking Maneuver made through the Basic Attack Maneuver waits at you, not yet rolled (chat.mjs waitingBasicAttack). */
   basicAttackWaiting: scope => transformationQuestion("basicAttackWaiting", scope.data?.parent) === true,
 
@@ -565,6 +572,9 @@ const PREDICATES = {
    */
   inTransformation: (scope, id) => transformationQuestion("inTransformation", scope.data?.parent, String(id?.value ?? id ?? "")) === true,
   inFormOrTranscended: scope => transformationQuestion("inFormOrTranscended", scope.data?.parent) === true,
+  /** In a Form or an Evolved Stage (not a Null Stage). */
+  inAFormNow: scope => transformationQuestion("inAForm", scope.data?.parent) === true,
+
   inEnhancement: scope => transformationQuestion("inEnhancement", scope.data?.parent) === true,
   /** In that Evolved Stage's Original Form - the Form it would be applied on top of, the one they are in - and not in it: Consistent Divine Power (1)'s (`$self`). */
   inOriginalOf: (scope, id) => transformationQuestion("inOriginalOf", scope.data?.parent, String(id?.value ?? id ?? "")) === true,
@@ -654,6 +664,9 @@ const PREDICATES = {
     if (!self || !knocked || (knocked.uuid === self.uuid)) return false;
     return areOpponents(knocked, self);
   },
+
+  /** The one knocked through (moment knock-through) Defeated by it too: what answers either once answers the Defeat. */
+  knockedDefeated: scope => globalThis.fromUuidSync?.(scope.context?.knockedUuid ?? "")?.system?.defeated === true,
 
   /** Buddy to Buddies (1): a Buddy of yours Active - not destroyed, not locked. */
   buddyActive: scope => Array.from(scope.data?.parent?.items ?? []).some(item => (item.type === "gear")

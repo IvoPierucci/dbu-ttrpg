@@ -19,9 +19,10 @@ text: >
 [passive, effect 1]
 strike.vsEnemy += 1(T);
 
-# (2) Your Enemy knocked through a Health Threshold, or Defeated, by your Attacking Maneuver. One Triggered/Automatic button for both.
+# (2) Your Enemy knocked through a Health Threshold, or Defeated, by your Attacking Maneuver - one stack for a hit that does both. One Triggered/Automatic
+# button for the two.
 [triggered/knock-through, effect 2]
-requires fallenEnemy;
+requires fallenEnemy && !knockedDefeated;
 overmaximum.stacks += 1;
 
 [triggered/defeat-opponent, effect 2]

@@ -22,5 +22,5 @@ text: >
 [passive]
 strike += $apparelBonus(bT);
 wound += $apparelBonus(bT);
-# Not destroyed nor replaced by a Battle Uniform, and its Qualities taken on: waits on the Transformations - Battle Uniform is an
-# Aspect of theirs, not built yet.
+# Not destroyed nor replaced by a Battle Uniform, and its Qualities taken on: the Battle Uniform Aspect's own
+# (transformations.mjs).

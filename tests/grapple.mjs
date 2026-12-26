@@ -386,7 +386,7 @@ const EN_DASH = "\u2013";
     /startEncounter[\s\S]{0,1700}?\.\.\.NOT_GRAPPLING/.test(COMBAT), true);
   // Each character's Encounter ended in one place, the tracker's end and the sheet's New encounter alike (endEncounterFor).
   check("and ends with nobody held",
-    /export async function endEncounterFor\(actor\) \{[\s\S]{0,5000}?\.\.\.NOT_GRAPPLING/.test(COMBAT)
+    /export async function endEncounterFor\(actor\) \{[\s\S]{0,7000}?\.\.\.NOT_GRAPPLING/.test(COMBAT)
       && COMBAT.includes("for (const actor of combatants(combat)) await endEncounterFor(actor);"), true);
   // A Combat Round does not end a Grapple: nothing in the entry says it should.
   check("a Combat Round does not end one",

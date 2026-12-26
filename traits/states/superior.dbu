@@ -10,12 +10,12 @@ text: >
 
 ---
 
-# Impediment cancels this State and is cancelled by it. That bargain is written in Impediment, since it is the one giving
-# up its whole effect.
-
-# (1)
+# (1) Not while suffering from Impediment: "ignore the effects of the Impediment Combat Condition, but also ignore the first effect of the Superior
+# State". Impediment's own file gives up its half - an Impediment ignored already (Plastered, Heart of Courage) asks nothing of this one.
 [passive]
-combatRolls.dice += greaterDice;
+if (!suffersEffectsOf("impediment")) {
+    combatRolls.dice += greaterDice;
+}
 
 # (2) An Opponent's attack alone - not an Ally's caught you in its AoE (`byOpponent`) - and not where Divine Physique (2)
 # waives it.

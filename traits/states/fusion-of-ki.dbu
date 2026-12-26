@@ -41,8 +41,8 @@ text: >
 # who may change both Characters (fusion-of-ki.mjs).
 # (1) Both Pools summed as it is entered and kept on each (flag fusionOfKi): the Maximum read off it (actor-character.mjs), every
 #     change to one's Ki Points written on the other's.
-# (2) Left: half of the Linked Ki Points (rounded down) each. The Stress Test of one in a Transformation: said on its card -
-#     Transformations are not in this system yet.
+# (2) Left: half of the Linked Ki Points (rounded down) each. The Stress Test of one in a Transformation, rolled as
+#     it ends.
 # (3) 1/4 of the Linked Character's Scores, rounded up, on your Modifiers - read off them (registry.mjs kiFusionPrograms).
 # (5) In the United Attack window: a box, once a Combat Round (united-attack.mjs).
 # (6) Automatic: entered with it, left with it.

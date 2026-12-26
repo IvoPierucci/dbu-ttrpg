@@ -676,6 +676,10 @@ export const VERBS = Object.freeze({
     args: [1, 1],
     doc: "The Power Up out of sequence, and so many stacks of Power more from that use of it, once it is made (chat.mjs powerUpWithMore)."
   },
+  dnaAbsorb: {
+    args: [0, 0],
+    doc: "DNA Absorption (2): a DNA Copy chosen, a stack of Absorption with it till the Encounter ends (chat.mjs dnaAbsorb)."
+  },
   useBack: {
     args: [1, 1],
     names: [0],

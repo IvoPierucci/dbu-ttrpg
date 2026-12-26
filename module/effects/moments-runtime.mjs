@@ -54,9 +54,18 @@ const STATEFUL = {
   "actions.remaining": {
     path: "system.actionsSpent.standard",
     read: a => Math.max(0, (a.system.actions?.standard ?? 0) - (a.system.actionsSpent?.standard ?? 0)),
-    write: (a, left) => Math.max(0, (a.system.actions?.standard ?? 0) - left)
+    // One gained with none spent is one more than the Round's own (`actionsSpent.gained`): held to none spent, it was lost - Lightning
+    // Initiative (3), Entrusted, Unpredictable (7) at the start of a Round or a turn (found reviewing, 2026-12-26).
+    writes: (a, left) => actionsLeftChanges(a, left)
   }
 };
+
+/** What leaves a character with that many Actions this Combat Round: fewer spent, then more gained. */
+export function actionsLeftChanges(actor, left) {
+  const allowed = Number(actor.system.actions?.standard) || 0, wanted = Math.max(0, Math.round(Number(left) || 0));
+  return { "system.actionsSpent.standard": Math.max(0, allowed - wanted),
+    ...((wanted > allowed) ? { "system.actionsSpent.gained": (Number(actor.system.actionsSpent?.gained) || 0) + wanted - allowed } : {}) };
+}
 
 /**
  * Fire one Moment for one character.
@@ -365,7 +374,7 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
     }
   }
 
-  for (const [key, { path, read, write, cap }] of Object.entries(STATEFUL)) {
+  for (const [key, { path, read, writes, cap }] of Object.entries(STATEFUL)) {
     if (!(key in slots)) continue;
 
     const before = read(actor);
@@ -400,8 +409,8 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
     }
     // Raised no further than the most there may be; what was already above it is left.
     const settled = (cap && (raised > before)) ? Math.min(raised, Math.max(before, cap(actor))) : raised;
-    if (write) {
-      updates[path] = Math.max(0, Math.round(write(actor, settled)));
+    if (writes) {
+      Object.assign(updates, writes(actor, settled));
       continue;
     }
     // Life Points are the one value with a stated exception to the floor, and even that
@@ -1282,13 +1291,13 @@ async function runVerb(actor, call, context) {
     case "bioBerserk": return (await import("../chat.mjs")).bioBerserk(actor);
     case "demonGenesRoll": return (await import("../chat.mjs")).demonGenesRoll(actor);
     case "actionOnRoll": {
-      // The die rolled and shown; at the number or more, an Action - one fewer spent this Round.
+      // The die rolled and shown; at the number or more, an Action.
       const roll = await new Roll(String(args[0] ?? "1d10")).evaluate();
       const at = Number(args[1]) || 10;
       const gained = (Number(roll.total) || 0) >= at;
       await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }),
         flavor: `${call?.use?.name || "An effect"} - ${gained ? "an Action gained" : `no Action (${at} needed)`}` });
-      if (gained) await actor.update({ "system.actionsSpent.standard": Math.max(0, (Number(actor.system.actionsSpent?.standard) || 0) - 1) });
+      if (gained) await actor.update(actionsLeftChanges(actor, STATEFUL["actions.remaining"].read(actor) + 1));
       return gained;
     }
     case "heranGenesTrade": return (await import("../chat.mjs")).heranGenesTrade(actor);
@@ -1320,6 +1329,7 @@ async function runVerb(actor, call, context) {
     case "markedEnergyCharge": return (await import("../chat.mjs")).markedEnergyCharge(actor, String(args[0] ?? ""), Number(args[1]) || 1);
     case "maneuverOutOfSequence": return (await import("../chat.mjs")).maneuverOutOfSequence(actor, ...args.map(each => String(each ?? "")));
     case "powerUpWithMore": return (await import("../chat.mjs")).powerUpWithMore(actor, Number(args[0]) || 1);
+    case "dnaAbsorb": return (await import("../chat.mjs")).dnaAbsorb(actor);
     case "useBack": return (await import("../chat.mjs")).useBack(actor, String(args[0] ?? ""));
     case "grappleStrike": return (await import("../chat.mjs")).grappleStrike(actor);
     case "nearestStrike": return (await import("../chat.mjs")).nearestStrike(actor);
@@ -1386,7 +1396,7 @@ async function runVerb(actor, call, context) {
       const { openForPlayer } = await import("../chat.mjs");
       return openForPlayer(actor, item, `${named}: build its Signature Technique - up to ${cap} TP, no Technique Points spent. Gone at the start of your next turn.`);
     }
-    case "recoveryAsIf": return (await import("../chat.mjs")).recoveryAsIf(actor, Math.max(1, Number(args[0]) || 1), call?.use ?? null);
+    case "recoveryAsIf": return (await import("../chat.mjs")).recoveryAsIf(actor, Math.max(1, Number(args[0]) || 1), call?.use ?? null, context);
     case "watcherRegain": return (await import("../chat.mjs")).watcherRegain(actor, Number(args[0]) || 0);
     case "timeSeal": return (await import("../chat.mjs")).timeSeal(actor);
     case "timeReversion": return (await import("../chat.mjs")).timeReversion(actor);

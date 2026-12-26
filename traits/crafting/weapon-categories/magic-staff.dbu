@@ -17,9 +17,5 @@ text: >
 # every Magic Attack, whether or not it is made with this Weapon.
 [passive]
 attack.kiCost.magic -= 2(T);
+unique.magical.kiCost -= 2(T);
 skill.useMagic += 2;
-
-# --- What is not built ---------------------------------------------------------------------------
-#
-# "And your Magical Unique Abilities": nothing marks a Unique Ability as Magical in this system,
-# so their Ki Point Cost is the table's to lower.

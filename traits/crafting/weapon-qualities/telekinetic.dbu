@@ -29,8 +29,3 @@ text: >
 # attack comes from is the table's: its Melee Range and its Long Range are not measured.
 [passive]
 weapon.telekinetic = true;
-
-# --- What is not built ---------------------------------------------------------------------------
-#
-# The Telekinesis Unique Ability is not in this system. Until it is, nobody has it, and this does
-# nothing - a Maneuver the player names Telekinesis is what it looks for.

@@ -20,6 +20,7 @@ import { fireMoment } from "./effects/moments-runtime.mjs";
 import { replaceObject, setCondition } from "./conditions.mjs";
 import { encounterZonesEnd } from "./zones.mjs";
 import { getTrait, keptResources } from "./effects/traits.mjs";
+import { weatherReaches } from "./effects/registry.mjs";
 import { optionalRule } from "./optional-rules.mjs";
 import { airless } from "./planets.mjs";
 import { enteredUnbreathable, isUnbreathable, leftUnbreathable, loseBreath }
@@ -408,6 +409,7 @@ export function newRoundFor(actor) {
     "system.actionsSpent.counter": 0,
     "system.actionsSpent.converted": 0,
     "system.actionsSpent.fromCounter": 0,
+    "system.actionsSpent.gained": 0,
     // Bonus Momentum lasts the Round it was gained in; Reduced Momentum, owed, is this Round's.
     "system.momentum.bonus": 0,
     "system.momentum.reduced": (Number(actor.system.momentum?.pending) || 0) > 0 ? 1 : 0,
@@ -750,7 +752,7 @@ async function lapseDelayed(actor) {
  */
 export function weatherToRoll(actor) {
   const id = actor?.system?.battlefield?.weather?.id;
-  if (!id) return null;
+  if (!id || !weatherReaches(actor)) return null;
 
   const trait = getTrait(id);
   return (trait?.weather === true) && (trait?.rolls === true) ? trait : null;
@@ -779,7 +781,9 @@ export function weatherToRoll(actor) {
 export async function strikeLightning(actor) {
   if (!weatherToRoll(actor)) return;
 
-  const tier = Math.max(1, Number(actor.system.battlefield.weather.tier) || 1);
+  // As they feel it - Brace and Weather Resistant's Tiers lower.
+  const { felt, tier: set } = actor.system.battlefield.weather;
+  const tier = Math.max(1, Number(felt ?? set) || 1);
   const baseTier = Math.max(1, actor.system.baseTierOfPower ?? 1);
 
   const roll = new Roll("1d10");
@@ -1149,8 +1153,19 @@ export async function endEncounterFor(actor) {
   for (const item of Array.from(actor.items ?? []).filter(each => each.system?.unique?.fakeMoon)) {
     await falseMoonGone(actor, item);
   }
-  // Counter Jury-rigging (2)'s Quality, with the Round it was for.
+  // Counter Jury-rigging (2)'s Quality, with the Round it was for - and a Shifting Buddy's Weapon.
   await (await import("./chat.mjs")).juryRigEnds(actor);
+  const shifted = Array.from(actor.items ?? []).filter(item => item.system?.crafted?.fromBuddy).map(item => item.id);
+  if (shifted.length) await actor.deleteEmbeddedDocuments("Item", shifted);
+  // DNA Absorption (2)'s stacks of Absorption.
+  await (await import("./chat.mjs")).dnaStacksEnd(actor);
+  // The Hunger a Snack took off, back: "until the end of the Combat Encounter".
+  const fed = Math.max(0, Number(actor.getFlag?.("dbu-ttrpg", "snackHunger")) || 0);
+  if (fed) {
+    const { setCondition } = await import("./conditions.mjs");
+    await actor.unsetFlag("dbu-ttrpg", "snackHunger");
+    await setCondition(actor, "hunger", (Number(actor.system.conditions?.hunger) || 0) + fed);
+  }
   // From the Stars (4)'s: "for the remainder of the Combat Encounter".
   if ((Number(actor.system.conditions?.["from-the-stars-mark"]) || 0) > 0) {
     const { setCondition } = await import("./conditions.mjs");
@@ -2064,7 +2079,8 @@ export async function spendActions(actor, amount, kind = "standard") {
 export async function refundActions(actor, amount, kind = "standard") {
   if (amount <= 0) return;
   const spent = actor.system.actionsSpent?.[kind] ?? 0;
-  return actor.update({
+  // A Blockade's, settled where the one who blocked plays: another player's character, through the GM.
+  return (await import("./conditions.mjs")).writeOn(actor, {
     [`system.actionsSpent.${kind}`]: Math.max(0, spent - amount)
   });
 }

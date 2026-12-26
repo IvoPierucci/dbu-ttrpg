@@ -6,6 +6,7 @@ category: mind
 importance: secondary
 description: >
   Enlightened by the calm, collected Yardrats, you possess spiritual depth that others of your race cannot fathom.
+grantsFreeStack: spirit-control
 text: >
   Yardrat-Raised (Mind): Enlightened by the calm, collected Yardrats, you possess spiritual depth that others of your race cannot fathom.
   (1)-[Passive]: At Character Creation, gain a stack of Spirit Control. This stack of Spirit Control does not count towards your Awakening Limit, and you do not gain the Attribute Modifier Bonus from this stack of Spirit Control.
@@ -16,7 +17,7 @@ text: >
 
 ---
 
-# (1) Waits on Awakenings, not built: the stack of Spirit Control is the table's. (2) Waits on the Yardrat Material Special Apparel
+# (1) Its header: the stack given with this Trait, outside the Awakening Limit, no Attribute Modifier Bonus from it (transformations.mjs freeStacksOf). (2) Waits on the Yardrat Material Special Apparel
 # Quality's text (Masters of Movement's too): the table's.
 [passive]
 # (3)

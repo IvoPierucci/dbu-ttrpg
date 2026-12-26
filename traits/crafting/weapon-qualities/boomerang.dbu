@@ -37,7 +37,4 @@ text: >
 [passive]
 weapon.returns += $slots;
 
-# --- What is not built ---------------------------------------------------------------------------
-#
-# The Homing Advantage is not in this system. With 2 Slots the throw has it, and what it does is
-# the table's until it is.
+# With 2 Slots, a rank of Homing on the throw: the Strike again at whom it missed (chat.mjs strikeOffers' homingRanks).

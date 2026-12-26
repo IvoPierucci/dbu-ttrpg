@@ -209,7 +209,7 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
   check("and it is drawn in the Apparel list", GEAR_TYPES[made.system.itemType].list, "apparel");
   const kept = new DBUGearData(structuredClone(made.system), { strict: false }).toObject();
   check("which the schema keeps - a Weapon's own fields at nothing",
-    kept.crafted, { ...made.system.crafted, weaponType: "", weaponSize: "", lifeLost: 0,
+    kept.crafted, { ...made.system.crafted, element: "", weaponType: "", weaponSize: "", lifeLost: 0,
       activeCategory: "", activeSize: "", lifeFixed: 0, fromBuddy: "", poisoned: false, sheathedIn: "",
       drawn: { quick: false, sheath: false, round: 0, sheathedWound: false } });
   const loaded = new DBUGearData({ ...structuredClone(made.system),

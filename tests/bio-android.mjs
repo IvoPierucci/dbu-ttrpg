@@ -336,7 +336,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   check("Majin Genes: Body, Secondary - compiling; Morale's Racial Saving Throw Bonus; Unnatural; (3)'s flag; (4) targeted, 1/Round",
     [mg.category, mg.importance, compile(mg.script).errors.length, m.effects.slots["save.racial.morale"], m.effects.slots.unnatural,
      m.effects.slots["majinGenes.collision"], compile(mg.script).program.blocks.filter(b => b.mode !== "passive").map(b => `${b.moment}/${b.budget?.round ?? ""}`)],
-    ["body", "secondary", 0, true, true, true, ["targeted-by-attack/1"]]);
+    ["body", "secondary", 0, true, false, true, ["targeted-by-attack/1"]]);
   const item = traitItem("namekian-genes", 1, { option: "genes-of-a-warrior-clan" });
   item.system.script = item.system.script.replaceAll("$choice", "cognitive");
   const plain = bio([]), n = bio([item]);

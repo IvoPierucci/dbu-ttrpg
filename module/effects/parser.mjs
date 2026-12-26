@@ -552,7 +552,7 @@ const PREDICATE_NAMES = new Set([
   "enteredThrough",
   // One of the same Trait's effects used this Round, by its place; an Aspect had through a Mastered Transformation.
   "blockUsed", "aspectMastered",
-  "clashWith", "attackerSuffers", "struckSuffers", "knockedSuffers", "targetsAllSuffer", "targetsAnySuffer", "chargedThrough", "opponentSuffers", "wieldsDesign", "studying", "ignoresState", "ignoresCondition",
+  "clashWith", "suffersEffectsOf", "attackerSuffers", "struckSuffers", "knockedSuffers", "targetsAllSuffer", "targetsAnySuffer", "chargedThrough", "opponentSuffers", "wieldsDesign", "studying", "ignoresState", "ignoresCondition",
   "aspectInUse", "inOriginalOf", "inTransformation", "enteredKind", "aspectLost", "enhancementsAtLeast", "awakeningsNamedAtLeast", "transformedTierAtLeast", "ignoresAspect",
   // The Maneuver declared has that many ranks of an Advantage or more (Refined Control's "the Efficiency Advantage or 2+ ranks of Homing").
   "advantageRanksAtLeast"
@@ -577,7 +577,7 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   // 2+ Adaptation Points gained this Combat Round (Biological Weapon's).
   "adaptationTwiceThisRound",
   // [Acclimated]: the Original Form Mastered, Fully Mastered; the declared attack's Ki Wager 1/4 of the Max Capacity or more.
-  "originalMastered", "originalFullyMastered", "grandTriggerMet", "heavyWager", "inFormOrTranscended", "inEnhancement", "superiorAsRaging",
+  "originalMastered", "originalFullyMastered", "grandTriggerMet", "heavyWager", "inFormOrTranscended", "inEnhancement", "inAFormNow", "knockedDefeated", "superiorAsRaging",
   // The Maneuver declared an Attacking Maneuver or a Unique Ability (Reserved Combatant's); a Surge through the Surge Maneuver
   // itself (Never Surrender's).
   "attackOrUnique", "bySurgeManeuver",

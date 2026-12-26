@@ -165,7 +165,7 @@ const script = text => text.slice(text.indexOf("\n---") + 4);
   check("a Movement card says who moved and what it cost",
     CHAT.includes("[MOVEMENT_FLAG]: {\n                actorUuid: actor.uuid,"), true);
   check("and the cost is what was actually paid, not the listed price",
-    USE.includes("          ki: moving.fromSelf,\n          store: moving.store ? { itemId: moving.store.id, ki: moving.fromStore } : null\n        }"), true);
+    USE.includes("          paid: await paidForLast(actor, maneuver),\n          store: moving.store ? { itemId: moving.store.id, ki: moving.fromStore } : null\n        }"), true);
 
   // Out of sequence too, which this first said the opposite of. "If a Character within
   // range of your Normal Speed uses the Movement Maneuver" is the whole of the condition
@@ -211,7 +211,7 @@ const script = text => text.slice(text.indexOf("\n---") + 4);
     CHAT.includes('if (spent.actions > 0) await refundActions(mover, spent.actions, spent.kind || "standard");'),
     true);
   check("hands back the Ki",
-    CHAT.includes('await refundManeuverCost(mover, { name: "Movement", kiCost: spent.ki });'), true);
+    CHAT.includes('await refundManeuverCost(mover, { id: movement.maneuverId || "movement", name: "Movement", kiCost: spent.ki, paidBy: spent.paid ?? null });'), true);
   check("and says how far the blocker may step",
     CHAT.includes('const speed = movementSquares(blocker, "normal");'), true);
 

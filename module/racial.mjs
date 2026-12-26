@@ -2300,6 +2300,8 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   const chosenTransformation = (item.system?.chosen ?? []).find(entry => entry.key === trait.id)?.value ?? "";
   await giveTransformations(actor, item, trait, listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)));
   for (const option of chosenOptions(item)) await giveTransformations(actor, item, trait, listOf(option.grantsTransformation), option.id);
+  // A Stack of an Awakening, outside the Awakening Limit (`grantsFreeStack: spirit-control`).
+  if (trait.grantsFreeStack) await (await import("./transformations.mjs")).giveFreeStack(actor, String(trait.grantsFreeStack));
   const [withAwakening, withIt] = String(trait.grantsTransformationWith ?? "").trim().split(/\s+/);
   if (withIt && Array.from(actor.items).some(each => (each.type === "transformation") && (each.system?.transformationId === withAwakening)
     && ((Number(each.system?.stacks) || 0) > 0))) await giveTransformations(actor, item, trait, [withIt]);
@@ -3386,6 +3388,9 @@ export function registerRacialHooks() {
         .map(each => each.id));
     }
     if (given.length) await item.parent.deleteEmbeddedDocuments("Item", given);
+    if ((item.type === RACIAL_TYPE) && getTrait(sourceId)?.grantsFreeStack) {
+      await (await import("./transformations.mjs")).takeFreeStack(item.parent, String(getTrait(sourceId).grantsFreeStack));
+    }
     await dropGrantedPerks(item.parent, item);
     // And the Qualities its Options put on another's Natural Armor - Difference in Shell's on the Insect Shell.
     if (item.type === RACIAL_TYPE) {

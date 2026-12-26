@@ -9,7 +9,7 @@
  */
 
 import { grantedUniques, uniqueScriptOf } from "../unique.mjs";
-import { traitAside } from "../aside.mjs";
+import { traitAside, useTransformationQuestion } from "../aside.mjs";
 import { customBuffMarks, customBuffName, customBuffScript, effectThreshold } from "../custom-buffs.mjs";
 import { BURST_OF_POWER_MARK, optionalRule, staminaThreshold } from "../optional-rules.mjs";
 import { legacyToProgram } from "./migrate.mjs";
@@ -960,6 +960,11 @@ function environmentPrograms(actor, report) {
  * Kept apart from Cover and the Light Level because none of the three is an alternative to
  * the others: you can be behind a rock, in the dark, in a storm.
  */
+/** Whether the Battle Weather set on them reaches them: none high enough, in an Air-Tight Vehicle, or felt as Weather Tier 0. */
+export function weatherReaches(actor) {
+  return (highTrait(actor)?.noWeather !== true) && !shelteredBy(actor).airTight && (Number(actor?.system?.battlefield?.weather?.felt ?? NaN) !== 0);
+}
+
 function weatherPrograms(actor, report) {
   // "Battle Weather cannot exist in this Battle Environment." Cannot exist, so it is not
   // gathered rather than reduced to nothing - a Weather Tier of zero would still be a
@@ -1044,6 +1049,8 @@ function coverPrograms(actor, report) {
   }];
 }
 
+useTransformationQuestion("conditionFelt", (actor, key) => conditionFelt(actor, key));
+
 /** The Combat Conditions Plastered still feels. */
 const PLASTERED_SPARES = Object.freeze(["pinned", "suffocating", "stress-exhaustion", "transfigured"]);
 
@@ -1072,6 +1079,17 @@ function conditionsIgnored(actor) {
   return ignored;
 }
 
+/** Whether the effects of a Combat Condition they have reach them: not at Drunk's Plastered, by Heart of Courage (5), or where a Trait says to ignore it. */
+export function conditionFelt(actor, key, ignored = conditionsIgnored(actor)) {
+  const trait = getTrait(key);
+  // Drunk at Plastered: "Ignore the effects of all Combat Conditions (except Pinned, Suffocating, Stress Exhaustion, and
+  // Transfigured)" - a Combat Condition's, not a mark's (`combatCondition: no`).
+  if (((Number(actor?.system?.states?.drunk) || 0) >= 2) && (trait?.combatCondition !== false) && !PLASTERED_SPARES.includes(key)) return false;
+  // Heart of Courage (5): "Ignore the effects of all Combat Conditions (except Pinned, Prone, Suffocating, or Transfigured)".
+  if (((Number(actor?.system?.conditions?.["courage-mark"]) || 0) > 0) && (trait?.combatCondition !== false) && !COURAGE_SPARES.includes(key)) return false;
+  return !ignored.has(key);
+}
+
 function conditionPrograms(actor, report) {
   const entries = [];
   const ignored = conditionsIgnored(actor);
@@ -1091,14 +1109,7 @@ function conditionPrograms(actor, report) {
       report(`"${key}" is not a Combat Condition this system knows.`);
       continue;
     }
-    // Drunk at Plastered: "Ignore the effects of all Combat Conditions (except Pinned, Suffocating, Stress Exhaustion, and
-    // Transfigured)" - a Combat Condition's, not a mark's (`combatCondition: no`).
-    if (((Number(actor.system?.states?.drunk) || 0) >= 2) && (trait.combatCondition !== false)
-      && !PLASTERED_SPARES.includes(key)) continue;
-    // Heart of Courage (5): "Ignore the effects of all Combat Conditions (except Pinned, Prone, Suffocating, or Transfigured)".
-    if (((Number(actor.system?.conditions?.["courage-mark"]) || 0) > 0) && (trait.combatCondition !== false)
-      && !COURAGE_SPARES.includes(key)) continue;
-    if (ignored.has(key)) continue;
+    if (!conditionFelt(actor, key, ignored)) continue;
 
     const { program, errors } = compile(
       `condition:${key}`,

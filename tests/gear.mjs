@@ -808,7 +808,7 @@ text: >
   check("rolled with the one who takes it",
     eat.includes("const heal = tierDice(item?.system.heal, this.actor);"), true);
   check("regained, never past the maximum",
-    eat.includes("changes[`system.${pool}.value`] = Math.min(now.max, now.value + Math.max(0, roll.total) * (doubled ? 2 : 1));"),
+    eat.includes("changes[`system.${pool}.value`] = Math.min(now.ceiling ?? now.max, now.value + Math.max(0, roll.total) * (doubled ? 2 : 1));"),
     true);
   check("and never refused for having nothing to do, when it heals",
     eat.includes("if (!held.length && !heal && !note) {"), true);
@@ -1199,12 +1199,10 @@ text: >
     [eat.includes('const pools = item.system.heal.ki ? ["life", "ki"] : ["life"];'),
      eat.includes("const roll = await new Roll(heal).evaluate();")], [true, true]);
 
-  // Hunger is not a thing here yet, and the file says so.
-  check("no Hunger in this system yet",
-    /hunger/i.test(read("module", "data", "actor-character.mjs")), false);
-  check("and the file says what waits on it",
-    snack.script.split("\n").map(line => line.replace(/^#\s?/, "").trim()).join(" ")
-      .includes("There is no Hunger in this system yet"), true);
+  // "Consuming a Snack will also reduce your Hunger by 1 until the end of the Combat Encounter" (2026-12-26).
+  check("its Hunger a stage lower in a Combat Encounter, given back as it ends", [
+    read("module", "sheets", "actor-character-sheet.mjs").includes('await setCondition(this.actor, "hunger", hungry - 1);'),
+    read("module", "combat.mjs").includes('await setCondition(actor, "hunger", (Number(actor.system.conditions?.hunger) || 0) + fed);')], [true, true]);
 }
 
 // --- Taser -----------------------------------------------------------------------------------------
@@ -1863,7 +1861,7 @@ text: >
   check("its full heal kept by the schema", kept.heal.full, true);
   const SHEET_E = read("module", "sheets", "actor-character-sheet.mjs");
   check("to their maximum, with no roll",
-    SHEET_E.includes("[`system.${pool}.value`, this.actor.system[pool].max])));"), true);
+    SHEET_E.includes("[`system.${pool}.value`, Math.max(this.actor.system[pool].max, Number(this.actor.system[pool].value) || 0)])));"), true);
   check("in the index", INDEX.traits.includes("gear/basic/ensenji.dbu"), true);
 }
 

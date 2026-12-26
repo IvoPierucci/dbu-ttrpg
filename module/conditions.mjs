@@ -489,6 +489,11 @@ export function leavesByItself(actor, before) {
     && [].concat(getTrait(key)?.leavesWhen ?? []).some(when => met[String(when).trim()]));
 }
 
+/** Whether a character benefits from Ki Multiplier now - in a Form, Power Battery's, the sheet's box. */
+export function kiMultipliedNow(actor) {
+  return (actor?.system?.debug?.kiMultiplier === true) || (actor?.system?.effects?.slots?.["kiMultiplier.always"] === true);
+}
+
 export function registerConditionHooks() {
   Hooks.on("preUpdateActor", (actor, changes, options) => {
     if (!isCharacter(actor) || !["life", "ki"].some(pool => foundry.utils.getProperty(changes, `system.${pool}.value`) !== undefined)) return;
@@ -505,6 +510,8 @@ export function registerConditionHooks() {
     // Stashed before the write, since afterwards there is nothing left to compare with.
     if (foundry.utils.hasProperty(changes, "system.conditions")) {
       options.dbuConditionsBefore = foundry.utils.deepClone(actor.system.conditions ?? {});
+      // Whether they had Ki Multiplier as it was written: what answers it runs once the Form may be left (Stress Exhaustion's halved Ki Points).
+      options.dbuKiMultiplied = kiMultipliedNow(actor);
     }
     if (foundry.utils.hasProperty(changes, "system.states")) {
       options.dbuStatesBefore = foundry.utils.deepClone(actor.system.states ?? {});
@@ -611,7 +618,7 @@ async function announceChanges(actor, before, after, kind, options = {}) {
     if (was === now) continue;
 
     const source = `${kind}:${key}`;
-    const context = (kind === "state") ? { state: key } : { condition: key };
+    const context = (kind === "state") ? { state: key } : { condition: key, ...(options.dbuKiMultiplied ? { kiMultiplied: true } : {}) };
 
     if (now > was) {
       await fireMoment(actor, "on-applied", context, { only: source, stacks: now - was });

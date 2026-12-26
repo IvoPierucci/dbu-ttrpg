@@ -21,5 +21,11 @@ text: >
   (3)-[Addendum]: Please refer to the ‘DNA Copy’ text box below.
 ---
 
-# Not built: (1) and (2) are the Absorption Awakening's - a stack gained, its Absorbed Character, a Temporary Awakening's Level, Assimilated
-# Power - and neither it nor the Absorb Maneuver is in this system yet. The DNA Copies and their stacks are the table's till they are.
+# (1) A stack of Absorption gained: asked, a DNA Copy of whom it is of - 3 at most, one replaced past them (chat.mjs takeDnaCopy). It keeps who, and
+# their Attribute Scores as they were; the rest of what they had is the table's, as an Absorbed Character's is (Assimilated Power).
+[passive, effect 1]
+allow mark.dna-copies;
+
+# (2) The Power Up: a DNA Copy chosen, a stack of Absorption with it till the Encounter ends - in the place of the one before, if they would.
+[triggered/power, 1/round, 3/encounter, effect 2]
+dnaAbsorb();

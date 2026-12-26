@@ -5,8 +5,8 @@ prerequisite: 5 Skill Ranks in Use Magic
 tpCost: 20
 # "You may choose to spend 2 additional Actions and Ki Points equal to 1/2 of your Maximum Ki Points (this does not affect
 # your Capacity) to apply one of the following effects" - which, asked in its window; paid and counted - "twice per
-# Combat Encounter and you cannot apply this effect twice to the same Ally". What each does is said on the card: the
-# Awakenings, the Transformation Maneuver, Enhancements and Forms are not in this system yet - the table's.
+# Combat Encounter and you cannot apply this effect twice to the same Ally". The Awakening given, the Transformation
+# Maneuver offered to them (its Stress Bonus said: the table's to add); an Enhancement or a Form, "with your ARC's approval", the ARC's to add.
 enhanceUnleash: true
 source: Core Rule
 # The Awakening it gives as a Temporary Awakening, and its Level (chat.mjs requestTemporaryAwakening).

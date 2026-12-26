@@ -12,13 +12,13 @@ text: >
 ---
 
 # leaveState with no name leaves every State, which is what returning to your
-# Normal State means.
+# Normal State means. Ki Multiplier as it was when this was gained (`benefitingKiMultiplier`, conditions.mjs): the Form is left with it.
 
 [passive]
 forbid transformations;
 
 [on applied]
 leaveState();
-if (benefiting("Ki Multiplier")) {
-    ki.value *= 0.5;
+if (benefitingKiMultiplier) {
+    ki.value = floor(ki.value / 2);
 }

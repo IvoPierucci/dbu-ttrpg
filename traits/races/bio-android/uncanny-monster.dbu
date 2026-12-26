@@ -4,7 +4,7 @@ order: 2
 category: body
 importance: primary
 # (2) Its choice, an Option: two Bestial Traits, or a Monstrous Trait - chosen as it is added, changeable on its Options tab (what the
-# other gave goes with it). "If you would gain a stack of Perfection, you may redo your choice" - Perfection is not built: change it there.
+# other gave goes with it). "If you would gain a stack of Perfection, you may redo your choice" - on that tab, as ever.
 optionEffect: 2
 description: >
   An artificially created monster, you are able to consume the life force of other beings, allowing you to recover yourself.

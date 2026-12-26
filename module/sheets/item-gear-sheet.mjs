@@ -3,6 +3,7 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 
 import { getTrait, printedLines, traitsOfKind } from "../effects/traits.mjs";
 import { isCharacter } from "../actor-types.mjs";
+import { PROFILES } from "../maneuvers.mjs";
 import { compile } from "../effects/parser.mjs";
 import { CRAFTED, GEAR_TAGS, GEAR_TRIGGERS, GEAR_TYPES, WEAPON_SIZES, WEAPON_TYPES, categoryFitsPiece, composeEffects, connectable, craftedReading, effectsOf, namePrefixMatches, qualityChoiceLabel, qualityChoices, qualityEntries, qualityFitsPiece, qualityInactive, qualityName, qualitySlotRange, qualitySummary, pieceTokens, scriptWithPiece, slotsTaken, isNaturalArmor } from "../gear.mjs";
 import DBUCharacterData from "../data/actor-character.mjs";
@@ -374,6 +375,9 @@ export default class DBUGearSheet extends HandlebarsApplicationMixin(ItemSheetV2
         .filter(trait => categoryFitsPiece(trait, crafted)).map(trait => ({
           value: trait.id, label: trait.name, chosen: trait.id === crafted.category
         })),
+      // An Elemental Tool: "Upon creating this Weapon, select a Profile with 'Elemental' in the name."
+      elementChoices: (getTrait(crafted.category)?.asksElement === true) ? [{ value: "", label: "Choose an Element", chosen: !crafted.element },
+        ...Object.entries(PROFILES).filter(([id]) => /^elemental/.test(id)).map(([id, profile]) => ({ value: id, label: profile.label, chosen: id === crafted.element }))] : null,
       gradeChoices: Object.entries(kind.grades).map(([grade, row]) => ({
         value: Number(grade),
         label: [`${grade} - ${difficulty(row.craftDC)}`, kind.bonus?.[row.grade]?.label,

@@ -11,8 +11,9 @@ usageLimit: 1/round
 # A God Maneuver: open where an effect grants it, only in God Ki, 1(bT) Divine Ki Points for each of its 1-2 Actions
 # (maneuvers.mjs whyNotGod, spendManeuverCost; use-maneuver.mjs kiPerAction). "This Maneuver functions as the
 # Transformation Maneuver and gains its effects" - its Stress Test, 1 off the Stress Bonus for each Action spent
-# (stressPerAction). The FO/MA Modifier Bonus "until you leave that Transformation" is said on the card: Transformations
-# are not built yet.
+# (stressPerAction). The FO/MA Modifier Bonus "until you leave that Transformation": on its row till it is left
+# (chat.mjs postTransformation).
+boostPerAction: 1
 godManeuver: true
 transforms: true
 stressPerAction: 1

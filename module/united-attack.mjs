@@ -446,7 +446,9 @@ async function askUnite(attack, joiner, { profileCost, choices, baseTier, cap, t
 export function withJoiner(attack, entry, attacker, { ceiling = Infinity } = {}) {
   const united = [...(attack.united ?? []), entry];
   const next = { ...attack, united,
-    kiWager: (Number(attack.kiWager) || 0) + entry.wager + (Number(entry.lifeWager) || 0) };
+    kiWager: (Number(attack.kiWager) || 0) + entry.wager + (Number(entry.lifeWager) || 0),
+    // Their Final Chance's Life Points: nobody's Ki to have back as a Duel begins (duel.mjs initialWagerEntries).
+    ...((Number(entry.lifeWager) > 0) ? { wagerNotPaid: (Number(attack.wagerNotPaid) || 0) + Number(entry.lifeWager) } : {}) };
   if (!entry.advantages.length) return next;
   const answers = entry.answers ?? {};
 

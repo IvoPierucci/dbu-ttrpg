@@ -47,8 +47,8 @@ export function travelKiLoss({ type, maxKi = 0, flightRanks = 0, vehicle = false
  */
 export function adventuringManeuvers(definitions, uses = [], system = null, owned = []) {
   return definitions
-    // Universal, met by Ranks - or granted by a Unique Ability held: Magical Materialization's Create.
-    .filter(definition => (definition.universal === true) || meetsPrerequisite(definition, system)
+    // Universal, met by Ranks - or granted by a Unique Ability held: Magical Materialization's Create - or itself named (a Buddy's).
+    .filter(definition => (definition.universal === true) || owned.includes(definition.id) || meetsPrerequisite(definition, system)
       || (Boolean(definition.grantedBy) && owned.includes(String(definition.grantedBy).trim())))
     .map(definition => {
       // "Session Limit: Infinite" - or "Unlimited" - null, and never reached.

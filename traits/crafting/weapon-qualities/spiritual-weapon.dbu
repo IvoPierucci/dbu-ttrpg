@@ -19,7 +19,4 @@ text: >
 
 ---
 
-# --- What is not built ---------------------------------------------------------------------------
-#
-# The Crystal Ball is not in this system yet - put off by the table. When it is, this Weapon is
-# one too, while its wielder has 2+ Skill Ranks in Clairvoyance or Use Magic.
+# Its row on the Gear tab has the Crystal Ball's button: the Use Magic Check, then Second Sight through it (chat.mjs postCrystalBall).

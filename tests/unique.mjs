@@ -591,7 +591,7 @@ const check = (label, actual, expected) => {
   check("Undead: Any, 1, its Prerequisite said; Undead Survival - Body, compiling; Unnatural, Racial Life 2 lower and below zero; Steadfast 1; no Life from its own effects while Undying; a Healing Surge then Undying for the Encounter on the Defeated card; left at minus half",
     [[getTrait("undead")?.requirement, Number(getTrait("undead")?.maximumFactor), /not Unnatural/.test(getTrait("undead")?.prerequisites ?? "")],
      [us.owner, us.category, compile(us.script).errors.length],
-     ["allow unnatural;", "racialLifeModifier -= 2;", "steadfast.dice += 1;", "[triggered/defeated, effect 4]"].every(text => us.script.includes(text)),
+     ["forbid unnatural;", "racialLifeModifier -= 2;", "steadfast.dice += 1;", "[triggered/defeated, effect 4]"].every(text => us.script.includes(text)),
      read("module", "data", "actor-character.mjs").includes('if (this.effects?.slots?.["racialLife.mayGoNegative"] !== true) this.racialLifeModifier = Math.max(0, this.racialLifeModifier);'),
      RT.includes('if ((key === "life.value") && (actor.system.effects?.slots?.["undead.noTraitHealing"] === true)'),
      CH.includes('if (!await takeSurge(actor, { source: "Undead Survival", kind: "healing" })) return UNSPENT;'),

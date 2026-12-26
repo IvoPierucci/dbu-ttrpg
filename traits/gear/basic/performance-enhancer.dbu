@@ -7,8 +7,8 @@ craftDC: Master
 placeCost: 1
 # Its Details. Consumable: "destroyed once it is used".
 details: medicine, consumable
-# What consuming it does, said on the card: there are no Transformations here yet, so entering the
-# Enhancement is the table's.
+# What consuming it does: the Doping Enhancement entered (chat.mjs enterThroughItem), lent where it is not had.
+consumeTransformation: doping
 # No comma in it: a header splits on commas.
 consumeNote: enters the Doping Enhancement (even without access to it)
 source: Core Rule
@@ -25,9 +25,4 @@ text: >
 
 # --- What the system does ---------------------------------------------------------------------
 #
-# Consume: 1 Action, the card says they enter the Doping Enhancement, and it is used up.
-#
-# --- What is not built -------------------------------------------------------------------------
-#
-# The Doping Enhancement itself: Transformations are not in this system yet. Entering it is the
-# table's until they are.
+# Consume: 1 Action, the Doping Enhancement entered - no Stress Test, the text asking for none (our reading) - and it is used up.

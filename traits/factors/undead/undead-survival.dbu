@@ -18,7 +18,7 @@ text: >
 
 [passive]
 # (1) Below zero where it comes to it (actor-character.mjs).
-allow unnatural;
+forbid unnatural;
 racialLifeModifier -= 2;
 allow racialLife.mayGoNegative;
 # (2)

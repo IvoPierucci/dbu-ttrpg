@@ -1397,7 +1397,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       converted: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 }),
       // Counter Actions made Actions this Round - Celestial Potential's "convert up to 2 of your Counter Actions into
       // Actions": that many more Standard, that many fewer Counter.
-      fromCounter: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 })
+      fromCounter: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 }),
+      // Actions an effect gave this Round past those it began with (moments-runtime.mjs actionsLeftChanges).
+      gained: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 })
     });
 
     // --- Combat Conditions ---
@@ -3071,6 +3073,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         + (Number(this.momentum?.bonus) || 0) - (Number(this.momentum?.reduced) || 0)
         // Celestial Potential's Counter Actions made Actions.
         + (Number(this.actionsSpent?.fromCounter) || 0)
+        // And those an effect gave.
+        + (Number(this.actionsSpent?.gained) || 0)
         // Brawler (1): "Gain an additional Action each Combat Round while Pinned" - past Pinned's one.
         + ((((Number(this.conditions?.pinned) || 0) > 0) && (this.effects.slots["brawler.pinnedAction"] === true)) ? 1 : 0)
         // Steady Momentum (2): this Combat Round's.

@@ -124,6 +124,8 @@ export default class DBUGearData extends foundry.abstract.TypeDataModel {
       crafted: new fields.SchemaField({
         kind: new fields.StringField({ required: true, blank: true, initial: "" }),
         category: new fields.StringField({ required: true, blank: true, initial: "" }),
+        // The Elemental Profile an Elemental Tool was made for: that Element Favored while it is wielded (maneuvers.mjs favoredElement).
+        element: new fields.StringField({ required: true, blank: true, initial: "" }),
         grade: new fields.NumberField({ required: true, integer: true, min: 1, max: 5, initial: 1 }),
         size: new fields.StringField({ required: true, blank: true, initial: "" }),
         // Each Quality, and the Slots it was given where it takes a range - 0 for its least.

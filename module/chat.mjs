@@ -342,6 +342,10 @@ function applyRequest(request) {
     case "deleteTokens": return game.scenes.get(request.sceneId)?.deleteEmbeddedDocuments("Token", request.ids ?? []);
     case "vehicleToken": return placeVehicleToken(game.scenes.get(request.sceneId), fromUuidSync(request.vehicleUuid ?? ""), request.at);
     case "heroSwitch": return heroSwitchGM(request.heroUuid, request.avatarUuid);
+    case "movementStopped": {
+      const moved = game.messages.get(request.messageId);
+      return moved?.setFlag(SCOPE, MOVEMENT_FLAG, { ...(movementOnCard(moved) ?? {}), stopped: true });
+    }
     case "armsHit": return game.messages.get(request.messageId)
       ?.setFlag(SCOPE, ARMS_HIT_FLAG, request.offer);
     case "actor": return applyActorUpdate(request.actorUuid, request.changes, request.options);
@@ -2844,6 +2848,7 @@ export async function absorbCharacter(actor, target) {
   await removeFromEncounter(target);
   // Assimilation (4): the Absorbed's Top Layer, asked.
   await (await import("./assimilation.mjs")).assimilateApparel(actor, target);
+  await takeDnaCopy(actor, target);
   const racial = Array.from(actor.items ?? []).filter(item => item.type === "racial");
   if (!racial.some(item => (item.system?.chosen ?? []).some(entry => (entry.key === "option") && (entry.value === "natural-dragon")))) return;
   if ((Number(actor.system.conditions?.["ball-form"]) || 0) > 0) await setCondition(actor, "ball-form", 0);
@@ -2852,6 +2857,66 @@ export async function absorbCharacter(actor, target) {
       [{ value: "yes", label: "Gigantic while you possess that stack" }, { value: "no", label: "Stay as you are" }]);
     await actor.setFlag(SCOPE, "absorbedGigantic", answer === "yes");
   }
+}
+
+/** DNA Absorption's DNA Copies: the most, and the flag that keeps them - who, and the Attribute Scores as they were. */
+const DNA_COPIES = 3;
+const DNA_FLAG = "dnaCopies";
+const dnaCopiesOf = actor => Array.from(actor?.getFlag?.(SCOPE, DNA_FLAG) ?? []);
+
+/** DNA Absorption (1): "Upon gaining a stack of Absorption, gain a 'DNA Copy' of that stack's Absorbed Character" - 3 at most, one of them replaced past it; asked. */
+async function takeDnaCopy(actor, target) {
+  if (actor?.system?.effects?.slots?.["mark.dna-copies"] !== true) return;
+  const copies = dnaCopiesOf(actor);
+  const full = copies.length >= DNA_COPIES;
+  const answer = await askPlayerChoice(actor, `${actor.name}: DNA Absorption - a DNA Copy of ${target.name}`, [
+    ...(full ? copies.map((copy, at) => ({ value: String(at), label: `In the place of ${copy.name}'s` })) : [{ value: "new", label: "Take it" }]),
+    { value: "no", label: "No" }]);
+  if (!answer || (answer === "no")) return;
+  const copy = { uuid: target.uuid, name: target.name,
+    scores: Object.fromEntries(Object.entries(target.system?.attributes ?? {}).map(([key, value]) => [key, Number(value?.score) || 0])) };
+  await actor.setFlag(SCOPE, DNA_FLAG, full ? copies.map((each, at) => (String(at) === answer) ? copy : each) : [...copies, copy]);
+}
+
+/**
+ * DNA Absorption (2): "Choose a DNA Copy, then gain a stack of Absorption as a Level 2 Temporary Awakening with that DNA Copy as the Absorbed Character. If
+ * you already have a stack of Absorption from this effect ... you may replace that stack" - which, asked. Unspent where none is had or chosen.
+ */
+export async function dnaAbsorb(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const copies = dnaCopiesOf(actor);
+  if (!copies.length) {
+    ui.notifications.info(`${actor?.name}: DNA Absorption - no DNA Copy yet.`);
+    return UNSPENT;
+  }
+  const had = Array.from(actor.getFlag?.(SCOPE, "absorbedWith") ?? []);
+  const at = had.findIndex(entry => entry?.dna);
+  const picked = await askPlayerChoice(actor, `${actor.name}: DNA Absorption`, [
+    ...copies.map((copy, n) => ({ value: `add:${n}`, label: `A stack of Absorption: ${copy.name}` })),
+    ...((at >= 0) ? copies.map((copy, n) => ({ copy, n })).filter(({ copy }) => copy.uuid !== had[at].uuid)
+      .map(({ copy, n }) => ({ value: `swap:${n}`, label: `${copy.name} in the place of ${had[at].name}` })) : []),
+    { value: "no", label: "None" }]);
+  const [way, n] = String(picked ?? "").split(":");
+  const copy = copies[Number(n)];
+  if (!copy || !["add", "swap"].includes(way)) return UNSPENT;
+  const entry = { ...copy, temporary: true, dna: true };
+  await actor.setFlag(SCOPE, "absorbedWith", (way === "swap") ? had.map((each, index) => (index === at) ? entry : each) : [...had, entry]);
+  if (way === "swap") return;
+  const T = await import("./transformations.mjs");
+  const { setCondition } = await import("./conditions.mjs");
+  await setCondition(actor, "absorption-awakening", (Number(actor.system.conditions?.["absorption-awakening"]) || 0) + 1);
+  await T.ensureConditionAwakening(actor, "absorption-awakening");
+  await T.leaveOnCondition(actor, "absorption-awakening");
+}
+
+/** The stacks of Absorption had with a DNA Copy, gone with the Combat Encounter: never but a Temporary Awakening's. Nobody is freed by it. */
+export async function dnaStacksEnd(actor) {
+  const had = Array.from(actor?.getFlag?.(SCOPE, "absorbedWith") ?? []);
+  const kept = had.filter(entry => !entry?.dna);
+  if (kept.length === had.length) return;
+  await actor.setFlag(SCOPE, "absorbedWith", kept);
+  const { setCondition } = await import("./conditions.mjs");
+  await setCondition(actor, "absorption-awakening", Math.max(0, (Number(actor.system.conditions?.["absorption-awakening"]) || 0) - (had.length - kept.length)));
 }
 
 /**
@@ -4750,7 +4815,9 @@ async function settleBlockade(message, clash) {
 
   // One Movement is stopped once, however many people were standing in the way.
   if (moved && movement) {
-    await moved.setFlag(SCOPE, MOVEMENT_FLAG, { ...movement, stopped: true });
+    // Another's card on a player's client: by the GM.
+    if (moved.isOwner) await moved.setFlag(SCOPE, MOVEMENT_FLAG, { ...movement, stopped: true });
+    else requestEdit(moved, { type: "movementStopped" });
   }
 
   // "They regain any Actions or Ki Points spent." What this Movement cost them, which
@@ -4758,14 +4825,14 @@ async function settleBlockade(message, clash) {
   const spent = movement?.spent ?? { actions: 0, kind: "standard", ki: 0 };
   if (spent.actions > 0) await refundActions(mover, spent.actions, spent.kind || "standard");
   if (spent.ki > 0) {
-    await refundManeuverCost(mover, { name: "Movement", kiCost: spent.ki });
+    await refundManeuverCost(mover, { id: movement.maneuverId || "movement", name: "Movement", kiCost: spent.ki, paidBy: spent.paid ?? null });
   }
   // And what an Item paid, back into it - never past what it was made with.
   const store = spent.store?.ki > 0 ? mover.items?.get(spent.store.itemId) : null;
   if (store) {
     const held = (Number(store.system.charges) || 0) + spent.store.ki;
     const most = Number(store.system.chargesMax) || 0;
-    await store.update({ "system.charges": most ? Math.min(most, held) : held });
+    await requestItemUpdate(store, { "system.charges": most ? Math.min(most, held) : held });
   }
 
   // "Cannot use the Movement Maneuver for the remainder of their Turn." Held as a
@@ -9818,6 +9885,7 @@ export async function postManeuver(actor, maneuver,
                   actions: spent?.actions ?? maneuver.actionCost ?? 0,
                   kind: spent?.kind ?? "standard",
                   ki: spent?.ki ?? 0,
+                  ...(spent?.paid ? { paid: spent.paid } : {}),
                   // What an Item paid instead - a Jetpack's Ki - and which Item.
                   store: spent?.store ?? null
                 },
@@ -14128,6 +14196,7 @@ async function regainRefund(actor, refund = {}) {
     "system.capacity.spent": Math.max(0, actor.system.capacity.spent - (Number(refund.capacity) || 0)),
     ...(refund.divine ? { "system.divineKi.value": Math.min(actor.system.divineKi?.max ?? Infinity,
       (actor.system.divineKi?.value ?? 0) + (Number(refund.divine) || 0)) } : {}),
+    ...((Number(refund.stamina) > 0) ? { "system.narrativeStamina.value": staminaLeft(actor) + Number(refund.stamina) } : {}),
     ...Object.fromEntries(Object.entries(byKind).filter(([, n]) => n > 0).map(([each, n]) =>
       [`system.actionsSpent.${each}`, Math.max(0, (actor.system.actionsSpent?.[each] ?? 0) - n)])),
     ...(refund.used?.length ? { "system.usedManeuvers": without(actor.system.usedManeuvers, refund.used) } : {}),
@@ -16315,6 +16384,7 @@ const CLASH_ROLLS = ({
         ? [{ label: "Earlier attempts", written: `+${clash.earlierAttempts}(T)`,
              value: clash.defenderBonus }]
         : []),
+      ...(((uuid === clash.defenderUuid) && clash.defenderGripped) ? [{ label: "Psychic Grip", value: -clash.defenderGripped }] : []),
       // "Increase all of your Grapple Checks made as the Grappled by 1(T)." The Grappled is
       // always the Defender of a Grapple Check, whoever opened it - so this is the one
       // place a bonus that names that side can land.
@@ -16391,6 +16461,7 @@ const CLASH_ROLLS = ({
       ? [...CLASH_ROLLS.might.parts(actor, clash, uuid),
         ...(((uuid === clash.defenderUuid) && clash.defenderBonus)
           ? [{ label: "Earlier attempts", written: `+${clash.earlierAttempts}(T)`, value: clash.defenderBonus }] : []),
+        ...(((uuid === clash.defenderUuid) && clash.defenderGripped) ? [{ label: "Psychic Grip", value: -clash.defenderGripped }] : []),
         ...(((uuid === clash.defenderUuid) && clash.grapple) ? grappleDefenceParts(actor) : []),
         ...(clash.grapple ? grappleAllParts(actor, clash, uuid) : [])]
       : CLASH_ROLLS.strike.parts(actor, clash, uuid),
@@ -16727,6 +16798,8 @@ export async function postGrappleCheck(grappler, grappled, {
     && ((await askPlayerChoice(grappler, `${grappler.name}: Wrestler - ${grappled.name} tries to escape`,
       [{ value: "might", label: "A Might Clash (Might vs Might/Strike/Dodge)" }, { value: "no", label: "No" }])) === "might");
   if (wrestle) await requestActorUpdate(grappler, { [`flags.${SCOPE}.wrestlerRound`]: roundKey() });
+  const gripped = telekinetic && ((Number(grappled.system.conditions?.pinned) || 0) > 0) && Array.from(grappler.items ?? [])
+    .some(item => item.system?.unique && (boundTo(grappler, item)?.uuid === grappled.uuid) && boughtTraits(item.system.unique, getTrait).some(trait => trait.id === "psychic-grip"));
 
   return ChatMessage.create({
     speaker: speaker ?? ChatMessage.getSpeaker({ actor: grappler }),
@@ -16754,6 +16827,9 @@ export async function postGrappleCheck(grappler, grappled, {
           defenderRoll: "",
           earlierAttempts,
           defenderBonus: earlierAttempts * tier,
+          // Psychic Grip: "While an Opponent is Pinned due to the effects of Binding, reduce their Dice Score for the Clash against the effects of
+          // Telekinesis by 2(T)."
+          ...((telekinetic && gripped) ? { defenderGripped: 2 * Math.max(1, grappler.system.tierOfPower ?? 1) } : {}),
           // Winning a Launch throws somebody several Squares in a direction of your
           // choosing, and a Character sent that far can end up hitting something. That
           // is the question Knockback already asks, so the card asks it the same way:
@@ -19264,6 +19340,8 @@ export async function postEnhance(actor, maneuver, plan) {
     const [id, level] = String(getTrait("unleash-dormant-power")?.temporaryAwakening ?? "").split(/\s+/);
     if (id) await requestTemporaryAwakening(ally, id, Number(level) || 2);
   }
+  // The Transformation Maneuver, theirs to take on their card.
+  if (plan.unleash === "transformation") await offerPowerOrTransform(ally, `Unleash Dormant Power - Stress Bonus +${Math.ceil(Math.max(1, actor.system.tierOfPower ?? 1) / 2)}`, ["transformation"]);
   if (plan.unleash) {
     await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), "encounter:unleash",
       `encounter:unleash.${ally.uuid}`] });
@@ -25453,7 +25531,7 @@ export async function postWarpedEvolution(actor, maneuver, target) {
 
 /**
  * Its Clash, won: "halve that Ally's current Life Points, but they gain the Dark Evolution Awakening as a Level 2
- * Temporary Awakening" - the Life Points taken, rounded down as every fraction here; the Awakening said, not yet built.
+ * Temporary Awakening" - the Life Points taken, rounded down as every fraction here; the Awakening given.
  */
 async function settleWarped(message, clash) {
   await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, warped: { ...clash.warped, applied: true } });
@@ -26967,6 +27045,7 @@ async function disarmingSwap(message, attacker) {
     "system.ki.value": Math.min(attacker.system.ki.ceiling ?? attacker.system.ki.max, attacker.system.ki.value + (Number(paid.ki) || 0) + regained),
     "system.capacity.spent": Math.max(0, attacker.system.capacity.spent - (Number(paid.capacity) || 0)),
     ...(divine ? { "system.divineKi.value": Math.min(Number(attacker.system.divineKi?.max) || (dkp + divine), dkp + divine) } : {}),
+    ...((Number(paid.stamina) > 0) ? { "system.narrativeStamina.value": staminaLeft(attacker) + Number(paid.stamina) } : {}),
     [`flags.${SCOPE}.disarmingSwapped`]: game.combat?.id ?? "none",
     // The Defend it was answered with, for the attack that takes its place.
     [`flags.${SCOPE}.counterCarried`]: { targetUuid: attack.disarmingSwap.uuid, entry: attack.disarmingSwap.entry }
@@ -35370,7 +35449,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
       const used = await within(() => useManeuver(actor, own ? definitionOf(own) : getManeuver(as), { outOfSequence: true }));
       if (!used) return null;
       undo.made = true;
-      requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
+      requestEdit(message, { type: "offerTaken", actorUuid: offerMark(offer) });
       await offerCounted(actor, offer);
       return used;
     }
@@ -35830,7 +35909,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
   // compared against.
   await recordManeuverType(actor, "outOfSequence", { messageId: message.id });
 
-  requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
+  requestEdit(message, { type: "offerTaken", actorUuid: offerMark(offer) });
   await offerCounted(actor, offer);
   // Dragon Dash's Movement taken: what follows it, where an Advancement says so.
   if (offer.dash?.follow) await dashFollowUp(actor, offer.dash);
@@ -41167,7 +41246,8 @@ export function strikeAgainOffers(message, attack, attacker) {
   const missed = (result.targets ?? []).filter(branch => !branch.hit && branch.answer);
   // Homing (Glass Shards', Energy Control's ranks too): the Strike again at each it missed, +1(T) a try.
   const homingRanks = Math.max(Math.min(3, featureRanks(attack.technique?.features ?? [], "homing") + (attack.energyHoming ? 1 : 0)),
-    attack.shardHoming ? 1 : 0);
+    // And a Boomerang of 2 Slots thrown: "apply the Homing Advantage to any Attacking Maneuver made with this Weapon through the Throw Maneuver".
+    (attack.shardHoming || ((Number(attack.thrown?.returns) >= 2) && !attackArea(attack))) ? 1 : 0);
   for (const branch of homingRanks ? missed : []) {
     const tries = Number(branch.homingTries) || 0;
     if (branch.homingDone || (tries >= homingRanks)) continue;
@@ -46876,7 +46956,7 @@ function renderMoment(message, html) {
       ? `Apply Battle Weather - ${actor.name}`
       : "Apply Battle Weather";
     weather.dataset.tooltip = `${weatherToRoll(actor).name}, at Weather Tier ${
-      actor.system.battlefield.weather.tier}. Once a Round, and yours to roll.`;
+      actor.system.battlefield.weather.felt ?? actor.system.battlefield.weather.tier}. Once a Round, and yours to roll.`;
     weather.addEventListener("click", () => rollWeatherFor(message, card, actor));
     buttons.append(weather);
   }
@@ -47855,7 +47935,7 @@ const LEGEND_TIP = "Into a Form: the first time this Combat Encounter, Legend Re
  * Legend Realized, from the Transformation Maneuver: "You cannot gain this effect more than once per Transformation per
  * Combat Encounter. The first time you use the Transformation Maneuver to transform into a Form during each Combat
  * Encounter" - by the Transformation's name, kept for the Encounter. "Not ... from a Transformation of the same Form Type
- * and Tier of Power Requirement as another" is the table's: Forms are not built.
+ * and Tier of Power Requirement as another": by the kinds had this Encounter.
  */
 async function legendRealizedByForm(actor, name, item = null, { double = false, carried = false } = {}) {
   const encounter = game.combat?.id ?? "";
@@ -48217,6 +48297,10 @@ async function giveBackLeaving(actor, cost, { owed = true, except = [] } = {}) {
  * that fails into it was on (Golden Beast (1), `failsInto: original`). What was left, by name.
  */
 async function stressTestFailed(actor, failed = null, kept = null) {
+  // What Stress Exhaustion takes as it is gained - half the Ki Points, with Ki Multiplier - for a Reroll that gives it back (unsettleStress).
+  const { kiMultipliedNow } = await import("./conditions.mjs");
+  const kiNow = Math.max(0, Number(actor.system.ki?.value) || 0);
+  const kiHalved = (kiMultipliedNow(actor) && !((Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0)) ? kiNow - Math.floor(kiNow / 2) : 0;
   await untilNextTurnEnds(actor, "stress-exhaustion", "Stress Test");
   const T = await import("./transformations.mjs");
   const into = (each => each && (T.kindOf(T.fileOf(each)) === "evolved") && (String(T.fileOf(each)?.failsInto ?? "") === "original"));
@@ -48225,7 +48309,7 @@ async function stressTestFailed(actor, failed = null, kept = null) {
   const lost = T.transformationsInUse(actor).filter(item => (T.kindOf(T.fileOf(item)) !== "awakening")
     && !T.aspectsOf(item, actor.items).some(aspect => aspect.id === "natural") && (item.id !== keepForm?.id));
   const gone = await leaveKept(actor, lost.map(item => item.id));
-  if (kept) Object.assign(kept, { leftIds: gone.ids, leftStates: gone.states, preludes: gone.preludes, cost: gone.cost });
+  if (kept) Object.assign(kept, { leftIds: gone.ids, leftStates: gone.states, preludes: gone.preludes, cost: gone.cost, kiHalved });
   return lost.map(item => item.name);
 }
 
@@ -48286,6 +48370,8 @@ async function unsettleStress(made) {
   await putBack(actor, made.done.leftIds ?? [], { states: made.done.leftStates ?? [], preludes: made.done.preludes ?? [] });
   // Nor what leaving them cost (Exhausting's Impediment, Completion of Ultra Instinct's Life and Ki Points, Power and Payment).
   if ((made.done.leftIds ?? []).length) await giveBackLeaving(actor, made.done.cost);
+  // And the Ki Points Stress Exhaustion halved.
+  if (made.done.kiHalved > 0) await actor.update({ "system.ki.value": (Number(actor._source?.system?.ki?.value ?? actor.system.ki?.value) || 0) + made.done.kiHalved }, { ...GIVEN_BACK });
 }
 
 /** One entered with its Stress Test passed: what it took the place of, what came in with it and the States gone, for a Reroll (unsettleStress). */
@@ -48409,6 +48495,18 @@ async function stressRescue(actor, name) {
   return true;
 }
 
+/**
+ * A Transformation an Item has them enter - the Performance Enhancer's "enter the Doping Enhancement (even if you do not have access to it)": no Stress
+ * Test asked for; not had, lent till it is left (`whileIn` its own id). Its card as any entered.
+ */
+export async function enterThroughItem(actor, id, source) {
+  const T = await import("./transformations.mjs");
+  const lent = await T.lendInto(actor, { lend: true, names: [id] });
+  const item = lent ?? T.transformationItems(actor).find(each => each.system?.transformationId === id);
+  if (!item || item.system?.active) return null;
+  return postTransformation(actor, { name: source, says: "" }, { itemId: item.id, name: item.name });
+}
+
 export async function postTransformation(actor, maneuver, into, actionsSpent = 1) {
   const speaker = ChatMessage.getSpeaker({ actor });
   const said = String(maneuver.says ?? "").trim()
@@ -48431,7 +48529,9 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     // What this entering's Legend Realized gives is recorded anew (legendRealized `entering`): none yet.
     if (actor.getFlag?.(SCOPE, "legendEntered")) await requestActorUpdate(actor, { ...unset(`flags.${SCOPE}.legendEntered`) });
     // Enhanced Transformation (2): its Attribute Modifier Bonus (FO/MA) 2(T) higher until it is left - entered, so set.
-    if (item && into.enhancedBoost) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: 2, magic: 2 }));
+    // And Divine Pulse's 1(T) for each Action spent on it (`boostPerAction: 1`).
+    const boosted = (into.enhancedBoost ? 2 : 0) + (Number(getTrait(maneuver.id ?? "")?.boostPerAction) || 0) * Math.max(1, Number(actionsSpent) || 1);
+    if (item && boosted) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: boosted, magic: boosted }));
     // New Level of Power, a Form's: "double the amount of Life and Ki Points regained through Legend Realized upon entering it".
     if (into.form) await legendRealizedByForm(actor, into.name, item, { double: Boolean(item) && T.formDoubled(actor),
       carried: Boolean(maneuver.enteringThrough?.legendDouble) });
@@ -48472,7 +48572,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   // What it settled, recorded on the card that says so, for a Reroll on the roll's card to turn round (markStressCheck) - not a test passed
   // by itself.
   const record = (card, success, extra = {}) => automatic ? card : markStressCheck(rollMessage, card, actor, roll, into.requirement,
-    { kind: "enter", into: { ...into }, maneuver: { name: maneuver.name, says: maneuver.says ?? "" }, actionsSpent,
+    { kind: "enter", into: { ...into }, maneuver: { id: maneuver.id ?? "", name: maneuver.name, says: maneuver.says ?? "" }, actionsSpent,
       done: { success, rolled: roll.total, leftIds: [], wasExhausted: false, ...extra } }).then(() => card);
   // Divine Fusion Method (5): "If you fail a Stress Test, you may choose to instead have succeeded at that Stress Test" - once an Encounter.
   const rescued = !automatic && (roll.total < into.requirement) && await stressRescue(actor, into.name);
@@ -51702,7 +51802,7 @@ async function settleReversion(message, clash, challenger) {
   if (whoWonClash(clash.result) !== "challenger") return settledNote(message, `${attack?.maneuverName ?? "It"} goes ahead.`);
   if (!attack || attack.result || attack.icCancelled) return settledNote(message, "Too late - it has already been answered.");
   const refund = attack.refund ?? attack.paid ?? {};
-  await regainRefund(fromUuidSync(attack.attackerUuid), { ki: refund.ki, capacity: refund.capacity, divine: refund.divine,
+  await regainRefund(fromUuidSync(attack.attackerUuid), { ki: refund.ki, capacity: refund.capacity, divine: refund.divine, stamina: refund.stamina,
     encounter: refund.encounter });
   requestEdit(card, { type: "attack", attack: { ...attack, icCancelled: true, cancelledBy: `Time Reversion (${challenger.name}): its Ki back, `
     + "its Actions still spent", pending: [] } });
@@ -51921,11 +52021,16 @@ export async function uniqueAsInstant(actor) {
   return (await useManeuver(actor, definitionOf(item), { outOfSequence: true })) ? undefined : UNSPENT;
 }
 
-/** Combat Recovery out of sequence "as if you spent" so many Actions - on the Moment's own card where there is one. */
-export async function recoveryAsIf(actor, actions = 1, use = null) {
+/**
+ * Combat Recovery out of sequence "as if you spent" so many Actions - on the card of what it answers, else the one to come, else their latest
+ * (offerOneOf's way). Told apart by its Round: a card whose own offer was taken already hid it.
+ */
+export async function recoveryAsIf(actor, actions = 1, use = null, context = {}) {
   const offer = { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "combat-recovery", maneuverName: "Combat Recovery",
-    reason: `${use?.name ?? ""} - as if ${actions} Action${(actions === 1) ? "" : "s"} were spent`, grants: { actionsSpent: actions } };
-  const card = (game.messages?.contents ?? []).findLast(message => message.getFlag?.(SCOPE, MOMENT_FLAG)?.subjectUuid === actor.uuid);
+    reason: `${use?.name ?? ""} - as if ${actions} Action${(actions === 1) ? "" : "s"} were spent`, grants: { actionsSpent: actions, apart: `recovery:${use?.sourceId ?? ""}:${roundKey()}` } };
+  const own = game.messages?.get(context?.cardId ?? "");
+  if (!own && (await import("./effects/moments-runtime.mjs")).holdOffers([offer])) return;
+  const card = own ?? (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
   if (card) return requestEdit(card, { type: "offer", offer });
   return offerOutOfSequence(actor, offer);
 }

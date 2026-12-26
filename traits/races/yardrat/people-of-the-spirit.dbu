@@ -5,6 +5,7 @@ category: mind
 importance: primary
 description: >
   A spiritually focused culture, Yardrat society promotes inner peace and enlightenment.
+grantsFreeStack: spirit-control
 text: >
   People of the Spirit (Mind): A spiritually focused culture, Yardrat society promotes inner peace and enlightenment.
   (1)-[Passive]: At Character Creation, gain a stack of Spirit Control. This stack of Spirit Control does not count towards your Awakening Limit, and you do not gain the Attribute Modifier Bonus from this stack of Spirit Control.
@@ -15,7 +16,7 @@ text: >
 
 ---
 
-# (1) Not built: Spirit Control is an Awakening, and Awakenings are not in this system yet.
+# (1) Its header: the stack given with this Trait, outside the Awakening Limit, no Attribute Modifier Bonus from it (transformations.mjs freeStacksOf).
 [passive]
 # (2) Counted with the Progression tab's.
 skill.clairvoyance.ranks += 2;

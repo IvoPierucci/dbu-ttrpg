@@ -17,6 +17,6 @@ text: >
 
 [passive]
 # (1), (2), (3)
-allow unnatural;
+forbid unnatural;
 racialLifeModifier += 2;
 soakValue += 1(T);

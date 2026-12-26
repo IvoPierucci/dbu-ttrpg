@@ -11,5 +11,8 @@ text: >
 
 ---
 
-# "Increase your Force Modifier by 1(T) while in a Form or an Enhancement" - Forms and Enhancements are not built yet, so
-# nothing can tell whether you are in one: the table adds it while you are.
+# The Force Modifier 1(T) higher in a Form or an Enhancement.
+[passive]
+if (inAFormNow || inEnhancement) {
+    force.mod += 1(T);
+}

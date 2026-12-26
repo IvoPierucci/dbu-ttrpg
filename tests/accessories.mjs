@@ -743,8 +743,8 @@ function given(id, { equipped = true, storedIn = "" } = {}) {
   check("the card says what the Jetpack paid",
     USE.includes("moving.store ? `${moving.fromStore} Ki from the ${moving.store.name}.` : \"\""), true);
   check("a Blockade gives the character their part and the Jetpack its own, never past its most",
-    [CHAT.includes('await refundManeuverCost(mover, { name: "Movement", kiCost: spent.ki });'),
-     CHAT.includes('await store.update({ "system.charges": most ? Math.min(most, held) : held });')],
+    [CHAT.includes('await refundManeuverCost(mover, { id: movement.maneuverId || "movement", name: "Movement", kiCost: spent.ki, paidBy: spent.paid ?? null });'),
+     CHAT.includes('await requestItemUpdate(store, { "system.charges": most ? Math.min(most, held) : held });')],
     [true, true]);
 }
 

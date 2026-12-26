@@ -608,9 +608,10 @@ const bagAt = (model, moment) =>
   const wFrom = COMBAT.indexOf("export function weatherToRoll(");
   const wTo = COMBAT.indexOf("\n}\n", wFrom);
   check("weatherToRoll was found to cut out", (wFrom > 0) && (wTo > wFrom), true);
-  const weatherToRoll = new Function("getTrait",
+  const { weatherReaches } = await import(modUrl("effects/registry.mjs"));
+  const weatherToRoll = new Function("getTrait", "weatherReaches",
     `${COMBAT.slice(wFrom, wTo + 2).replace("export function", "function")}
-     return weatherToRoll;`)(getTrait);
+     return weatherToRoll;`)(getTrait, weatherReaches);
 
   const strikeLightning = new Function("Roll", "ChatMessage", "reduceLifePoints",
     "setCondition", "lasting", "EDGES", "KINDS", "weatherToRoll",

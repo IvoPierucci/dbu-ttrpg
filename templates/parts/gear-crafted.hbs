@@ -36,6 +36,16 @@
           {{/each}}
         </select>
       </div>
+      {{#if crafted.elementChoices}}
+      <div class="stat">
+        <em>Favored Element</em>
+        <select name="system.crafted.element" data-tooltip="A Favored Element while this Weapon is wielded">
+          {{#each crafted.elementChoices as |choice|}}
+          <option value="{{choice.value}}" {{#if choice.chosen}}selected{{/if}}>{{choice.label}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/if}}
       {{else}}
       <div class="stat">
         <em>Category</em>

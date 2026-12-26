@@ -174,7 +174,6 @@ Read from dbu-rpg.com with the user's authorisation. Every effect tried in a rea
   loss, not of their sum; Grappler (3) lifts the Grapple Maneuver's 1/Round, not Brawler's own; Energy Drain's "you may regain" is
   regained without asking; Powerbomb's doubled Might is not offered to one joining another's attack.
 - **Furious Berserker** reads `ragingTalentLevel` in place of `states.raging`, for Tempered Fury (2) - the same numbers without it.
-- **Found, not built:** God of Power's "+1(T) Force in a Form or Enhancement" is in its text and not in its script.
 
 ### Beyond God, Self-Restraint and All-Out Form: to confirm (2026-12-14, Giuliano's Claude)
 Read from dbu-rpg.com (/beyond-god/, /self-restraint/, /all-out-form/), which the user asked for by name. Their effects were tried in a real
@@ -304,6 +303,11 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-26 (Ivo's Claude):** the review's second pass. Besides what the CHANGELOG says: **a comment that says "not built" goes out of date** - about fifteen effects waited on
+  Awakenings, Vehicles, Hunger or Telekinesis, long since here; `grep -rn "not built\|not in this system" traits` after building a system. Still waiting, rightly: the Adventuring Maneuvers
+  with no text (Scan, Item Search, Recovery, Morph, Magical Sight, Long Distance Portal, Instant Understanding), Battle Jackets, Bases, Ingredients. New for whoever writes effects:
+  `suffersEffectsOf("impediment")`, `inAFormNow`, `knockedDefeated`; the headers `grantsFreeStack:`, `consumeTransformation:`, `grantsAdventuring:`, `asksElement:`, `boostPerAction:`. Not
+  tried in Foundry.
 - **2026-12-26 (Ivo's Claude):** in 0.3.85. What fights between Gali and Sereh in the simulator turned up, none of it tried in Foundry. No Energy by the Divine Ki
   for God Ki Transformations (transformations.mjs `outOfEnergy`); a Duel's wagers payable in Divine Ki and given back to the pool that paid them
   (duel.mjs `wagerReturnChanges`, ki-pools.mjs `kiPoolFor`); Super Stacks from effects in the Duel Wager; every value 0 at the least; Full Power on

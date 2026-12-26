@@ -1165,8 +1165,11 @@ async function askPowerOfMovement(actor, maneuver) {
  * through an effect", written `favored.<profile> = true`.
  */
 export function favoredElement(actor, profile) {
-  return Boolean(profile) && /^elemental/.test(String(profile))
-    && (actor?.system?.effects?.slots?.[`favored.${profile}`] === true);
+  if (!profile || !/^elemental/.test(String(profile))) return false;
+  return (actor?.system?.effects?.slots?.[`favored.${profile}`] === true)
+    // Or an Elemental Tool's, wielded (`asksElement: true`): "While wielding this Weapon, that Element becomes a Favored Element."
+    || Array.from(actor?.items ?? []).some(item => (item.type === "gear") && item.system?.equipped && !item.system.crafted?.destroyed
+      && (item.system.crafted?.element === profile) && (getTrait(item.system.crafted.activeCategory || item.system.crafted.category)?.asksElement === true));
 }
 
 /**
@@ -3056,6 +3059,11 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
   // your own" - and its Capacity, the Ki Wager with them (the user's). Paid by it (vehicles.mjs), through the GM where it is not theirs.
   // The Energy Charge Maneuver too (the user's): it feeds the Vehicle's attack.
   const vehicle = (maneuver?.attacking || maneuver?.movement || maneuver?.profile || maneuver?.charge) ? pilotedBy(actor) : null;
+  // Paid anew: what paid for one before it, made and done with, is not what a refund of this one gives back (its Vehicle's, its Divine Ki's).
+  const paidKey = `${actor?.uuid}:${maneuver?.id ?? maneuver?.name}`;
+  DIVINE_PAID.delete(paidKey);
+  STAMINA_PAID.delete(paidKey);
+  (await import("./vehicles.mjs")).forgetVehiclePaid(paidKey);
   if (vehicle) return (await import("./vehicles.mjs")).spendVehicleCost(actor, vehicle, maneuver, costOverride ?? maneuver.kiCost ?? 0);
   const capacityCost = Number.isFinite(maneuver?.capacityCost) ? maneuver.capacityCost : null;
   const cost = costOverride ?? maneuver.kiCost ?? 0;
@@ -3208,13 +3216,27 @@ export function paidSince(actor, before) {
     divine: Math.max(0, before.divine - now.divine), stamina: Math.max(0, (Number(before.stamina) || 0) - now.stamina) };
 }
 
+/** What paid for a Maneuver of theirs last, beside their Ki: its Vehicle, Divine Ki, the Narrative Stamina - or null. */
+export async function paidForLast(actor, maneuver) {
+  const key = `${actor?.uuid}:${maneuver?.id ?? maneuver?.name}`;
+  const paid = { vehicle: (await import("./vehicles.mjs")).vehiclePaidOf(key), divine: DIVINE_PAID.get(key) ?? null, stamina: STAMINA_PAID.get(key) ?? 0 };
+  return (paid.vehicle || paid.divine || paid.stamina) ? paid : null;
+}
+
 export async function refundManeuverCost(actor, maneuver) {
+  // What paid it said by its card (`paidBy`, paidForLast): paid on another client.
+  if (maneuver?.paidBy) {
+    const key = `${actor.uuid}:${maneuver.id ?? maneuver.name}`;
+    if (maneuver.paidBy.vehicle) (await import("./vehicles.mjs")).rememberVehiclePaid(key, maneuver.paidBy.vehicle);
+    if (maneuver.paidBy.divine) DIVINE_PAID.set(key, maneuver.paidBy.divine);
+    if (maneuver.paidBy.stamina) STAMINA_PAID.set(key, maneuver.paidBy.stamina);
+  }
   // Paid by the Vehicle its maker Pilots (vehicles.mjs): given back to it.
   if (await (await import("./vehicles.mjs")).refundVehicleCost(actor, maneuver)) return;
   const divine = DIVINE_PAID.get(`${actor.uuid}:${maneuver.id ?? maneuver.name}`);
   if (divine) {
     DIVINE_PAID.delete(`${actor.uuid}:${maneuver.id ?? maneuver.name}`);
-    return actor.update({
+    return (await import("./conditions.mjs")).writeOn(actor, {
       "system.divineKi.value": Math.min(Math.max(divine.had ?? 0, actor.system.divineKi?.max ?? Infinity), (actor.system.divineKi?.value ?? 0) + divine.cost),
       "system.capacity.spent": Math.max(0, actor.system.capacity.spent - divine.capacity)
     });
@@ -3229,7 +3251,7 @@ export async function refundManeuverCost(actor, maneuver) {
 
   // Never refund past the pool's maximum, or cancelling would be a way to heal Ki.
   const restored = Math.min(actor.system.ki.refund ?? actor.system.ki.max, actor.system.ki.value + fromKi);
-  await actor.update({
+  await (await import("./conditions.mjs")).writeOn(actor, {
     "system.ki.value": restored,
     // The Capacity it used is released too, or a cancelled Maneuver would still
     // count against what may be spent this round.

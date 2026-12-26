@@ -51,7 +51,7 @@ setStateLevel(mindful, 1);
 requires inState("mindful") && !usedThisRound("combat-recovery");
 setStateLevel(mindful, 1);
 
-# (8) Combat Recovery, once a Round: the next level of the Mindful State.
+# (8) Combat Recovery, once a Round: the next level of the Mindful State, till this Transformation is left.
 [triggered/declare-maneuver, 1/round, effect 8]
 requires using("combat-recovery");
-enterState(mindful, 1);
+enterStateWhileIn(mindful);
