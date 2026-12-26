@@ -16,6 +16,7 @@ What each version brought, in broad strokes. Every change is described in its co
   The wager's window also shows what an effect puts on the Clash itself (Blue Flame of Power (1), Battle of Gods...); the roll already had it.
 - A wager made in Divine Ki comes back as Divine Ki as a Duel starts.
 - **No Energy:** a Transformation with the God Ki Aspect is left at 0 Divine Ki Points, not at 0 Ki. The window that asks opens for either.
+- **Full Power** on Ultra Instinct "Sign" (Mastered) no longer warns that no Evolved Stage fits: its Pinnacle LV2 may be left unapplied.
 - **Flow State** (Pure Progress): Progress has no limit, and a stack goes onto a Combat Roll with the fewest alone; it is left by itself with no Life Points or as Ki Points
   go down under 1/4 of the Maximum; nothing of yours adds to a Steadfast Check in it.
 

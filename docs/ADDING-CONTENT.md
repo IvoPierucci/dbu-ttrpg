@@ -143,7 +143,7 @@ Special Maneuver.
     it"); `autoStress` passes its Stress Test (Deeper than Instinct (2)).
 - **Mastery that waits on another's** ("To gain mastery of X, you must have mastered Y"): `masteryNeeds: <id>` (or `<id> fully`) on the
   Transformation, said as its Mastery is raised. **No Evolved Stage on this Form:** `noEvolved: true`; a Trait of it that lifts that once
-  had says `liftsNoEvolved: noPinnacle` (any without Pinnacle) or the Evolved Stage's id - Ultra Instinct "Sign".
+  had says `liftsNoEvolved: noPinnacle` (any without Pinnacle, or of Pinnacle LV2, which may be left unapplied) or the Evolved Stage's id - Ultra Instinct "Sign".
 - **More Enhancements at once:** `extraEnhancements: <N> except <Aspect>` on a Transformation: while it is in use, N Enhancements more
   stay as another is entered, beside the one Linked (or the one entered), none with an excepted Aspect. **Leaving it leaves every
   Enhancement:** `leavesEnhancements: true` (a Form Linked to one leaves too). Both True Ultra Instinct's.

@@ -508,6 +508,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   - Over Full Power (1) is in Dice Categories; Path of the Heart (1) and Path of the Scholar (1) go by the Modifier. Their texts say so here, where the site's do not.
   - A Clash won for a price (Barrier Form (4), Path of Might (8)) is asked once it is lost, and paid then.
   - Supreme Form's Legendary Trait is had out of it too, in the Normal State (Instant Kill): it goes on Legendary Forms alone.
+- **Pinnacle LV2 left unapplied is an Evolved Stage without Pinnacle** (raised by the owner, 2026-12-26; the Aspect's "you can choose whether to apply
+  the Pinnacle Aspect or not"): Full Power goes on Ultra Instinct "Sign" through Understanding of Ultra Instinct (3), and True Ultra Instinct on top of it.
 - **Two Evolved Stages at most** (the owner's, 2026-12-22): one with Pinnacle on top of one other - Super Saiyan Blue Evolved, Perfected Constraint and
   Full Power are never all in use on one Form. A third entered puts one by (transformations.mjs `stagesKeptWith`): the one beneath, without Pinnacle,
   stays (which one is my reading).

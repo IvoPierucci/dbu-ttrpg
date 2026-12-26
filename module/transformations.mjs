@@ -2677,11 +2677,12 @@ export function evolvedUnmet(item, items = item?.parent?.items, form = undefined
   if (!uniqueFits(file, onFile)) said.push(`Unique to ${uniqueFormOf(file)}`);
   // A Form no Evolved Stage goes on (`noEvolved` - Secret of the Self-Centered (3): "You cannot gain access to or enter an Evolved Stage with
   // this Transformation as the Original Form"), unless a Trait of it it has now lifts that (`liftsNoEvolved`: `noPinnacle`, one without the
-  // Pinnacle Aspect - Understanding of Ultra Instinct (3); or that Evolved Stage's id).
+  // Pinnacle Aspect - Understanding of Ultra Instinct (3); or that Evolved Stage's id). At Pinnacle LV2 "you can choose whether to apply the
+  // Pinnacle Aspect or not when using the Transformation Maneuver to enter it": not applied, it is one without it (Full Power).
   if (onFile?.noEvolved) {
     const lifts = traitFilesFor(onFile).filter(trait => trait.liftsNoEvolved && ((Number(on.system?.mastery) || 0) >= (Number(trait.mastery) || 0)))
       .map(trait => String(trait.liftsNoEvolved).trim());
-    const pinnacle = parseAspects(file.aspects).some(aspect => aspect.id === "pinnacle");
+    const pinnacle = parseAspects(file.aspects).some(aspect => (aspect.id === "pinnacle") && ((Number(aspect.level) || 1) < 2));
     if (!lifts.some(lift => (lift === file.id) || ((lift === "noPinnacle") && !pinnacle))) said.push(`no Evolved Stage on ${on.name}`);
   }
   const prerequisites = String(file.prerequisites ?? "");

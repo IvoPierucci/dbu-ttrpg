@@ -1913,9 +1913,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const auiFresh = transformation("autonomous-ultra-instinct");
   const auiMastered = transformation("autonomous-ultra-instinct", { mastery: 1 });
   const constraint = transformation("perfected-constraint");
-  const pinnacle = transformation("full-power-evolved");
+  const pinnacle = transformation("empowered-form");
   const signMastered = transformation("ultra-instinct-sign", { active: true, mastery: 1 });
-  check("Mastery waits on Autonomous Ultra Instinct's (Fully, for Complete); no Evolved Stage on Sign till Understanding (1), never a Pinnacle one",
+  check("Mastery waits on Autonomous Ultra Instinct's (Fully, for Complete); no Evolved Stage on Sign till Understanding (1), never one of Pinnacle LV1",
     [T.masteryUnmet(signItem, [signItem, auiFresh]), T.masteryUnmet(signItem, [signItem, auiMastered]),
      T.masteryUnmet(transformation("ultra-instinct-complete"), [auiMastered]),
      T.evolvedUnmet(constraint, [signItem, constraint]), T.evolvedUnmet(constraint, [signMastered, constraint]),
@@ -2042,6 +2042,15 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      T.evolvedUnmet(trueItem, [transformation("ultra-instinct-complete", { active: true, mastery: 2 }), trueItem]).includes("Unique to Ultra Instinct “Sign”")],
     ["evolved", "legendary", ["pinnacle", "peaked"], [["My Ultra Instinct", "trait"]], "",
      "no Evolved Stage on Ultra Instinct “Sign”; Ultra Instinct “Sign” is not Fully Mastered", true]);
+  // Understanding of Ultra Instinct (3), "an Evolved Stage that does not have the Pinnacle Aspect": Perfected Constraint; Full Power, whose Pinnacle
+  // LV2 may be left unapplied; not one of LV1. Full Power beneath True Ultra Instinct, both kept.
+  {
+    const under = id => T.evolvedUnmet(transformation(id), [signFull, transformation(id)]);
+    const full = transformation("full-power-evolved", { active: true }), top = transformation("true-ultra-instinct");
+    check("on Sign Mastered: Perfected Constraint and Full Power; True Ultra Instinct on top of Full Power", [
+      under("perfected-constraint"), under("full-power-evolved"), T.evolvedTogether(top, full),
+      (T.inUseChanges([signFull, full, top], top, true) ?? []).filter(c => c["system.active"] === false).length], ["", "", true, 0]);
+  }
   const trueOn = uiActor({ trueOn: true, data: { attacksThisRound: 5 } });
   const TU = trueOn.system.effects.slots;
   const plain = uiActor({ data: { attacksThisRound: 5 } });
