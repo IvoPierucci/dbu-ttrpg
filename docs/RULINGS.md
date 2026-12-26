@@ -677,8 +677,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   Form or Enhancement you are in and suffer from Stress Exhaustion until the end of your next turn (if your Ki Points reached 0 while using a
   Maneuver or due to the Ki Point Cost for that Maneuver, do not leave your Transformations until after concluding that Maneuver). You cannot
   enter any Form or Enhancement while your Ki Points are 0." With the God Ki State's "depends on your Divine Ki Points rather than your Ki Points
-  for Transformations with the God Ki Aspect". Asked in a window, never done by itself. **Our reading, not yet confirmed:** each Transformation
-  in use by its own pool - in Super Saiyan Blue and Enraged, 0 Ki leaves Enraged alone and 0 Divine Ki leaves Blue - with what is Linked to it.
+  for Transformations with the God Ki Aspect". Asked in a window, never done by itself. **Each Transformation in use looks at its own pool,
+  and is left as that one is at 0** (confirmed by the owner, 2026-12-26) - in Super Saiyan Blue and Enraged, 0 Ki leaves Enraged alone and 0 Divine Ki leaves Blue - with what is Linked to it.
 
 ## The attack window (the owner's, 2026-12-03)
 
