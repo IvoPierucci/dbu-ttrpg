@@ -113,6 +113,12 @@ const U = await import(modUrl("united-attack.mjs"));
     rows.map(row => [row.label, row.value]),
     [["United Duel allies 2", 6], ["Power Shot 1", 3], ["Energy Charges 3", 9],
      ["Super Stacks 2", 6], ["Raging 2, Mindful 1", 9], ["Wound stacks 2", 6]]);
+  const supers = system => D.duelWagerRows({ system: { tierOfPower: 3, ...system } }).map(row => [row.label, row.value]);
+  check("a Super Stack an effect gives (Muscular Warrior, Bulky) counts there too; none where none may be had (Synthetic Muscle)",
+    [supers({ superStacks: 0, superStackCount: 1 }), supers({ superStacks: 2, superStackCount: 2, effects: { slots: { "synthetic.noSuperStacks": true } } })],
+    [[["Super Stacks 1", 3]], []]);
+  check("the wager's window shows what an effect puts on the Clash (Blue Flame of Power (1)), as the roll has it",
+    read("module", "chat.mjs").includes("parts: [...duelSideRows(attack, side), ...duelClashBonus(roller)] })"), true);
   check("and the Clash itself only the Modifier", D.duelClashRows(actor).map(row => [row.label, row.value]), [["Magic Modifier", 9]]);
   check("nothing extra is nothing but the Modifier", D.duelClashRows({ system: { tierOfPower: 1,
     attributes: { force: { mod: 4 } } } }).map(row => row.value), [4]);

@@ -45397,7 +45397,7 @@ async function submitDuelWager(message, actor) {
   const roller = fromUuidSync((side === "attacker") ? attack.attackerUuid : attack.duel.initiatorUuid);
   const formula = roller ? formulaHtml({ base: DBUCharacterData.BASE_DIE,
     dice: [{ label: "Extra Dice (Tier of Power)", formula: roller.system.dice.extra.formula }],
-    parts: duelSideRows(attack, side) }) : "";
+    parts: [...duelSideRows(attack, side), ...duelClashBonus(roller)] }) : "";
   const amount = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${actor.name} - Duel Clash ${(attack.duel.clashes?.length ?? 0) + 1}` },

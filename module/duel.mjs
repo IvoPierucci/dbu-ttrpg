@@ -233,7 +233,9 @@ export function duelWagerRows(actor, { charges = 0, powerShotRanks = 0, allies =
   add(Number(allies) || 0, `United Duel allies ${allies}`);
   add(Number(powerShotRanks) || 0, `Power Shot ${powerShotRanks}`);
   add(Number(charges) || 0, `Energy Charges ${charges}`);
-  const stacks = Math.max(0, Number(actor?.system?.superStacks) || 0);
+  // What an effect gives counts with those written on the sheet, 3 at the most (Muscular Warrior, Bulky); none under Synthetic Muscle (1).
+  const stacks = (actor?.system?.effects?.slots?.["synthetic.noSuperStacks"] === true) ? 0
+    : Math.max(0, Number(actor?.system?.superStackCount ?? actor?.system?.superStacks) || 0);
   add(stacks, `Super Stacks ${stacks}`);
   const levels = ["raging", "mindful"].map(key => [key, Math.max(0, Number(actor?.system?.states?.[key]) || 0)]).filter(([, level]) => level);
   add(levels.reduce((sum, [, level]) => sum + level, 0),
