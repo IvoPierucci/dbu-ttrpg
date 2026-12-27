@@ -76,7 +76,7 @@ check("nobody listed as an Opponent for not being an Ally", CHAT.split("\n").fil
   check("Heran-Raised (2): no Exploit from the Opponent hit - from another, yes", [body("heranOffers").includes("noExploitFrom: target.uuid,"),
     body("offerExploits").includes("(other.uuid === not)"), body("bioBerserkerExploits").includes("(holder.uuid === not)")], [true, true, true]);
   check("Zen Counter (2): asked of a Dodge as of a Defend", [(CHAT.match(/await zenCounterTaken\((actor|target)\)/g) ?? []).length, body("defendAgainst").includes("Object.assign(jolt, await zenCounterTaken(target));"),
-    ["playEvasion", "playJudo", "playTechniqueBlock", "playDivineCounter", "playStardust", "playGodBindCounter"].filter(name => !body(name).includes(", ...zen"))], [9, true, []]);
+    ["playEvasion", "playJudo", "playTechniqueBlock", "playDivineCounter", "playStardust", "playGodBindCounter"].filter(name => !body(name).includes(", ...zen"))], [10, true, []]);
   // Telepathy's Passive (the owner's, 2026-12-27): both of them, while the one who has it is in the other's Melee Range.
   {
     const who = (uuid, telepathy, reach, links) => ({ uuid, reach, system: { baseTierOfPower: 2 }, links, items: telepathy ? [{ type: "maneuver", system: { unique: { telepathy: true } } }] : [] });

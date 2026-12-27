@@ -389,6 +389,8 @@ const TABLE = [
     doc: "Added to the Wound against each target once for each Health Threshold they are below (Inherited Aggression)." },
   { key: "wound.perLeastTargetThreshold", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "Added to the Wound once for each Health Threshold the target is below - of several, the one below the fewest, for them all (Violent Monster (3))." },
+  { key: "life.talentsDoubled", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "What Talents add to the Maximum Life Points for each Power Level counted twice (Android's Construct; actor-character.mjs)." },
   { key: "techniquePoints.perSkillImprovement", phase: PHASES.TIER, kind: N, ops: ["add"],
     doc: "Technique Points more from each Skill Improvement, as Gifted Student's (Inherited Creativity)." },
   { key: "signature.tpCost", phase: PHASES.CORE, kind: N, ops: ["add"],

@@ -189,8 +189,10 @@ const check = (label, actual, expected) => {
      CH.includes("saves: [\"morale\"], defenderSaves: [\"morale\"], negativeImpair: { applied: false } });"),
      CH.includes("if (!result) negativeKiButtons(message, attack, container);"),
      CH.includes("naturalAdd: (Number(options?.naturalAdd) || 0) + negativeNatural(attack, actor.uuid) }),"),
-     CH.includes("+ sniperNatural(attacker, attack) + negativeNatural(attack, attacker.uuid)")],
-    [true, true, true, true, true, true]);
+     CH.includes("+ sniperNatural(attacker, attack) + negativeNatural(attack, attacker.uuid)"),
+     // "A Combat Roll": the Wound Roll too (2026-12-27).
+     CH.includes('negativeKiButtons(message, attack, container, "wound");') && CH.includes('sniperNatural(attacker, attack) + negativeNatural(attack, attacker.uuid, "wound")')],
+    [true, true, true, true, true, true, true]);
 }
 
 // --- Racial Talents, Neko Majin: Cat's Paw, Feline Rally, Will of Nine Lives, Cat Burglar ----------------------------

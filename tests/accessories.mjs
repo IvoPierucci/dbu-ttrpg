@@ -1261,7 +1261,7 @@ function given(id, { equipped = true, storedIn = "" } = {}) {
   const writes = [];
   const broke = [];
   const reduce = new Function("DBUCharacterData", "requestActorUpdate", "ChatMessage", "Handlebars",
-    "sayApparelBreak", "lifeTaken", `${source(CHAT, "reduceLifePoints")}\nreturn reduceLifePoints;`)(
+    "sayApparelBreak", "lifeTaken", `const lightRescue = async () => 0;\n${source(CHAT, "reduceLifePoints")}\nreturn reduceLifePoints;`)(
       DBUCharacterData, async (actor, changes) => writes.push(changes),
       { create: async () => null, getSpeaker: () => ({}) }, { escapeExpression: String },
       async target => broke.push(target), async () => null);

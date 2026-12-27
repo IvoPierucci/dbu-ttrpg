@@ -72,7 +72,7 @@ import {
   postThrust,
   takeSurge
 } from "./chat.mjs";
-import { actionsLeft, actionsWithin, frozenBy, frozenTurnOf, isTheirTurn, spendActions, NOT_CHARGING, stopCharging } from "./combat.mjs";
+import { actionsLeft, actionsWithin, counterSpared, frozenBy, frozenTurnOf, isTheirTurn, spendActions, NOT_CHARGING, stopCharging } from "./combat.mjs";
 import { applySlot, granted, permits } from "./effects/interpreter.mjs";
 import { refundActions } from "./combat.mjs";
 import { fireMoment } from "./effects/moments-runtime.mjs";
@@ -251,6 +251,7 @@ function canAffordActions(actor, maneuver) {
   const { kind, amount } = actionCostOf(maneuver);
   if (amount <= 0) return true;
   if (actionsWithin(actor, kind) >= amount) return true;
+  if ((kind === "counter") && counterSpared(actor)) return true;
   // A stack of Demonic Power in their place (demonicPowerPays).
   if (demonicPowerMayPay(actor, maneuver, amount)) return true;
   // A Villainous Maneuver's Action Cost in Adversary Actions (villainous.mjs).
@@ -7173,7 +7174,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Long Transformation: an Action more for each level - refused where they are not there to spend.
     const longLevel = Number(into.longLevel) || 0;
     if (longLevel && game.combat?.started) {
-      const left = Math.max(0, (Number(actor.system.actions?.standard) || 0) - (Number(actor.system.actionsSpent?.standard) || 0));
+      const left = actionsLeft(actor, "standard");
       if (left < ((outOfSequence ? 0 : Math.max(1, Number(actionsSpent) || 1)) + longLevel)) {
         ui.notifications.warn(`${into.name}: Long Transformation (${longLevel}) - ${longLevel} Action${(longLevel === 1) ? "" : "s"} more to enter it, and ${left} left.`);
         return false;

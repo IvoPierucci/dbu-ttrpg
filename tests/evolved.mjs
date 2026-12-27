@@ -617,7 +617,7 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   check("Source of Love (3): up to M levels of Long Transformation taken on, for Love", [long(0), [long(1), long(2)].map(each => [each?.name, each?.label, each?.most])], [null, [["love", "Love", 1], ["love", "Love", 2]]]);
   const CH = read("module", "chat.mjs"), UM = read("module", "use-maneuver.mjs");
   check("wired: an Exploit undone gives back the Counter Action it took, and a cancelled attack asks no defence",
-    [CH.includes("offer = { ...offer, exploitCounter: Math.max(0,"), CH.includes("exploitCounter: Number(offer.exploitCounter) || 0,"), CH.includes("...(exploitCounter ? { exploitCounter } : {}),"), CH.includes("if (attack?.icCancelled && !attack.result) return;")], [true, true, true, true]);
+    [CH.includes("{ exploitPaidBy: counterBy } : {}), exploitCounter: Math.max(0,"), CH.includes("exploitCounter: Number(offer.exploitCounter) || 0,"), CH.includes("...(exploitCounter ? { exploitCounter } : {}),"), CH.includes("if (attack?.icCancelled && !attack.result) return;")], [true, true, true, true]);
   check("wired: the Exploit undone on its card, the Dodge and the Strike again for Love, the Called Shot for Love, the Ally's Empower",
     [CH.includes("    exploitUndoneButtons(message, container, attack);\n"), CH.includes('slotForStacks(slots, "dodge.rerollFor")'), CH.includes('slotForStacks(slots, "strike.rerollFor")'), UM.includes('key.startsWith("calledShot.forStack.")'), CH.includes("if (offer.empowerAs) {")],
     [true, true, true, true, true]);

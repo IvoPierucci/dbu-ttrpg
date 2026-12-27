@@ -143,5 +143,31 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
      COMBAT.includes("/ Math.max(1, Number(actor.system.lifeDivisor) || 1));")], [true, true]);
 }
 
+// --- Act Again's turn, and a Counter Maneuver's cost spared ------------------------------------------------------------------------
+{
+  const COMBAT = await import(modUrl("combat.mjs"));
+  const foe = who("foe");
+  Object.assign(foe.system, { actions: { standard: 3, counter: 3 }, actionsSpent: { standard: 1, counter: 1 }, resources: { adaptation: { stacks: 2 } } });
+  const turn = again => { globalThis.game.combat = { id: "c", round: 1, turn: 0, started: true, combatant: { actor: foe, getFlag: (scope, key) => (key === "actAgain") && again } }; };
+  const counted = () => [COMBAT.actionsLeft(foe, "standard"), COMBAT.actionsLeft(foe, "counter"), COMBAT.convertibleActions(foe)];
+  turn(false);
+  const own = counted();
+  turn(true);
+  const extra = counted();
+  await COMBAT.spendActions(foe, 1, "standard");
+  const spent = { ...foe.system.actionsSpent };
+  await COMBAT.refundActions(foe, 1, "standard");
+  check("Act Again's turn: no normal Action spent, the Adversary Actions in their place - counted, spent and given back", [own.slice(0, 2), extra, spent, foe.system.actionsSpent],
+    [[2, 2], [2, 2, 0], { standard: 1, counter: 2 }, { standard: 1, counter: 1 }]);
+  turn(false);
+  foe.system.actionsSpent = { standard: 3, counter: 3 };
+  const without = COMBAT.counterWithin(foe);
+  foe.system.effects.slots["shinjinGenes.counter"] = true;
+  const spared = COMBAT.counterWithin(foe);
+  foe.getFlag = (scope, key) => (key === "shinjinCounterRound") ? "c:1" : undefined;
+  check("Shinjin Genes (6): a Counter Maneuver with no Counter Action left, once a Round", [without, spared, COMBAT.counterWithin(foe)], [0, 1, 0]);
+  globalThis.game.combat = null;
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

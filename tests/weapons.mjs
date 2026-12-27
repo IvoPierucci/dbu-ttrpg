@@ -533,7 +533,7 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
      CHAT.includes("button.addEventListener(\"click\", () => takingOnce(message, target.uuid, () => applyWeaponHit(message, target, attack)));")], [true, true, true]);
   check("Block: hit, having only Dodged, a Shield in hand and a Counter Action",
     [CHAT.includes('if (!reachedBy(attack, own) || own.block || coveredBy(attack, uuid) || ((own.defense ?? "dodge") !== "dodge")) continue;'),
-     CHAT.includes('if ((game.combat?.started && (actionsWithin(target, "counter") < 1)) || timeFrozen(target)) continue;'),
+     CHAT.includes('if ((game.combat?.started && (counterWithin(target) < 1)) || timeFrozen(target)) continue;'),
      CHAT.includes('if (!await spendActions(target, 1, "counter")) return;')], [true, true, true]);
   check("a Strike with the Shield against the attack's; a tie is the Defender's",
     [CHAT.includes("...(withIt?.strike ?? []),"), CHAT.includes("const won = roll.total >= against;")], [true, true]);

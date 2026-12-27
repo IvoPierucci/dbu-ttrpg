@@ -96,6 +96,17 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [[2, 2, 1], [["force", "magic"]], 3, "corporeal", 3]);
 }
 
+// --- An Android's Construct: "Double the increase to your Maximum Life Points from the effects of Talents" (2026-12-27) -----------
+{
+  const talent = (id, n) => ({ id: `t${n}`, uuid: `A.t${n}`, type: "talent", name: getTrait(id).name, flags: { "dbu-ttrpg": { sourceId: id } }, system: { script: getTrait(id).script } });
+  const construct = traitItem("technological-being", 1, { option: "construct" });
+  const most = items => bio(items).life.max;
+  const alone = most([]), own = most([construct]);
+  check("Construct: a Talent's Life for each Power Level twice, two of them too; nothing with none",
+    [most([talent("diehard", 1)]) - alone, own - most([traitItem("technological-being", 1)]), most([construct, talent("diehard", 1)]) - own,
+     most([construct, talent("diehard", 1), talent("fortitude", 2)]) - own], [20, 0, 40, 80]);
+}
+
 // --- Artificial Warrior ---------------------------------------------------------------------------------------------------------
 {
   const t = getTrait("artificial-warrior");
@@ -1146,8 +1157,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [true, true, true, true, true, true, true, true, true]);
   check("Karmic Desperation: off but with the Defend, ticked and kept where no Counter Action is left; Counters greyed without one but the Defend "
     + "where Karmic Desperation can pay it",
-    [C.includes("} else if (counters < 1) {\n        desperation.checked = true;\n        desperation.disabled = true;"),
-     C.includes("option.disabled = (counters < 1) && !((\"defend\" in option.dataset) && desperationOpen);"),
+    [C.includes("} else if ((counters < 1) && !counterSpared(actor)) {\n        desperation.checked = true;\n        desperation.disabled = true;"),
+     C.includes("option.disabled = (counters < 1) && !((\"defend\" in option.dataset) && desperationOpen) && !counterSpared(actor);"),
      C.includes(`'<span class="dbu-karma-tag">Karmic Desperation</span> 1 Karma Point pays its Counter Action'`)],
     [true, true, true]);
 }

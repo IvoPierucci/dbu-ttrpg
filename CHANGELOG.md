@@ -79,6 +79,13 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Actions of the Watcher (3)** and **Incessant Monologue (2)** together raise Combat Recovery by 1/2 of the Surgency each. **Time Has Stopped** uses Time Freeze at no price: it was paid
   and given back, and could give more than was paid.
 
+- **Act Again:** its turn spends no normal Actions, and Adversary Actions pay for any Maneuver in it. Before, the normal ones were spent, and with none left nothing could be done.
+- **Shadow Dragon:** Negative Ki (3), Karmic Reflection (5) and Sinister Dragon work on the Wound Roll as well. "Combat Roll" is the three of them.
+- **Construct** (Android) doubles the Maximum Life Points Diehard, Fortitude and the other Talents give for each Power Level.
+- **Shinjin Genes (6)** can be used with no Counter Action left. A Counter Maneuver not made after all gives back what paid for it. **Zen Counter (2)** counts on a Barrier's and a Block's roll.
+- **Switch to a Hero (2)** takes the durations of your Combat Conditions to the Avatar: they never ended there. **Patient Fighter (1)** is asked once your Allies have rolled too.
+  **Dragon of Light (6)** saves an Ally from any loss of Life Points, not only an attack's.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

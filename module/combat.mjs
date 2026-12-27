@@ -1988,10 +1988,20 @@ async function announceThreshold(actor, before, knockedBy = "", pinpoint = false
 // --- Actions -------------------------------------------------------------------
 
 /** How many Actions of one kind a character has left this round. */
+/**
+ * In the turn Act Again gave them: "you cannot spend any normal Actions, but you can spend your Adversary Actions as if they were Actions for
+ * your Maneuvers" - so an Action is one of those, here, wherever it is counted, spent or given back.
+ */
+export function actingAgain(actor) {
+  const now = globalThis.game?.combat?.combatant;
+  return Boolean(actor?.uuid && (now?.actor?.uuid === actor.uuid) && now.getFlag?.("dbu-ttrpg", "actAgain"));
+}
+
 export function actionsLeft(actor, kind = "standard") {
   // A Frozen Turn's: "you have 2 Actions to use during this Turn ... (you cannot use any other Actions you possess)".
   const frozen = frozenTurnOf(actor);
   if (frozen) return (kind === "standard") ? Math.max(0, Number(frozen.left) || 0) : 0;
+  if ((kind === "standard") && actingAgain(actor)) kind = "counter";
   const available = actor.system.actions?.[kind] ?? 0;
   const spent = actor.system.actionsSpent?.[kind] ?? 0;
   return Math.max(0, available - spent);
@@ -2004,6 +2014,7 @@ export function actionsLeft(actor, kind = "standard") {
  * Counter Actions if it would reduce their Actions to less than the amount they need to reduce").
  */
 export function convertibleActions(actor) {
+  if (actingAgain(actor)) return 0;
   const owed = Number(actor?.getFlag?.("dbu-ttrpg", "paraParaLoss")) || 0;
   const room = DBUCharacterData.MAX_COUNTER_ACTIONS - (Number(actor?.system?.actions?.counter) || 0);
   return Math.max(0, Math.min(actionsLeft(actor, "standard") - owed, room));
@@ -2027,6 +2038,18 @@ export function frozenBy(actor) {
 /** Actions of a kind within reach: Counter Actions left, and the Standard ones that could become them. */
 export function actionsWithin(actor, kind = "standard") {
   return actionsLeft(actor, kind) + ((kind === "counter") ? convertibleActions(actor) : 0);
+}
+
+/** Shinjin Genes (6), open to them: "Spend 2 Adaptation Points to use a Counter Maneuver without spending the Action Cost", once a Round. */
+export function counterSpared(actor) {
+  return Boolean(globalThis.game?.combat?.started) && (actor?.system?.effects?.slots?.["shinjinGenes.counter"] === true)
+    && ((Number(actor.system.resources?.adaptation?.stacks) || 0) >= 2)
+    && (actor.getFlag?.("dbu-ttrpg", "shinjinCounterRound") !== `${game.combat.id ?? "none"}:${game.combat.round ?? 0}`);
+}
+
+/** The Counter Actions there are for a Counter Maneuver: what is left, what may be converted, and one more where its cost may be spared. */
+export function counterWithin(actor) {
+  return actionsWithin(actor, "counter") + (counterSpared(actor) ? 1 : 0);
 }
 
 /** Standard Actions into Counter Actions: one spent, one more in the pool. False where the rules refuse it. */
@@ -2072,6 +2095,8 @@ export async function spendActions(actor, amount, kind = "standard") {
     return true;
   }
 
+  if ((kind === "standard") && actingAgain(actor)) kind = "counter";
+
   // Short of Counter Actions, with Standard Actions that could become them: the player's to say.
   const short = amount - actionsLeft(actor, kind);
   if ((kind === "counter") && (short > 0) && (convertibleActions(actor) >= short)) {
@@ -2113,6 +2138,7 @@ export async function spendActions(actor, amount, kind = "standard") {
 /** Hand Actions back, as winning free of Pinned does. */
 export async function refundActions(actor, amount, kind = "standard") {
   if (amount <= 0) return;
+  if ((kind === "standard") && actingAgain(actor)) kind = "counter";
   const spent = actor.system.actionsSpent?.[kind] ?? 0;
   // A Blockade's, settled where the one who blocked plays: another player's character, through the GM.
   return (await import("./conditions.mjs")).writeOn(actor, {

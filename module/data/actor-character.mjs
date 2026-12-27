@@ -2936,9 +2936,14 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // with its workings. An Adversary's "Max LP per PL" and "Max KP per PL" too: "for each Power Level reached".
     // Statstick (2): "Double the amount of Maximum Life and Ki Points you gain due to your Adversary Category."
     const categoryTimes = (this.effects?.slots?.["statstick.double"] === true) ? 2 : 1;
-    this.lifePerLevel = withEffects(this, "life.perLevel", this.transformationBonuses.lifePerLevel
+    // Construct: "Double the increase to your Maximum Life Points from the effects of Talents" - Diehard's, Fortitude's...
+    const fromTalents = (this.effects?.slots?.["life.talentsDoubled"] === true)
+      ? (this.effects.slots["life.perLevel"]?.parts ?? []).filter(part => (part.op === "add") && Array.from(this.parent?.items ?? []).some(item => (item.id === part.sourceId) && (item.type === "talent")))
+        .reduce((sum, part) => sum + (Number(part.value) || 0), 0) : 0;
+    this.lifePerLevel = withEffects(this, "life.perLevel", fromTalents + this.transformationBonuses.lifePerLevel
       + (this.adversaryGains.lifePerLevel * categoryTimes * (this.effects?.slots?.["adversaryLife.multiplier"]?.multiply ?? 1)), { min: null, parts: [
       { label: "Written by hand", value: this.transformationBonuses.lifePerLevel },
+      ...(fromTalents ? [{ label: "Talents', doubled", value: fromTalents }] : []),
       { label: "Adversary Category", value: this.adversaryGains.lifePerLevel * categoryTimes * (this.effects?.slots?.["adversaryLife.multiplier"]?.multiply ?? 1) }] });
     this.kiPerLevel = withEffects(this, "ki.perLevel", this.transformationBonuses.kiPerLevel + (this.adversaryGains.kiPerLevel * categoryTimes),
       { min: null, parts: [{ label: "Written by hand", value: this.transformationBonuses.kiPerLevel },

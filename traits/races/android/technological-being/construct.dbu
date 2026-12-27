@@ -14,9 +14,10 @@ text: >
 # A Steadfast Check failed at Bruised or Injured costs nothing; at Critical it costs twice over, and its Check is made at
 # -3 (actor-character.mjs, chat.mjs rollSteadfastCheck). "You are Unnatural" (the user's: Construct's alone) - as Rubbery
 # Body's: no Suffocating, no Poisoned, Natural Healing Hands cannot target them.
-# Talents' Maximum Life Points doubled: no Talent written yet raises them - the table's until one does.
+# Talents' Maximum Life Points doubled: what they add for each Power Level (`life.talentsDoubled`, actor-character.mjs).
 [passive]
 forbid unnatural;
+allow life.talentsDoubled;
 allow threshold.ignore.bruised;
 allow threshold.ignore.injured;
 allow threshold.double.critical;

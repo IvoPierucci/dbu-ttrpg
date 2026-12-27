@@ -628,7 +628,14 @@ Hooks.on("updateCombatant", (combatant, changes) => { if ("initiative" in (chang
 Hooks.on("updateCombatant", async (combatant, changes, options, userId) => {
   if ((userId !== game.user.id) || (options?.turnEvents === false) || !Number.isFinite(changes?.initiative)) return;
   const { patientFighterShare } = await import("./chat.mjs");
-  await patientFighterShare(combatant);
+  // Theirs who rolled - or an Ally's of theirs, who rolled before (the last of them to roll has it asked).
+  for (const each of Array.from(combatant.parent?.combatants ?? [])) await patientFighterShare(each);
+});
+// Not everyone rolled as the Encounter starts: with those who have.
+Hooks.on("combatStart", async combat => {
+  if (!game.users.activeGM || (game.users.activeGM !== game.user)) return;
+  const { patientFighterShare } = await import("./chat.mjs");
+  for (const each of Array.from(combat.combatants ?? [])) await patientFighterShare(each, { started: true });
 });
 Hooks.on("createCombatant", combatant => initiativeRefresh(combatant.parent));
 Hooks.on("deleteCombatant", combatant => initiativeRefresh(combatant.parent));

@@ -21,7 +21,7 @@ import DBUCharacterData from "./data/actor-character.mjs";
 import { answersEntering, automaticIds, burstLimitBlock, changesWound, chosenAsItHappens, dodgeOnly, momentOf, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
 import { bondOf, evaluate as evaluateCondition, partnerOf as partnerOfSync, suffers } from "./effects/conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
-import { actionsLeft, actionsWithin, convertActions, convertibleActions, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
+import { actionsLeft, actionsWithin, convertActions, convertibleActions, counterSpared, counterWithin, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
   from "./combat.mjs";
 import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, buddyHeader, craftedReading, damageWeapon, soarElsewhere, weaponAttack,
   recordedLabel, weaponHit, wieldedWeapons } from "./gear.mjs";
@@ -8748,22 +8748,26 @@ function initiativeCheck(message) {
 /**
  * Patient Fighter (1): "When you roll your Initiative Check at the start of a Combat Encounter, you may reduce the Dice Score by
  * 1(bT). If you do, you may increase the Initiative of a willing Ally by an equal amount." Which Ally, asked - willing is theirs
- * to say at the table - once an Encounter; both moved through the GM.
+ * to say at the table - once an Encounter; both moved through the GM. Asked once every Ally of theirs has rolled, whoever rolls last, or as the
+ * Encounter starts (`started`) with those who have.
  */
-export async function patientFighterShare(combatant) {
+const PATIENT_ASKED = new Set();
+export async function patientFighterShare(combatant, { started = false } = {}) {
   const actor = combatant?.actor;
   const combat = combatant?.parent;
   if (!actor || !combat || (actor.system?.effects?.slots?.["initiative.patientShare"] !== true)
     || (Number(combat.round) > 1) || (actor.getFlag?.(SCOPE, "patientFighterEncounter") === combat.id)) return;
-  const allies = Array.from(combat.combatants).filter(entry => (entry.id !== combatant.id) && entry.actor
-    && areAllies(entry.actor, actor) && Number.isFinite(entry.initiative));
-  if (!allies.length) return;
+  const sideOf = Array.from(combat.combatants).filter(entry => (entry.id !== combatant.id) && entry.actor
+    && areAllies(entry.actor, actor));
+  const allies = Number.isFinite(combatant.initiative) ? sideOf.filter(entry => Number.isFinite(entry.initiative)) : [];
+  if (!allies.length || (!started && (allies.length < sideOf.length)) || PATIENT_ASKED.has(combatant.uuid)) return;
+  PATIENT_ASKED.add(combatant.uuid);
   const step = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
   const picked = await askPlayerChoice(actor, `${actor.name}: Patient Fighter - ${step} off your Initiative, onto`,
     [...allies.map(entry => ({ value: entry.id, label: `${entry.name} (${entry.initiative})` })), { value: "none", label: "No" }]);
   const ally = allies.find(entry => entry.id === picked);
   if (!ally) return;
-  await actor.setFlag(SCOPE, "patientFighterEncounter", combat.id);
+  await requestActorUpdate(actor, { [`flags.${SCOPE}.patientFighterEncounter`]: combat.id });
   requestInitiative(combat.id, combatant.id, combatant.initiative - step);
   requestInitiative(combat.id, ally.id, ally.initiative + step);
 }
@@ -11656,13 +11660,13 @@ async function respondDialog(message, respondable, { initials = new Map(), check
         : waiting ? "the Duel on this attack has to have a winner first" : "";
       // The Duel Maneuver: judged against the attack, and joinable while one is still being set up.
       if (maneuver.duel && unresolved && !duelSideOf(attack, actor.uuid)) {
-        reason = whyNotDuel(actor, attack, { counterLeft: game.combat?.started ? actionsWithin(actor, "counter") : 1 });
+        reason = whyNotDuel(actor, attack, { counterLeft: game.combat?.started ? counterWithin(actor) : 1 });
         blocked = Boolean(reason);
       }
       // Mirrored Attack: Copy Clone at the attacker, no Duel on the attack yet - its Duplicate Duels if it can (mirrorTakesAttack).
       if (maneuver.mirror && unresolved && !waiting) {
         reason = whyNotMirror(actor, attack, actor.items?.get(String(maneuver.id).slice(7)),
-          game.combat?.started ? actionsWithin(actor, "counter") : 1);
+          game.combat?.started ? counterWithin(actor) : 1);
         blocked = Boolean(reason);
       }
 
@@ -12192,7 +12196,7 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     // A Counter costs one: none left and none turned, not to be picked - all but the Defend where Karmic Desperation can pay for it.
     for (const option of select?.querySelectorAll("option[data-counter-row]") ?? []) {
       if (option.dataset.blockedBy === "own") continue;
-      option.disabled = (counters < 1) && !(("defend" in option.dataset) && desperationOpen);
+      option.disabled = (counters < 1) && !(("defend" in option.dataset) && desperationOpen) && !counterSpared(actor);
       option.title = option.disabled ? "no Counter Action - turn an Action into one" : (option.dataset.note ?? "");
     }
     if (select?.selectedOptions?.[0]?.disabled) select.value = select.querySelector('option[value="dodge"]') ? "dodge" : "";
@@ -12219,7 +12223,7 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
       if (!defending) {
         desperation.disabled = true;
         desperation.checked = false;
-      } else if (counters < 1) {
+      } else if ((counters < 1) && !counterSpared(actor)) {
         desperation.checked = true;
         desperation.disabled = true;
       } else desperation.disabled = false;
@@ -12227,7 +12231,7 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     const note = element.querySelector("[data-dw-note]");
     if (note) {
       note.innerHTML = (defending && desperation?.checked) ? '<span class="dbu-karma-tag">Karmic Desperation</span> 1 Karma Point pays its Counter Action'
-        : (defending && (counters < 1)) ? "no Counter Action - turn an Action into one below"
+        : (defending && (counters < 1) && !counterSpared(actor)) ? "no Counter Action - turn an Action into one below"
         : defending ? "" : Handlebars.escapeExpression(picked?.dataset.note ?? "");
     }
 
@@ -12540,7 +12544,7 @@ export function redoOffers(message, attack, actor) {
   }
   if (branch.angelic === "offered") {
     add("angelic", "Angelic Defense", `A Counter Action: Dodge again +1(T), against a Strike of ${against}`, () => angelicRedodge(message, actor),
-      (game.combat?.started && (actionsWithin(actor, "counter") < 1)) ? "no Counter Action - turn an Action into one" : "");
+      (game.combat?.started && (counterWithin(actor) < 1)) ? "no Counter Action - turn an Action into one" : "");
   }
   if (branch.mishap === "offered") {
     add("mishap", "Majin Mishaps", `${(branch.defense === "parry") ? "Parry" : "Dodge"} again +2(T), against a Strike of ${against} (once a Round)`, () => mishapRedodge(message, actor));
@@ -12592,7 +12596,7 @@ function hitAwaits(message, attack, actor, own) {
   if ((own.defense === "powerFlare") && (!own.flareWagered || (!own.counterWound && flareClaimed(own)))) return true;
   if ((own.tides === "offered") && tidesOpen(actor)) return true;
   if (divineMuscleOpen(actor, attack)) return true;
-  const counterFree = !(game.combat?.started && (actionsWithin(actor, "counter") < 1)) && !timeFrozen(actor);
+  const counterFree = !(game.combat?.started && (counterWithin(actor) < 1)) && !timeFrozen(actor);
   const answered = answeredWithCounter(attack, actor.uuid);
   const items = Array.from(actor.items ?? []);
   if (counterFree && !answered && !own.block && ((own.defense ?? "dodge") === "dodge")
@@ -12722,7 +12726,7 @@ function heldHitCounters(attack, entry) {
 function divineMuscleOpen(actor, attack) {
   const muscle = counterManeuvers(actor).find(maneuver => maneuver.divineMuscle);
   if (!muscle || answeredWithCounter(attack, actor.uuid) || whyNotSpecial(actor, muscle) || (maneuverUsesLeft(actor, muscle) <= 0)) return null;
-  if ((game.combat?.started && (actionsWithin(actor, "counter") < 1)) || timeFrozen(actor)) return null;
+  if ((game.combat?.started && (counterWithin(actor) < 1)) || timeFrozen(actor)) return null;
   return muscle;
 }
 
@@ -12744,7 +12748,7 @@ function possibleSaviours(attack) {
     if (aimedAt.has(user.uuid) || (user.uuid === attack.attackerUuid) || answeredWithCounter(attack, user.uuid)) continue;
     const item = saviourItem(user);
     if (!item || (maneuverUsesLeft(user, uniqueDefinitionOf(item)) <= 0)) continue;
-    if ((game.combat?.started && (actionsWithin(user, "counter") < 1)) || timeFrozen(user)) continue;
+    if ((game.combat?.started && (counterWithin(user) < 1)) || timeFrozen(user)) continue;
     const allies = targetResults(attack).filter(({ uuid, own }) => own?.hit && !isAbsoluteMiss(own) && !own.saviour
       && !coveredBy(attack, uuid) && areAllies(user, fromUuidSync(uuid)))
       .map(({ uuid }) => ({ uuid, name: fromUuidSync(uuid)?.name ?? "" }));
@@ -17871,7 +17875,7 @@ function desperateButton(message, offer, row) {
   if (!dodger?.isOwner) return;
   const item = Array.from(dodger.items ?? []).find(each => (each.type === "maneuver") && each.system.unique?.dodgesExploits);
   if (!item || (maneuverUsesLeft(dodger, uniqueDefinitionOf(item)) <= 0)) return;
-  if ((game.combat?.started && (actionsWithin(dodger, "counter") < 1)) || timeFrozen(dodger)) return;
+  if ((game.combat?.started && (counterWithin(dodger) < 1)) || timeFrozen(dodger)) return;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "dbu-oos-button";
@@ -20099,7 +20103,7 @@ function sacrificeButtons(message, html, attack) {
     const item = Array.from(actor.items ?? []).find(each => (each.type === "maneuver") && each.system.unique?.positionChange
       && positionTraits(actor, each.id).sacrifice);
     if (!item || (maneuverUsesLeft(actor, uniqueDefinitionOf(item)) <= 0)) continue;
-    if (game.combat?.started && (actionsWithin(actor, "counter") < 1)) continue;
+    if (game.combat?.started && (counterWithin(actor) < 1)) continue;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "dbu-oos-button";
@@ -28158,14 +28162,17 @@ async function botchSeen(botcher) {
 /**
  * Karmic Reflection (5): "If your Opponent scores a Critical Result on their Combat Roll, they score a Botch Result instead
  * (regardless of their Natural Result)." Once an Encounter: on an attack's card, a Critical on its Strike or a Dodge -
- * an Opponent's - before the Wound Roll, a button for each who has it; the roll worked out again as a Botch.
+ * an Opponent's - before the Wound Roll, or on the Wound Roll before its Damage, a button for each who has it; the roll worked out again as a Botch.
  */
 function karmicInvertButtons(message, attack, container) {
   const result = attack?.result;
-  if (!result || result.wound) return;
-  const sides = [{ uuid: attack.attackerUuid, side: result.strike },
-    ...targetResults(attack).filter(entry => entry.own?.answer && !entry.own.applied)
-      .map(entry => ({ uuid: entry.uuid, side: entry.own.answer }))]
+  if (!result) return;
+  // The Wound Roll made: it, or a Power Flare's against it, till its Damage is dealt.
+  const standing = targetResults(attack).filter(entry => entry.own && !entry.own.applied);
+  const sides = (result.wound ? [...(standing.some(entry => entry.own.hit) ? [{ uuid: attack.woundBy || attack.attackerUuid, side: result.wound }] : []),
+    ...standing.filter(entry => entry.own.counterWound).map(entry => ({ uuid: entry.uuid, side: entry.own.counterWound, answering: true }))]
+    : [{ uuid: attack.attackerUuid, side: result.strike },
+      ...standing.filter(entry => entry.own.answer).map(entry => ({ uuid: entry.uuid, side: entry.own.answer }))])
     .filter(entry => entry.side?.outcome === "critical");
   if (!sides.length) return;
   const seen = new Set();
@@ -28187,7 +28194,7 @@ function karmicInvertButtons(message, attack, container) {
         button.disabled = true;
         if (dragon.getFlag?.(SCOPE, "karmicInvert") === (game.combat?.id ?? "none")) return;
         await dragon.setFlag(SCOPE, "karmicInvert", game.combat?.id ?? "none");
-        await resettleAttack(message, { ...entry, actor: who, kind: "attack", stage: "strike", category: "combat" },
+        await resettleAttack(message, { ...entry, actor: who, kind: "attack", stage: result.wound ? "wound" : "strike", category: "combat" },
           { spent: [], slots: {}, queue: [{ verb: "invertCritical" }] });
       });
       container.append(button);
@@ -28385,10 +28392,11 @@ async function settleNegativeImpair(message, clash) {
  * Negative Ki (3): "When an Opponent suffering from the Impaired Combat Condition would make a Combat Roll within your Melee
  * Range, before the roll is made, you may spend up to 2 Negative Energy to reduce the Natural Result of their roll by an equal
  * amount." On an attack's card before it is settled: for each Impaired Opponent in it - its maker, whose Strike it is, or one
- * it is aimed at, whose Dodge it is - within your Melee Range, a button for 1 and for 2. Kept on the attack (`negativeKi`).
+ * it is aimed at, whose Dodge it is - within your Melee Range, a button for 1 and for 2; and, hit, for its maker's Wound Roll (`roll`: "wound").
+ * Kept on the attack (`negativeKi`).
  */
-function negativeKiButtons(message, attack, container) {
-  const people = [attack.attackerUuid, ...attackTargets(attack).map(entry => entry.uuid)]
+function negativeKiButtons(message, attack, container, roll = "") {
+  const people = [attack.attackerUuid, ...(roll ? [] : attackTargets(attack).map(entry => entry.uuid))]
     .map(uuid => fromUuidSync(uuid ?? "")).filter(Boolean);
   const used = attack.negativeKi ?? [];
   const seen = new Set();
@@ -28402,14 +28410,14 @@ function negativeKiButtons(message, attack, container) {
     const side = new Set([dragon.uuid, ...alliesOnScene(dragon).map(ally => ally.uuid)]);
     for (const other of people) {
       if (side.has(other.uuid) || !suffers(other, "impaired", dragon)) continue;
-      if (used.some(entry => (entry.by === dragon.uuid) && (entry.uuid === other.uuid))) continue;
+      if (used.some(entry => (entry.by === dragon.uuid) && (entry.uuid === other.uuid) && ((entry.roll ?? "") === roll))) continue;
       if (whyNotWithinMelee(dragon, other, "")) continue;
       for (const n of [1, 2].filter(each => each <= held)) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "dbu-clash-button";
         button.textContent = `Negative Ki - ${other.name} -${n}`;
-        button.dataset.tooltip = `${n} Negative Energy: ${other.name}'s ${(other.uuid === attack.attackerUuid) ? "Strike" : "Dodge"} `
+        button.dataset.tooltip = `${n} Negative Energy: ${other.name}'s ${roll ? "Wound" : (other.uuid === attack.attackerUuid) ? "Strike" : "Dodge"} `
           + `Roll, its Natural Result ${n} lower`;
         button.addEventListener("click", async () => {
           button.disabled = true;
@@ -28418,7 +28426,7 @@ function negativeKiButtons(message, attack, container) {
           if (now < n) return ui.notifications.warn(`${dragon.name} has ${now} Negative Energy.`);
           await setResource(dragon, "negativeenergy", now - n);
           requestEdit(message, { type: "attack", attack: { ...fresh,
-            negativeKi: [...(fresh.negativeKi ?? []), { by: dragon.uuid, uuid: other.uuid, n }] } });
+            negativeKi: [...(fresh.negativeKi ?? []), { by: dragon.uuid, uuid: other.uuid, n, ...(roll ? { roll } : {}) }] } });
         });
         container.append(button);
       }
@@ -28426,9 +28434,9 @@ function negativeKiButtons(message, attack, container) {
   }
 }
 
-/** Negative Ki (3) on this roll: the Natural Result taken off it - its Strike, or its Dodge. */
-function negativeNatural(attack, uuid) {
-  return -(attack?.negativeKi ?? []).filter(entry => entry.uuid === uuid).reduce((sum, entry) => sum + (Number(entry.n) || 0), 0);
+/** Negative Ki (3) on this roll: the Natural Result taken off it - its Strike, or its Dodge; its Wound (`roll`: "wound"). */
+function negativeNatural(attack, uuid, roll = "") {
+  return -(attack?.negativeKi ?? []).filter(entry => (entry.uuid === uuid) && ((entry.roll ?? "") === roll)).reduce((sum, entry) => sum + (Number(entry.n) || 0), 0);
 }
 
 /**
@@ -29895,7 +29903,8 @@ export function heroAvatarOf(actor) {
 
 /**
  * Switch to a Hero (2): "switch to your Avatar until the end of the Combat Encounter. Your Avatar takes your place on the Battlefield and
- * the Initiative Order ... your Avatar gains any Combat Conditions you were suffering from" - their stacks; the pools are shared already.
+ * the Initiative Order ... your Avatar gains any Combat Conditions you were suffering from for their remaining duration" - their stacks, and
+ * their clocks with them, whoever keeps those; the pools are shared already.
  * The tokens and the Combatant moved by the GM.
  */
 export async function heroSwitch(actor) {
@@ -29910,9 +29919,25 @@ export async function heroSwitch(actor) {
     return UNSPENT;
   }
   const { replaceObject } = await import("./conditions.mjs");
+  const clocked = entry => entry.kind === KINDS.CONDITION;
+  // Kept by the hero: theirs, or - of a Condition on somebody else - the Avatar's turns count it, for the hero has none.
+  const kept = (actor.system.timed ?? []).filter(clocked);
   await requestActorUpdate(avatar, { "system.conditions": replaceObject({ ...(actor.system.conditions ?? {}) }),
+    "system.timed": [...(avatar.system.timed ?? []).filter(entry => !clocked(entry)), ...kept],
     "system.life.value": Number(actor.system.life?.value) || 0, "system.ki.value": Number(actor.system.ki?.value) || 0,
     "system.capacity.spent": Number(actor.system.capacity?.spent) || 0 });
+  // Kept by others, on the hero: on the Avatar now. The hero, off the Battlefield, has none of those Conditions left to run out.
+  for (const other of new Map((canvas?.tokens?.placeables ?? []).map(token => token.actor).filter(each => each && ![actor.uuid, avatar.uuid].includes(each.uuid))
+    .map(each => [each.uuid, each])).values()) {
+    const theirs = other.system?.timed ?? [];
+    if (theirs.some(entry => clocked(entry) && (entry.on === actor.uuid))) {
+      for (const entry of theirs.filter(each => clocked(each) && (each.on === actor.uuid))) kept.push({ ...entry, on: "" });
+      await requestActorUpdate(other, { "system.timed": theirs.map(entry => (clocked(entry) && (entry.on === actor.uuid)) ? { ...entry, on: avatar.uuid } : entry) });
+    }
+  }
+  const gone = new Set(kept.filter(entry => !entry.on).map(entry => entry.key));
+  await actor.update({ "system.timed": (actor.system.timed ?? []).filter(entry => !clocked(entry)),
+    "system.conditions": replaceObject(Object.fromEntries(Object.entries(actor.system.conditions ?? {}).filter(([key]) => !gone.has(key)))) });
   await actor.setFlag(SCOPE, "heroSwitched", { avatarUuid: avatar.uuid, combat: game.combat.id });
   if (game.user.isGM) await heroSwitchGM(actor.uuid, avatar.uuid);
   else if (game.users.activeGM) game.socket.emit(CHANNEL, { type: "heroSwitch", heroUuid: actor.uuid, avatarUuid: avatar.uuid });
@@ -31365,6 +31390,7 @@ function exploitUndoneButtons(message, container, attack) {
       await regainRefund(attacker, now.refund ?? now.paid ?? {});
       // And the Counter Action it took - of the Encounter it was spent in, not a Round gone by.
       const spent = Number(attacker.system.actionsSpent?.counter) || 0;
+      if (["power", "adaptation"].includes(now.exploitPaidBy)) await counterBack(attacker, now.exploitPaidBy);
       if (now.exploitCounter && spent) await requestActorUpdate(attacker, { "system.actionsSpent.counter": Math.max(0, spent - now.exploitCounter) });
       requestEdit(message, { type: "attack", attack: { ...now, icCancelled: true, pending: [], cancelledBy: `${price.source} (${actor.name}): the Exploit never triggered, its Counter Action and Ki Points back` } });
     });
@@ -35659,9 +35685,10 @@ async function takeOffer(message, actor, offer, undo = {}) {
     }
     // Pinpoint Combat (3): "Your Ally may allow you to spend their Counter Action instead of your own" - paid already.
     const counterBefore = Number(actor.system.actionsSpent?.counter) || 0;
-    if (!offer.counterPaid && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1)) return;
+    const counterBy = offer.counterPaid ? "free" : await payCounter(actor, maneuver, maneuver.actionCost ?? 1);
+    if (!counterBy) return;
     // What it took, for what gives it back (exploitUndoneButtons).
-    offer = { ...offer, exploitCounter: Math.max(0, (Number(actor.system.actionsSpent?.counter) || 0) - counterBefore) };
+    offer = { ...offer, ...((typeof counterBy === "string") ? { exploitPaidBy: counterBy } : {}), exploitCounter: Math.max(0, (Number(actor.system.actionsSpent?.counter) || 0) - counterBefore) };
     // A Counter Maneuver is a Maneuver of another kind, so it releases the Instant rule.
     await recordManeuverType(actor, "counter");
 
@@ -36088,6 +36115,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
         provokedBy: offer.provokedBy ?? null,
         viaExploit: Boolean(offer.exploited),
         exploitCounter: Number(offer.exploitCounter) || 0,
+        exploitPaidBy: offer.exploitPaidBy ?? "",
         reflecting,
         // Shaped like the Modifier Maneuvers applied at the door, because they are the
         // same thing to this attack: a named change with a row of its own.
@@ -36321,7 +36349,7 @@ export async function postAttack(actor, target, maneuver,
                                    rapidFist = false, angryNatural = 0, naturalUp = 0, profileCritical = false, adamantineHeal = false, piloting = null,
                                    energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "",
                                    divineWound = false, determinedNow = false, windowPicks = null, pendingUse = null, flexibleProfile = false },
-                                 { asOutOfSequence = false, provokedBy = null, viaExploit = false, exploitCounter = 0,
+                                 { asOutOfSequence = false, provokedBy = null, viaExploit = false, exploitCounter = 0, exploitPaidBy = "",
                                    reflecting = null, modifiers = [],
                                    defencesAllowed = [], declarationCard = null } = {}) {
   // A Vehicle's crew (vehicle-crew.mjs): an attack at someone in a Vehicle is at the Vehicle - once, an area's too - but a Called Shot.
@@ -36699,6 +36727,7 @@ export async function postAttack(actor, target, maneuver,
           // Made through the Exploit Maneuver - Pinpoint Combat's.
           ...(viaExploit ? { viaExploit: true } : {}),
           ...(exploitCounter ? { exploitCounter } : {}),
+          ...(exploitPaidBy ? { exploitPaidBy } : {}),
           actionCost: maneuver.actionCost ?? 1,
           // Whether it spent its Action Cost at all, and how much Diminishing Offense it counted -
           // what a Duel Escape gives back.
@@ -42623,7 +42652,7 @@ async function rollAttackWoundWork(message, attack) {
     // Patient Sniper (3): through the Exploit Maneuver in an Ally's turn, 1 on its Natural Result. Wrath of the Dragon (2),
     // (3): the Impaired.
     // Weak Point Analysis's, on the attack that claimed it.
-    naturalAdd: sniperNatural(attacker, attack) + wrathNatural(attacker, attack, struck) + await weakPointNatural(attacker, [], message)
+    naturalAdd: sniperNatural(attacker, attack) + negativeNatural(attack, attacker.uuid, "wound") + wrathNatural(attacker, attack, struck) + await weakPointNatural(attacker, [], message)
       + (Number(attack.naturalUp) || 0) + (Number(attack.weapon?.woundNatural) || 0),
     // One Energy Charge's dice, for a Critical Result that applies one (`attack.energyCharges` answering critical-scored) - none where its
     // Strike did.
@@ -43030,6 +43059,11 @@ async function rollAttackWoundWork(message, attack) {
   }
   // Hit for no Damage - offered now, before their No Damage button is pressed (offerUnharmed).
   offerUnharmed(message, attack, settledTargets);
+  // Sinister Dragon: a Botch on the Wound Roll, or on a Power Flare's - Combat Rolls as the Strike and the Dodge are (settleStrike's).
+  if (!attack.detonation) {
+    if (wound?.outcome === "botch") offerSinisterAll(message, attacker);
+    for (const line of settledTargets) if (line.counterWound?.outcome === "botch") offerSinisterAll(message, fromUuidSync(line.uuid));
+  }
 
   // "If you hit the Volleyball with the Spike! Signature Technique, after concluding that Attacking Maneuver, Volleyball
   // Time! ends and that Opponent is no longer Pinned through your use of the Binding Maneuver."
@@ -43052,6 +43086,14 @@ async function rollAttackWoundWork(message, attack) {
 /** Zen Counter (2): its 1(T), taken in Respond, on what answers that attack. */
 function zenCounterParts(actor, attack) {
   const value = Number(defenceFor(attack ?? {}, actor?.uuid)?.zenCounter) || 0;
+  return value ? [{ label: "Zen Counter", written: "+1(T)", value }] : [];
+}
+
+/** And on what they roll once hit - a Barrier's Wound, a Block's Strike: as taken with their defence, else asked now of one the attack targeted. */
+async function zenAfterHit(actor, attack) {
+  const taken = zenCounterParts(actor, attack);
+  if (taken.length || !attackTargets(attack).some(entry => entry.uuid === actor?.uuid)) return taken;
+  const { zenCounter: value } = await zenCounterTaken(actor);
   return value ? [{ label: "Zen Counter", written: "+1(T)", value }] : [];
 }
 
@@ -43802,7 +43844,9 @@ export async function reduceLifePoints(target, amount, { reason = "Life Point re
   if (target.dbuRehearsal) return { taken, knockedThrough: false, lost: taken };
 
   // Dead (2): "Halve any Life Points you lose through your own effects (this still counts as having lost the full amount for your effects)".
-  const settled = target.system.life.value - ((own && (target.system.effects?.slots?.["life.ownLossHalved"] === true)) ? Math.floor(taken / 2) : taken);
+  const losing = (own && (target.system.effects?.slots?.["life.ownLossHalved"] === true)) ? Math.floor(taken / 2) : taken;
+  // Dragon of Light (6): an Ally who would be Defeated by it - by whatever takes the Life Points, as by an attack (applyAttackDamage).
+  const settled = target.system.life.value + await lightRescue(target, losing) - losing;
   // The least they can be: 0, or below it (Survivor's).
   const least = Math.min(0, Number(target.system.life.min) || 0);
   const floor = target.system.effects?.slots?.["life.allowNegative"]
@@ -44121,7 +44165,7 @@ function possibleBarriers(attack) {
     if (answeredWithCounter(attack, user.uuid)) continue;
     const item = Array.from(user.items ?? []).find(each => (each.type === "maneuver") && each.system.unique?.barrier);
     if (!item) continue;
-    if ((game.combat?.started && (actionsWithin(user, "counter") < 1)) || timeFrozen(user)) continue;
+    if ((game.combat?.started && (counterWithin(user) < 1)) || timeFrozen(user)) continue;
     if (maneuverUsesLeft(user, uniqueDefinitionOf(item)) <= 0) continue;
     const bought = boughtTraits(item.system.unique, getTrait);
     const ally = bought.some(trait => trait.allyBarrier === true);
@@ -44202,14 +44246,17 @@ async function barrierStage(message, attack, { user, item, covers, massive }, pr
   const paid = paidSince(user, before);
   const giveBack = () => (paid.ki || paid.divine || paid.capacity || !cost) ? refundManeuverCost(user, { ...maneuver, kiCost: cost })
     : requestActorUpdate(user, unset(`flags.${SCOPE}.freeUnique-${item.system.unique?.libraryId ?? ""}`));
-  if (!await payCounter(user, maneuver, maneuver.actionCost ?? 1)) {
+  const counterPaid = await payCounter(user, maneuver, maneuver.actionCost ?? 1);
+  if (!counterPaid) {
     await giveBack();
     return;
   }
   await recordManeuverType(user, "counter");
   await recordManeuverUse(user, maneuver);
 
-  const roll = await rollSide(user, barrierParts(user, chosen.foundation).map(({ label, value }) => ({ label, value })), {
+  // Zen Counter (2): theirs who is targeted, taken already with their Dodge or asked now.
+  const zen = await zenAfterHit(user, message.getFlag(SCOPE, ATTACK_FLAG) ?? attack);
+  const roll = await rollSide(user, [...barrierParts(user, chosen.foundation), ...zen].map(({ label, value }) => ({ label, value })), {
     extraDice: user.system.dice.extra.formula,
     criticalDice: user.system.dice.critical.formula,
     combatRoll: true,
@@ -44220,8 +44267,7 @@ async function barrierStage(message, attack, { user, item, covers, massive }, pr
   // Rolled after the Wound Roll was made - while this was being rolled: nothing taken off, and what it cost given back.
   if (tooLate()) {
     await giveBack();
-    const { refundActions } = await import("./combat.mjs");
-    await refundActions(user, maneuver.actionCost ?? 1, "counter");
+    await counterBack(user, counterPaid, maneuver.actionCost ?? 1);
     ui.notifications.warn(`${item.name}: the Wound Roll was made first - its Ki and Counter Action given back.`);
     return;
   }
@@ -44247,7 +44293,7 @@ function possibleBlockers(attack) {
     const shields = wieldedWeapons(Array.from(target.items ?? [])).filter(item =>
       craftedReading(item.system.crafted, { getTrait, difficulties: {} })?.blocks);
     if (!shields.length) continue;
-    if ((game.combat?.started && (actionsWithin(target, "counter") < 1)) || timeFrozen(target)) continue;
+    if ((game.combat?.started && (counterWithin(target) < 1)) || timeFrozen(target)) continue;
     found.push({ target, shields });
   }
   return found;
@@ -44288,7 +44334,7 @@ async function blockStage(message, attack, target, shields) {
   if (!await payCounter(target, getManeuver("block") ?? { id: "block", name: "Block" }, 1)) return;
   await recordManeuverType(target, "counter");
 
-  const roll = await rollSide(target, parts, {
+  const roll = await rollSide(target, [...parts, ...await zenAfterHit(target, message.getFlag(SCOPE, ATTACK_FLAG) ?? attack)], {
     extraDice: target.system.dice.extra.formula,
     criticalDice: target.system.dice.critical.formula,
     combatRoll: true,
@@ -45190,7 +45236,7 @@ function duelButtons(message, attack, container) {
  */
 async function enterDuel(message, actor) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
-  const why = whyNotDuel(actor, attack, { counterLeft: game.combat?.started ? actionsWithin(actor, "counter") : 1 });
+  const why = whyNotDuel(actor, attack, { counterLeft: game.combat?.started ? counterWithin(actor) : 1 });
   if (why) {
     ui.notifications.warn(`${actor.name}: Duel - ${why}.`);
     return;
@@ -45200,9 +45246,10 @@ async function enterDuel(message, actor) {
   const initiating = await askInitiatingAttack(actor, attack);
   if (!initiating) return;
 
-  if (!await payCounter(actor, getManeuver("duel") ?? { id: "duel", name: "Duel" }, 1)) return;
+  const counterPaid = await payCounter(actor, getManeuver("duel") ?? { id: "duel", name: "Duel" }, 1);
+  if (!counterPaid) return;
   if (initiating.cost && !await spendManeuverCost(actor, { name: initiating.name }, initiating.cost)) {
-    await refundActions(actor, 1, "counter");
+    await counterBack(actor, counterPaid);
     return;
   }
   await recordManeuverType(actor, "counter");
@@ -45318,7 +45365,7 @@ async function playMirror(message, actor, itemId) {
   const item = actor.items?.get(itemId);
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   if (!item || !attack) return;
-  const why = whyNotMirror(actor, attack, item, game.combat?.started ? actionsWithin(actor, "counter") : 1);
+  const why = whyNotMirror(actor, attack, item, game.combat?.started ? counterWithin(actor) : 1);
   if (why) {
     ui.notifications.warn(`${actor.name}: ${item.name} - ${why.replace(/\.$/, "")}.`);
     return;
@@ -49928,6 +49975,8 @@ function renderAttack(message, html) {
   karmicInvertButtons(message, attack, container);
   // Negative Ki (3): an Impaired Opponent's Strike or Dodge, its Natural Result lowered before it is rolled.
   if (!result) negativeKiButtons(message, attack, container);
+  // And on the Wound Roll it has yet to make.
+  else if (!result.wound && anyoneHit(attack) && !Number.isFinite(attack.fixedWound)) negativeKiButtons(message, attack, container, "wound");
   // Refined Combat's Fleet-Footed: targeted by one you Studied - the Defense Value raised for it.
   if (!result) fleetButtons(message, answering, container);
   // Power of the Weak (3): targeted - Ki for the Strike and Dodge, before it is settled.
@@ -50478,7 +50527,7 @@ function offerDomainAfterDamage(message, target, attacker, damage) {
 function divineHealingOpen(target) {
   const healing = getManeuver("divine-healing");
   return Boolean(healing && target?.system?.divineKi?.active && (target.system.effects?.slots?.["maneuver.divine-healing"] === true)
-    && (maneuverUsesLeft(target, healing) > 0) && (!game.combat?.started || (actionsWithin(target, "counter") >= (Number(healing.actionCost) || 2))));
+    && (maneuverUsesLeft(target, healing) > 0) && (!game.combat?.started || counterSpared(target) || (actionsWithin(target, "counter") >= (Number(healing.actionCost) || 2))));
 }
 
 /** Divine Healing as it is used once the Damage is taken: out of sequence, its 2 Counter Actions paid (its Action Cost) and its Divine Ki. */
@@ -51766,13 +51815,26 @@ async function counterFree(actor, maneuver, amount = 1, extra = {}, { already = 
   return true;
 }
 
-/** A Counter Maneuver's Counter Actions paid - or not, where an effect makes it free (counterFree). True where it may go ahead. */
+/**
+ * A Counter Maneuver's Counter Actions paid - or not, where an effect makes it free (counterFree). False where it may not go ahead; else what paid:
+ * true its Counter Actions, "free" nothing, "power" a stack of Demonic Power, "adaptation" Shinjin Genes' points (counterBack).
+ */
 export async function payCounter(actor, maneuver, amount = 1, extra = {}) {
-  if (await counterFree(actor, maneuver, amount, extra)) return true;
-  if (await (await import("./use-maneuver.mjs")).demonicPowerPays(actor, maneuver, amount, "counter")) return true;
+  if (await counterFree(actor, maneuver, amount, extra)) return "free";
+  if (await (await import("./use-maneuver.mjs")).demonicPowerPays(actor, maneuver, amount, "counter")) return "power";
   // Shinjin Genes (6): 2 Adaptation Points in its place, asked, once a Round.
-  if (game.combat?.started && (amount > 0) && await shinjinFreeCounter(actor, maneuver?.name ?? "the Counter Maneuver")) return true;
+  if (game.combat?.started && (amount > 0) && await shinjinFreeCounter(actor, maneuver?.name ?? "the Counter Maneuver")) return "adaptation";
   return spendActions(actor, amount, "counter");
+}
+
+/** A Counter Maneuver not made after all: what paid for it (payCounter's answer) back - never a Counter Action that was not spent. */
+export async function counterBack(actor, paid, amount = 1) {
+  if (paid === "free") return;
+  const pool = { power: ["demonicpower", 1, "demonicActionRound"], adaptation: ["adaptation", 2, "shinjinCounterRound"] }[paid];
+  if (!pool) return refundActions(actor, amount, "counter");
+  const [name, count, flag] = pool;
+  await setResource(actor, name, (Number(actor.system.resources?.[name]?.stacks) || 0) + count);
+  await requestActorUpdate(actor, unset(`flags.${SCOPE}.${flag}`));
 }
 
 /**
@@ -52459,6 +52521,6 @@ async function endTimeHold(actor, hold, target) {
 function tidesOpen(target) {
   const tides = getManeuver("tides-of-time");
   return Boolean(target && tides && !target.system?.defeated && !whyNotSpecial(target, tides)
-    && (!game.combat?.started || (actionsWithin(target, "counter") >= 1)));
+    && (!game.combat?.started || (counterWithin(target) >= 1)));
 }
 

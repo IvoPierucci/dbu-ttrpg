@@ -303,6 +303,9 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's seventh pass: Maneuvers, the Races, the rest of the Factors and most Talents against their `text:` (God Maneuvers, some Minion Races' handlers and
+  the Talents of the other categories left). For whoever writes code: `counterWithin` is the Counter Actions there are for a Counter Maneuver, `payCounter` says what paid and `counterBack`
+  gives that back; `actionsLeft` knows Act Again's turn. Not tried in Foundry.
 - **2026-12-27 (Ivo's Claude):** the review's sixth pass: Transformations, States, Other Traits, Unique Abilities and Signatures against their `text:` (Races but the Angel's, most Factors, the
   Maneuvers and Super Profiles left). Where the text can be read two ways and the code already does one, it is a question for the owner, not an error (Telepathy). Not tried in Foundry.
 - **2026-12-27 (Ivo's Claude):** the review's fifth pass: the smaller modules, and what code does against the file's `text:` (Talents in part, some Factors; Races, States, Unique
