@@ -1,3 +1,4 @@
+import { holdBy, holdersOf, holdersWith, holdersWithout } from "./holders.mjs";
 import { deletionsAsKeys, deletionsAsOperators, unset } from "./deletions.mjs";
 import { applyFeature, charactersBeside, collisionDamageToFeature, coverCaughtBy, damageFeature, featureOutcome, featuresBeside, isFeatureToken, targetedFeatures }
   from "./feature-tokens.mjs";
@@ -6771,7 +6772,7 @@ export async function upkeepUniques(actor) {
   for (const item of held) {
     // Internal Assault whose Opponent is Debilitated no longer: nothing to keep.
     if (item.system.unique.debilitates
-      && !fromUuidSync(item.system.unique.boundUuid ?? "")?.getFlag?.(SCOPE, "debilitatedBy")) {
+      && !holdBy(fromUuidSync(item.system.unique.boundUuid ?? ""), "debilitatedBy", actor.uuid, item.id)) {
       await item.update({ "system.unique.applied": false, "system.unique.boundUuid": "" });
       continue;
     }
@@ -6999,8 +7000,7 @@ export async function postBinding(actor, maneuver, { targetUuid }) {
 /** Whether this Binding still holds the one it caught: the mark on them names it. */
 function boundTo(binder, item) {
   const target = fromUuidSync(item.system.unique?.boundUuid ?? "");
-  const mark = target?.getFlag?.(SCOPE, "boundBy");
-  return (mark?.by === binder.uuid) && (mark?.itemId === item.id) ? target : null;
+  return holdBy(target, "boundBy", binder.uuid, item.id) ? target : null;
 }
 
 /**
@@ -7038,8 +7038,8 @@ async function settleBind(message, clash) {
   const { setCondition } = await import("./conditions.mjs");
   if (await setCondition(target, condition, 1) === false) return;
   if (web) await setCondition(target, "guard-down", 1);
-  await requestActorUpdate(target, { [`flags.${SCOPE}.boundBy`]: {
-    by: binder.uuid, itemId: item.id, itemName: item.name, condition, web, turns: 0 } });
+  await requestActorUpdate(target, { [`flags.${SCOPE}.boundBy`]: holdersWith(target, "boundBy", {
+    by: binder.uuid, itemId: item.id, itemName: item.name, condition, web, turns: 0 }) });
   await item.update({ "system.unique.applied": true, "system.unique.boundUuid": target.uuid });
   const name = getTrait(condition)?.name ?? condition;
   await ChatMessage.create({
@@ -7255,12 +7255,15 @@ export async function releaseBinding(binder, item, { said = true, won = false } 
   // The binder's Item: won by the one held, on a client that may not write it.
   await requestItemUpdate(item, { "system.unique.applied": false, "system.unique.boundUuid": "" });
   if (!target) return;
-  const mark = target.getFlag(SCOPE, "boundBy");
-  await requestActorUpdate(target, { [`flags.${SCOPE}.boundBy`]: null });
+  const mark = holdBy(target, "boundBy", binder.uuid, item.id);
+  const others = holdersWithout(target, "boundBy", binder.uuid, item.id);
+  await requestActorUpdate(target, { [`flags.${SCOPE}.boundBy`]: others });
+  // Another Binding on them gives it as well.
+  const kept = key => others.some(entry => (entry.condition === key) || ((key === "guard-down") && entry.web));
   const { setCondition, stillHeldBy } = await import("./conditions.mjs");
   // `won`: the Pinned's own Might Clash - "If they win, they stop being Pinned", whatever else gave it.
-  if (won || !await stillHeldBy(target, mark.condition, "binding")) await setCondition(target, mark.condition, 0);
-  if (mark.web && !await stillHeldBy(target, "guard-down", "binding")) await setCondition(target, "guard-down", 0);
+  if (won || (!kept(mark.condition) && !await stillHeldBy(target, mark.condition, "binding"))) await setCondition(target, mark.condition, 0);
+  if (mark.web && !kept("guard-down") && !await stillHeldBy(target, "guard-down", "binding")) await setCondition(target, "guard-down", 0);
   if (said) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: binder }),
       content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(target.name)} is released.</div>` });
@@ -19021,7 +19024,7 @@ async function settleDebilitate(message, clash) {
   for (const key of ["debilitated", "impediment", "staggered"]) {
     await setCondition(target, key, Math.max(1, Number(target.system.conditions?.[key]) || 0));
   }
-  await requestActorUpdate(target, { [`flags.${SCOPE}.debilitatedBy`]: { by: caster.uuid, itemId: item.id } });
+  await requestActorUpdate(target, { [`flags.${SCOPE}.debilitatedBy`]: holdersWith(target, "debilitatedBy", { by: caster.uuid, itemId: item.id }) });
   await item.update({ "system.unique.applied": true, "system.unique.boundUuid": target.uuid });
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: caster }),
     content: `<p>${Handlebars.escapeExpression(target.name)} is Debilitated.</p>`,
@@ -19031,8 +19034,7 @@ async function settleDebilitate(message, clash) {
 
 /** Whether `target` is Debilitated by this caster's Internal Assault still. */
 function debilitatedBy(target, caster, itemId) {
-  const held = target?.getFlag?.(SCOPE, "debilitatedBy");
-  return Boolean(held) && (held.by === caster?.uuid) && (!itemId || (held.itemId === itemId));
+  return Boolean(caster && holdBy(target, "debilitatedBy", caster.uuid, itemId));
 }
 
 /**
@@ -19043,9 +19045,11 @@ export async function endDebilitation(caster, item, { said = true } = {}) {
   const target = fromUuidSync(item?.system?.unique?.boundUuid ?? "");
   if (item?.system?.unique?.applied) await requestItemUpdate(item, { "system.unique.applied": false, "system.unique.boundUuid": "" });
   if (!target || !debilitatedBy(target, caster, item?.id)) return;
-  await requestActorUpdate(target, { ...unset(`flags.${SCOPE}.debilitatedBy`) });
+  const others = holdersWithout(target, "debilitatedBy", caster.uuid, item?.id);
+  await requestActorUpdate(target, { [`flags.${SCOPE}.debilitatedBy`]: others });
   const { setCondition, stillHeldBy } = await import("./conditions.mjs");
-  for (const key of ["debilitated", "impediment", "staggered"]) {
+  // Another's Internal Assault on them still: Debilitated by that one.
+  for (const key of others.length ? [] : ["debilitated", "impediment", "staggered"]) {
     // Only what it gave: what another effect's clock keeps stays till that ends (Stress Exhaustion's Impediment).
     const now = Number(target.system.conditions?.[key]) || 0;
     const left = Math.min(now, clocksAbout(target, KINDS.CONDITION, key));
@@ -19053,7 +19057,7 @@ export async function endDebilitation(caster, item, { said = true } = {}) {
   }
   if (said) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: caster }),
-      content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(target.name)} is no longer Debilitated.</div>` });
+      content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(target.name)} is no longer Debilitated${others.length ? " by it" : ""}.</div>` });
   }
 }
 
@@ -19062,11 +19066,12 @@ export async function endDebilitation(caster, item, { said = true } = {}) {
  * Maneuver" - asked as each Maneuver of theirs is recorded.
  */
 export async function debilitatedUse(actor) {
-  const held = actor?.getFlag?.(SCOPE, "debilitatedBy");
-  if (!held) return;
-  const caster = fromUuidSync(held.by);
-  const amount = Math.ceil(Math.max(0, Number(caster?.system?.attributes?.magic?.mod) || 0) / 4);
-  if (amount > 0) await reduceLifePoints(actor, amount, { reason: "Debilitated" });
+  // By each who has them so, their own Magic Modifier.
+  for (const held of holdersOf(actor, "debilitatedBy")) {
+    const caster = fromUuidSync(held.by);
+    const amount = Math.ceil(Math.max(0, Number(caster?.system?.attributes?.magic?.mod) || 0) / 4);
+    if (amount > 0) await reduceLifePoints(actor, amount, { reason: "Debilitated" });
+  }
 }
 
 /**
@@ -35093,7 +35098,7 @@ async function settleGodBind(message, clash) {
     await godBindRelease(binder);
     const { setCondition } = await import("./conditions.mjs");
     if (await setCondition(target, "pinned", 1) !== false) {
-      await requestActorUpdate(target, { [`flags.${SCOPE}.godBoundBy`]: { by: binder.uuid, name: clash.maneuverName } });
+      await requestActorUpdate(target, { [`flags.${SCOPE}.godBoundBy`]: holdersWith(target, "godBoundBy", { by: binder.uuid, name: clash.maneuverName }) });
       await requestActorUpdate(binder, { [`flags.${SCOPE}.godBind`]: { targetUuid: target.uuid, name: clash.maneuverName } });
       await settledNote(message, `${target.name} is Pinned.`);
     }
@@ -35113,10 +35118,11 @@ export async function godBindRelease(binder, { said = true, won = false } = {}) 
   if (!held) return;
   await requestActorUpdate(binder, { [`flags.${SCOPE}.godBind`]: null });
   const target = fromUuidSync(held.targetUuid ?? "");
-  if (!target || (target.getFlag?.(SCOPE, "godBoundBy")?.by !== binder.uuid)) return;
-  await requestActorUpdate(target, { [`flags.${SCOPE}.godBoundBy`]: null });
+  if (!target || !holdBy(target, "godBoundBy", binder.uuid)) return;
+  const others = holdersWithout(target, "godBoundBy", binder.uuid);
+  await requestActorUpdate(target, { [`flags.${SCOPE}.godBoundBy`]: others });
   const { setCondition, stillHeldBy } = await import("./conditions.mjs");
-  if (won || !await stillHeldBy(target, "pinned", "godBind")) await setCondition(target, "pinned", 0);
+  if (won || (!others.length && !await stillHeldBy(target, "pinned", "godBind"))) await setCondition(target, "pinned", 0);
   if (said) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: binder }),
       content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${target.name} is freed from ${held.name}.`)}</div>` });
@@ -35132,7 +35138,7 @@ export async function godBindTurnStart(actor) {
   const held = actor?.getFlag?.(SCOPE, "godBind");
   if (!held) return;
   const target = fromUuidSync(held.targetUuid ?? "");
-  const holding = target && (target.getFlag?.(SCOPE, "godBoundBy")?.by === actor.uuid)
+  const holding = target && Boolean(holdBy(target, "godBoundBy", actor.uuid))
     && ((Number(target.system.conditions?.pinned) || 0) > 0);
   if (!holding) return requestActorUpdate(actor, { [`flags.${SCOPE}.godBind`]: null });
   if (actionsLeft(actor, "standard") < 2) return godBindRelease(actor);

@@ -48,6 +48,8 @@ The code follows the first reading of each; none is to be changed without an ans
 23. **Two effects that each halve the same thing** (Collision Damage by Rubbery Body and Tough Warrior; the Draining Aspect by Dead (3) and High Power (1)): halved once - or a quarter, as doublings
     multiply.
 24. **Power of the Z-Warrior**, "set the Natural Result to 10", while Impaired: 10 - or 10 less what the Impaired takes.
+25. **King's Stature (1)**, "Your base Size Category becomes Enormous", in a Stage of Metamorphosis with a Size chosen ("This replaces your base Size Category"): Enormous - or the Stage's, where
+    King's Stature is not one of the Evolution Traits picked for that Stage.
 
 My own readings to confirm: what somebody gone from the Encounter had on others till a turn of theirs ends with the Combat Round; God Bind, Time Lag and Time Prison end with the Encounter; a cancelled attack brings none of its "after using" effects; the initiator of a Duel has their
 Technique's after-effects only by winning it.
@@ -337,6 +339,8 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's twenty-third pass. For whoever writes code: `boundBy`, `debilitatedBy` and `godBoundBy` are lists, read and written through `holders.mjs`; Growth writes
+  `size.growth.<size>`, over whatever the base is.
 - **2026-12-27 (Ivo's Claude):** the review's twenty-second pass: the sweep of shared Slots done - all 36 set/min/max ones and all 113 flags (the add-only ones, which add up by themselves,
   not). For whoever writes code: two passes of a Moment are joined with `joinSlots` (interpreter.mjs), never one spread over the other; a Transformation's own Size is `size.form.<size>`.
 - **2026-12-27 (Ivo's Claude):** the review's twenty-first pass: Slots two effects write at once. For whoever writes code: a flag Slot (`allow x`) that two different effects may both give is a number

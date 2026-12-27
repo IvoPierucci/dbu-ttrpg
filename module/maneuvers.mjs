@@ -1,3 +1,4 @@
+import { holdersOf } from "./holders.mjs";
 import { actsFreely, areAllies, masterOf, minionsOf } from "./allies.mjs";
 import { commandedNow, isMinion } from "./actor-types.mjs";
 import { useLongRange } from "./aside.mjs";
@@ -4361,7 +4362,7 @@ export async function recordManeuverType(actor, type, { messageId = "", maneuver
   }
 
   // Debilitated: "loses Life Points equal to 1/4 (rounded up) of your Magic Modifier each time they use a Maneuver".
-  if (actor?.getFlag?.("dbu-ttrpg", "debilitatedBy")) {
+  if (holdersOf(actor, "debilitatedBy").length) {
     const { debilitatedUse } = await import("./chat.mjs");
     await debilitatedUse(actor);
   }

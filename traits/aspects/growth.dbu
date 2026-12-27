@@ -19,15 +19,15 @@ text: >
 # Level 1 Large, one larger a level (never smaller than you would be: the table's where you are larger already).
 [passive]
 if ($level == 1) {
-    allow size.base.large;
+    allow size.growth.large;
 }
 if ($level == 2) {
-    allow size.base.enormous;
+    allow size.growth.enormous;
 }
 if ($level == 3) {
-    allow size.base.gigantic;
+    allow size.growth.gigantic;
 }
 # Past its 3: where a Trait of the Transformation lets it (`aspectMax:` - Super Giant Form (2), Dragon-Sized (2)).
 if ($level >= 4) {
-    allow size.base.colossal;
+    allow size.growth.colossal;
 }

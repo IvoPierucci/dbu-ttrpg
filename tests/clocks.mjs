@@ -237,6 +237,17 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
     }
   }
 
+  // Their token deleted: whom their Binding and Internal Assault held, free.
+  {
+    const COMBAT = await import(modUrl("combat.mjs"));
+    const caught = flagged(who("caught", { pinned: 1, "guard-down": 1, debilitated: 1, impediment: 1, staggered: 1 }), { boundBy: [{ by: "Actor.webber", itemId: "b", condition: "pinned", web: true }],
+      debilitatedBy: [{ by: "Actor.webber", itemId: "d" }] });
+    const webber = flagged(who("webber"), {});
+    webber.items = [["b", { binds: true }], ["d", { debilitates: true }]].map(([id, unique]) => ({ id, system: { unique: { ...unique, applied: true, boundUuid: caught.uuid } } }));
+    await COMBAT.leavesEncounter(webber, { deleted: true });
+    check("a Binding and an Internal Assault end with their maker's token", ["pinned", "guard-down", "debilitated", "impediment", "staggered"].map(key => has(caught, key)), [0, 0, 0, 0, 0]);
+  }
+
   // Counted in Rounds already, or the Encounter's: as they were. Two leaving at once, both on the same one: neither's lost.
   {
     const COMBAT = await import(modUrl("combat.mjs"));
@@ -351,13 +362,43 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
     check("a joiner's Ki Wager within what holds all of theirs", unitedWagerCap({ system: { capacity: { max: 56 }, ki: { max: 80 }, effects: { slots: { "kiWager.kiShare": { set: 0.1 } } } } }), 8);
   }
 
+  // Two of them on the same one: each its own, the other's end lets nobody go.
+  {
+    const relay = globalThis.ChatMessage;
+    globalThis.ChatMessage = { create: async () => null, getSpeaker: () => ({}) };
+    const assault = (name, target) => {
+      const caster = flagged(who(name), {});
+      const item = { id: `${name}-i`, isOwner: true, system: { unique: { applied: true, boundUuid: target.uuid } }, update: async changes => { item.system.unique.applied = changes["system.unique.applied"]; } };
+      return { caster, item, entry: { by: caster.uuid, itemId: item.id } };
+    };
+    const held = flagged(who("held-by-two", { debilitated: 1, impediment: 1, staggered: 1, pinned: 1 }), {});
+    const one = assault("one", held), two = assault("other", held);
+    held.flags = { "dbu-ttrpg": { debilitatedBy: [one.entry, two.entry], boundBy: [{ ...one.entry, condition: "pinned" }, { ...two.entry, condition: "pinned" }], godBoundBy: [] } };
+    const now = () => [has(held, "debilitated"), has(held, "pinned"), held.getFlag("dbu-ttrpg", "debilitatedBy").length, held.getFlag("dbu-ttrpg", "boundBy").length];
+    await CHAT.endDebilitation(one.caster, one.item, { said: false });
+    await CHAT.releaseBinding(one.caster, one.item, { said: false });
+    const after = now();
+    two.item.system.unique.boundUuid = held.uuid;
+    await CHAT.endDebilitation(two.caster, two.item, { said: false });
+    two.item.system.unique.boundUuid = held.uuid;
+    await CHAT.releaseBinding(two.caster, two.item, { said: false });
+    globalThis.ChatMessage = relay;
+    check("two Internal Assaults and two Bindings: the first ended, the second holds; both ended, free", [after, now()], [[1, 1, 1, 1], [0, 0, 0, 0]]);
+    const { holdersOf, holdersWith } = await import(modUrl("holders.mjs"));
+    const marked = flags => ({ getFlag: () => flags });
+    check("a mark from before the list is one; the same holder again is not two", [holdersOf(marked({ by: "a" }), "boundBy").length, holdersOf(marked(null), "boundBy").length,
+      holdersWith(marked([{ by: "a", itemId: "1", turns: 3 }]), "boundBy", { by: "a", itemId: "1", turns: 0 })], [1, 0, [{ by: "a", itemId: "1", turns: 0 }]]);
+  }
+
   // A Transformation's Size replaces a Factor's, larger or not.
   {
     const data = fs.readFileSync(path.join(ROOT, "module", "data", "actor-character.mjs"), "utf8").replace(/\r\n/g, "\n");
-    const at = data.indexOf("    const namedSize = kind =>"), body = data.slice(at, data.indexOf("pickedSize;", at) + "pickedSize;".length);
-    const size = slots => new Function("sizeKeys", "pickedSize", `${body} return chosenSize;`).call({ effects: { slots } }, ["small", "medium", "large", "enormous", "gigantic"], "medium");
+    const at = data.indexOf("    const namedSize = kind =>"), last = 'namedSize("growth") ?? ""));', body = data.slice(at, data.indexOf(last, at) + last.length);
+    const size = (slots, what = "sizeKeys[grownAt]") => new Function("sizeKeys", "pickedSize", `${body} return ${what};`).call({ effects: { slots } }, ["small", "medium", "large", "enormous", "gigantic"], "medium");
     check("Pure Form's Small over a Giant Gene's Enormous; two bases, the larger; none, the one picked", [size({ "size.base.enormous": true, "size.form.small": true }),
       size({ "size.base.enormous": true, "size.base.gigantic": true }), size({})], ["small", "gigantic", "medium"]);
+    check("Growth over the Transformation's own Size, never lower, and not the base", [size({ "size.form.small": true, "size.growth.large": true }), size({ "size.base.gigantic": true, "size.growth.large": true }),
+      size({ "size.growth.large": true }, "chosenSize")], ["large", "gigantic", "medium"]);
   }
 
   // An effect chosen and one that fires by itself on the same Slot, in one Moment: both.

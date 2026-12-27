@@ -12,6 +12,7 @@
  * armed beforehand, which is the player's decision and belongs to the roll dialog.
  */
 
+import { holdBy } from "../holders.mjs";
 import { answersEntering, goneEntries, reactiveFor, usesRunning } from "./registry.mjs";
 import { collectReactive, applySlot, joinSlots } from "./interpreter.mjs";
 import { getTrait, resourceLimits } from "./traits.mjs";
@@ -1683,13 +1684,13 @@ async function runVerb(actor, call, context) {
       // Held by their Binding: "For every Turn that an Opponent ends with the Pinned Combat Condition through the
       // effects of your Binding, increase the Dice Score of their Might Clash through the effects of the Pinned
       // Combat Condition by 1(T) - using their Tier of Power" - and winning frees them.
-      const bound = actor.getFlag?.("dbu-ttrpg", "boundBy");
-      const binding = bound && (bound.by === against.uuid) && (bound.condition === "pinned")
+      const bound = holdBy(actor, "boundBy", against.uuid);
+      const binding = bound && (bound.condition === "pinned")
         && ((Number(actor.system?.conditions?.pinned) || 0) > 0);
       const turns = binding ? (Number(bound.turns) || 0) : 0;
       // Held by their God Bind: won, freed.
-      const godBound = actor.getFlag?.("dbu-ttrpg", "godBoundBy");
-      const godBinding = godBound && (godBound.by === against.uuid) && ((Number(actor.system?.conditions?.pinned) || 0) > 0);
+      const godBound = holdBy(actor, "godBoundBy", against.uuid);
+      const godBinding = godBound && ((Number(actor.system?.conditions?.pinned) || 0) > 0);
 
       // The site's update (checklist, 2026-12-18): the Pinned Character "can spend 1 Action ... to force the character who inflicted this
       // Combat Condition to initiate a Might Clash against them" - the one who pinned them its challenger, the Pinned the defender; "If

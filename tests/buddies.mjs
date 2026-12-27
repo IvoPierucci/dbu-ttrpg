@@ -292,11 +292,11 @@ const ALL = traitsOfKind("gear").filter(trait => GEAR.typeOf(trait) === "buddy")
 // --- Destroying a Buddy ---------------------------------------------------------------------------------
 {
   check("a Called Shot may claim the Active Buddy - never one that cannot be targeted",
-    [GEAR.targetableBuddy([buddy("ride-buddy", { active: true })], getTrait)?.system.gearId,
-     GEAR.targetableBuddy([buddy("ride-buddy")], getTrait),
-     GEAR.targetableBuddy([buddy("guiding-spirit", { active: true })], getTrait),
-     GEAR.targetableBuddy([buddy("invincibuddy", { active: true, original: "ride-buddy" })], getTrait),
-     GEAR.targetableBuddy([buddy("zen-o", { active: true })], getTrait)],
+    [GEAR.targetableBuddies([buddy("ride-buddy", { active: true })], getTrait)[0]?.system.gearId,
+     (GEAR.targetableBuddies([buddy("ride-buddy")], getTrait)[0] ?? null),
+     (GEAR.targetableBuddies([buddy("guiding-spirit", { active: true })], getTrait)[0] ?? null),
+     (GEAR.targetableBuddies([buddy("invincibuddy", { active: true, original: "ride-buddy" })], getTrait)[0] ?? null),
+     (GEAR.targetableBuddies([buddy("zen-o", { active: true })], getTrait)[0] ?? null)],
     ["ride-buddy", null, null, null, null]);
   const flyer = buddy("ride-buddy", { active: true, ride: "flyin" });
   const jetpack = { type: "gear", system: { grantsManeuver: "soar", itemType: "accessory", equipped: true } };
@@ -309,7 +309,7 @@ const ALL = traitsOfKind("gear").filter(trait => GEAR.typeOf(trait) === "buddy")
   const CHAT = read("module", "chat.mjs");
   const USE = read("module", "use-maneuver.mjs");
   check("the Called Shot offers it, and carries it on the attack",
-    [USE.includes('...(buddy ? [aim("buddy", `Their ${buddy.name}`,'), USE.includes("atBuddy: entry.atBuddy ?? null")],
+    [USE.includes('...buddies.map(buddy => aim(`buddy:${buddy.id}`, `Their ${buddy.name}`,'), USE.includes("atBuddy: entry.atBuddy ?? null")],
     [true, true]);
   check("hit: nothing to them - unless they Guarded or took a Direct Hit",
     [CHAT.includes('if (atBuddy && !["guard", "directHit"].includes(own.defense)) {'),

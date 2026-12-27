@@ -177,6 +177,10 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Foe of the People**'s AoE stays free and unlimited beside Resilient Foe's. A joiner's Ki Wager keeps its limit with Fusion of Ki too, and a Trait that mends its Natural Armor is not used
   up for another's damage.
 
+- **Two characters holding the same one** (two Bindings, two Internal Assaults, two God Binds) each keep their own: the second took the first's place, whose upkeep was no longer asked or was paid
+  for nothing, and the first let go when the second ended. Deleting the token of whoever holds somebody frees them.
+- **Called Shot** may be aimed at either of a target's two Active Buddies (Buddy Collector).
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

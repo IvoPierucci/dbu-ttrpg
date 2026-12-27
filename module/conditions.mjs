@@ -12,6 +12,7 @@
  * worse than one that never fires at all.
  */
 
+import { holdersOf, holdersWithout } from "./holders.mjs";
 import { unset } from "./deletions.mjs";
 import { traitAside } from "./aside.mjs";
 import { isCharacter } from "./actor-types.mjs";
@@ -391,7 +392,7 @@ export function conditionGainedLast(actor, key) {
 export async function stillHeldBy(actor, key, but = "") {
   const { clocksAbout, KINDS } = await import("./durations.mjs");
   const flag = name => actor?.getFlag?.("dbu-ttrpg", name);
-  const bound = flag("boundBy");
+  const bound = holdersOf(actor, "boundBy");
   const holders = Array.from(globalThis.game?.combat?.combatants ?? []).map(each => each?.actor).filter(Boolean);
   const gives = {
     clock: () => clocksAbout(actor, KINDS.CONDITION, key) > 0,
@@ -399,11 +400,11 @@ export async function stillHeldBy(actor, key, but = "") {
     charge: () => (key === "guard-down") && Boolean(actor.system?.charging?.maneuverId)
       && (actor.system?.effects?.slots?.["powerOfMovement.move"] !== true),
     grapple: () => Boolean(actor.system?.grapple?.partner) && ((key === "guard-down") || ((key === "pinned") && Boolean(flag("grapplePinned")))),
-    binding: () => Boolean(bound) && ((bound.condition === key) || ((key === "guard-down") && Boolean(bound.web))),
-    godBind: () => (key === "pinned") && Boolean(flag("godBoundBy")),
+    binding: () => bound.some(each => (each.condition === key) || ((key === "guard-down") && Boolean(each.web))),
+    godBind: () => (key === "pinned") && (holdersOf(actor, "godBoundBy").length > 0),
     net: () => flag("snaredBy")?.condition === key,
     // Internal Assault's Debilitated "suffers from the Impediment and Staggered Combat Conditions".
-    debilitate: () => ["impediment", "staggered"].includes(key) && Boolean(flag("debilitatedBy")),
+    debilitate: () => ["impediment", "staggered"].includes(key) && (holdersOf(actor, "debilitatedBy").length > 0),
     // Heel (2)'s "until they escape the Grapple", and no air to breathe.
     heel: () => (key === "suffocating") && Boolean(flag("heelChoked")) && Boolean(actor.system?.grapple?.partner),
     air: () => (key === "suffocating") && Boolean(actor.system?.battlefield?.drowning),
@@ -627,13 +628,13 @@ export function registerConditionHooks() {
 
     // Internal Assault's: "If a Debilitated Opponent loses the Impediment or Staggered Combat Conditions through any
     // effect, they stop being Debilitated."
-    const debilitated = actor.getFlag("dbu-ttrpg", "debilitatedBy");
-    if (debilitated && ["impediment", "staggered"].some(key => !((Number(actor.system.conditions?.[key]) || 0) > 0))) {
+    const debilitators = holdersOf(actor, "debilitatedBy");
+    for (const debilitated of ["impediment", "staggered"].some(key => !((Number(actor.system.conditions?.[key]) || 0) > 0)) ? debilitators : []) {
       const caster = fromUuidSync(debilitated.by);
       const item = caster?.items?.get(debilitated.itemId);
       const { endDebilitation } = await import("./chat.mjs");
       if (item) await endDebilitation(caster, item);
-      else await actor.unsetFlag("dbu-ttrpg", "debilitatedBy");
+      else await actor.setFlag("dbu-ttrpg", "debilitatedBy", holdersWithout(actor, "debilitatedBy", debilitated.by, debilitated.itemId));
     }
 
     // Sealing's: the Sealed mark gone - opened, destroyed, its clock run out - and they come out.
@@ -645,9 +646,9 @@ export function registerConditionHooks() {
 
     // Pinned no more, however: what a God Bind and a Grapple's Pin left on them said so goes, or it would keep the next one on them for good.
     if (!((Number(actor.system.conditions?.pinned) || 0) > 0)) {
-      const godBound = actor.getFlag("dbu-ttrpg", "godBoundBy");
-      if (godBound) {
-        await actor.unsetFlag("dbu-ttrpg", "godBoundBy");
+      const godBinders = holdersOf(actor, "godBoundBy");
+      if (godBinders.length) await actor.setFlag("dbu-ttrpg", "godBoundBy", []);
+      for (const godBound of godBinders) {
         const binder = fromUuidSync(godBound.by);
         if (binder?.getFlag?.("dbu-ttrpg", "godBind")?.targetUuid === actor.uuid) await binder.setFlag("dbu-ttrpg", "godBind", null);
       }
@@ -655,13 +656,12 @@ export function registerConditionHooks() {
     }
 
     // And Binding's: the Condition it put on them gone - Clashed off, taken off the sheet - lets the Binding go.
-    const bound = actor.getFlag("dbu-ttrpg", "boundBy");
-    if (bound && !((Number(actor.system.conditions?.[bound.condition]) || 0) > 0)) {
+    for (const bound of holdersOf(actor, "boundBy").filter(each => !((Number(actor.system.conditions?.[each.condition]) || 0) > 0))) {
       const binder = fromUuidSync(bound.by);
       const item = binder?.items?.get(bound.itemId);
       const { releaseBinding } = await import("./chat.mjs");
       if (item?.system?.unique?.applied) await releaseBinding(binder, item, { said: false });
-      else await actor.setFlag("dbu-ttrpg", "boundBy", null);
+      else await actor.setFlag("dbu-ttrpg", "boundBy", holdersWithout(actor, "boundBy", bound.by, bound.itemId));
     }
   });
 }

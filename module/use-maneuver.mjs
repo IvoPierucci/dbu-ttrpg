@@ -7,6 +7,7 @@
  * and this system has already been bitten by that once.
  */
 
+import { holdersOf } from "./holders.mjs";
 import { adversaryActionsFor, isVillainousManeuver, villainousAfter, villainousBefore } from "./villainous.mjs";
 import { areAllies, areOpponents } from "./allies.mjs";
 import { isCharacter } from "./actor-types.mjs";
@@ -80,7 +81,7 @@ import { brokenByPowerUp, damageAttributeOffers, movementPayment, thrownAs,
   throwables, weaponAttack, weaponsFor, wieldedWeapons, MULTI_STORAGE_THROWS,
   throwsAllowed, throwsCopies, thrownWeaponAttack, weaponForms, activeForm,
   drawnBonuses, borrowedCategory, withBorrowed, buddyOnlyTechniques, activeBuddy, activeBuddies, buddyHeader,
-  buddyAttribute, targetableBuddy } from "./gear.mjs";
+  buddyAttribute, targetableBuddies } from "./gear.mjs";
 import { getTrait } from "./effects/traits.mjs";
 import { soarRefused } from "./gravity.mjs";
 import { lifeforceOf, maxLifeforce, planetHere } from "./planets.mjs";
@@ -2128,7 +2129,7 @@ async function attackWindowOf(actor, maneuver, { switchable = false, target = nu
   }) : null;
   const modifiers = modifiersFor(actor, maneuver).map(entry => {
     const weapons = (entry.modifier.targetsApparel && target) ? wieldedWeapons(target.items.contents) : [];
-    const buddy = (entry.modifier.targetsApparel && target) ? targetableBuddy(target.items.contents, getTrait) : null;
+    const buddies = (entry.modifier.targetsApparel && target) ? targetableBuddies(target.items.contents, getTrait) : [];
     return { id: entry.modifier.itemId, maneuverId: entry.modifier.id, name: entry.modifier.name, disabled: entry.left <= 0, asks: entry.modifier.asks ?? "",
       ki: Number(entry.ki) || 0,
       // Its cost as written, for the Ki Point Cost box's "x(T)+y(T) [z]" (the owner's, 2026-12-10).
@@ -2140,8 +2141,8 @@ async function attackWindowOf(actor, maneuver, { switchable = false, target = nu
           tip: "On a hit, its Break Value is 1 lower - the Top Layer's - and they take half the Damage." },
         ...weapons.map(item => ({ value: `weapon:${item.id}`, label: item.name,
           tip: "On a hit, the Weapon takes the blow, less its Damage Reduction - and they take nothing." })),
-        ...(buddy ? [{ value: "buddy", label: `Their ${buddy.name}`,
-          tip: "On a hit, the Buddy is destroyed - and they take nothing. Not if they Guard or take a Direct Hit." }] : [])] : [] };
+        ...buddies.map(buddy => ({ value: `buddy:${buddy.id}`, label: `Their ${buddy.name}`,
+          tip: "On a hit, the Buddy is destroyed - and they take nothing. Not if they Guard or take a Direct Hit." }))] : [] };
   });
   const weapons = weaponAsked ? Object.keys(DBUCharacterData.FOUNDATIONS).flatMap(foundation => weaponOffers(actor, foundation, weaponRestriction(actor, maneuver))
     .flatMap(entry => entry.item.system?.integrated
@@ -2331,7 +2332,7 @@ async function askModifiers(actor, base, target = null, picked = undefined) {
       const said = picked.find(each => each.id === entry.modifier.itemId) ?? {};
       const aim = String(said.aim ?? "");
       const weapon = (aim.startsWith("weapon:") && target) ? wieldedWeapons(target.items.contents).find(each => `weapon:${each.id}` === aim) : null;
-      const buddy = ((aim === "buddy") && target) ? targetableBuddy(target.items.contents, getTrait) : null;
+      const buddy = (aim.startsWith("buddy:") && target) ? targetableBuddies(target.items.contents, getTrait).find(each => `buddy:${each.id}` === aim) : null;
       entry.note = String(said.note ?? "");
       entry.atApparel = aim === "apparel";
       entry.atWeapon = weapon ? { itemId: weapon.id, name: weapon.name, ownerUuid: target.uuid } : null;
@@ -2447,7 +2448,7 @@ async function askModifierNote(modifier, target = null) {
   // its Life Points if it hits" - one of the target's, in hand.
   const weapons = (modifier.targetsApparel && target) ? wieldedWeapons(target.items.contents) : [];
   // "Make a Called Shot against a Character with an Active Buddy, claiming the Buddy as the target."
-  const buddy = (modifier.targetsApparel && target) ? targetableBuddy(target.items.contents, getTrait) : null;
+  const buddies = (modifier.targetsApparel && target) ? targetableBuddies(target.items.contents, getTrait) : [];
   const aim = (value, label, tip) => `
       <label class="dbu-wager" data-tooltip="${escape(tip)}">
         <input type="radio" name="aim" value="${escape(value)}" ${value ? "" : "checked"}/>
@@ -2467,8 +2468,8 @@ async function askModifierNote(modifier, target = null) {
           "On a hit, its Break Value is 1 lower - the Top Layer's - and they take half the Damage."),
         ...weapons.map(item => aim(`weapon:${item.id}`, item.name,
           "On a hit, the Weapon takes the blow, less its Damage Reduction - and they take nothing.")),
-        ...(buddy ? [aim("buddy", `Their ${buddy.name}`,
-          "On a hit, the Buddy is destroyed - and they take nothing. Not if they Guard or take a Direct Hit.")] : [])
+        ...buddies.map(buddy => aim(`buddy:${buddy.id}`, `Their ${buddy.name}`,
+          "On a hit, the Buddy is destroyed - and they take nothing. Not if they Guard or take a Direct Hit."))
       ].join("") : ""}`,
     buttons: [
       {
@@ -2477,11 +2478,12 @@ async function askModifierNote(modifier, target = null) {
         callback: (event, button, dialog) => {
           const chosen = String(dialog.element.querySelector('input[name="aim"]:checked')?.value ?? "");
           const item = chosen.startsWith("weapon:") ? weapons.find(each => `weapon:${each.id}` === chosen) : null;
+          const buddy = buddies.find(each => `buddy:${each.id}` === chosen);
           return {
             note: String(dialog.element.querySelector('input[name="note"]').value ?? "").trim(),
             atApparel: chosen === "apparel",
             atWeapon: item ? { itemId: item.id, name: item.name, ownerUuid: target.uuid } : null,
-            atBuddy: ((chosen === "buddy") && buddy)
+            atBuddy: buddy
               ? { itemId: buddy.id, name: buddy.name, ownerUuid: target.uuid } : null
           };
         }
@@ -6718,7 +6720,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     return false;
   }
   // Debilitated: "cannot use the Combat Recovery Maneuver".
-  if ((maneuver.id === "combat-recovery") && actor.getFlag?.("dbu-ttrpg", "debilitatedBy")) {
+  if ((maneuver.id === "combat-recovery") && holdersOf(actor, "debilitatedBy").length) {
     ui.notifications.warn(`${actor.name} is Debilitated and cannot use ${maneuver.name}.`);
     return false;
   }

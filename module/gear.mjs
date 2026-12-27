@@ -2969,12 +2969,12 @@ export function buddyOnlyTechniques(items, getTrait) {
 }
 
 /**
- * The Buddy a Called Shot may claim as its target on this character: their Active one - "Make a
+ * The Buddies a Called Shot may claim as its target on this character: their Active one, or two (Buddy Collector (1)) - "Make a
  * Called Shot against a Character with an Active Buddy, claiming the Buddy as the target" - unless
  * it "cannot be targeted by a Called Shot" (the Guiding Spirit, the Invincibuddy, Zen-O).
  */
-export function targetableBuddy(items, getTrait) {
-  return activeBuddies(items).find(buddy => buddyHeader(buddy, getTrait, "calledShotImmune") !== true) ?? null;
+export function targetableBuddies(items, getTrait) {
+  return activeBuddies(items).filter(buddy => buddyHeader(buddy, getTrait, "calledShotImmune") !== true);
 }
 
 /**

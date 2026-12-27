@@ -2686,13 +2686,16 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     const namedSize = kind => sizeKeys.filter(key => this.effects?.slots?.[`size.${kind}.${key}`] === true).pop();
     const chosenSize = namedSize("form") ?? namedSize("base") ?? pickedSize;
     const builtAt = sizeKeys.indexOf(chosenSize);
+    // Growth "sets your Size Category to Large while in this Transformation ... cannot cause your Size Category to be lower than it would be prior":
+    // over whatever their base is, a Transformation's own too, and not their base itself (All Sizes Fit Me (1)).
+    const grownAt = Math.max(builtAt, sizeKeys.indexOf(namedSize("growth") ?? ""));
     // Or a Size named outright by something worn - the Micro Band's "reduce your Size
     // Category to the Tiny or Nano Size Category" - where it is smaller than the one they
     // were built as. It stands in for that one, and whatever moves them by steps moves
     // them from it.
     const shrunkAt = sizeKeys.indexOf(shrunkSize(Array.from(this.parent?.items ?? [])));
-    const chosenAt = ((builtAt >= 0) && (shrunkAt >= 0) && (shrunkAt < builtAt))
-      ? shrunkAt : builtAt;
+    const chosenAt = ((grownAt >= 0) && (shrunkAt >= 0) && (shrunkAt < grownAt))
+      ? shrunkAt : grownAt;
     const sizeShift = Math.round(applySlot(this.effects?.slots, "size.steps", 0));
     const bodyKey = (chosenAt < 0)
       ? DBUCharacterData.DEFAULT_SIZE

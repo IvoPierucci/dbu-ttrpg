@@ -1828,7 +1828,7 @@ const PATTERNS = [
   { match: /^steadfast\.dice\.(bruised|injured|critical)$/, phase: PHASES.CORE, kind: N, ops: NUMERIC, valid: () => true,
     doc: "Added to the Steadfast Check for that Health Threshold alone." },
   // Alternate Scale Structure's: "That selected Size Category becomes your base Size Category".
-  { match: /^size\.(?:base|form)\.(\w+)$/, phase: PHASES.TIER, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+  { match: /^size\.(?:base|form|growth)\.(\w+)$/, phase: PHASES.TIER, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "The Size Category the character is built as, in place of the one picked on the sheet." },
   // Enhanced Organism's: "Gain the Alternate Upbringing Factor, ignoring its Racial Requirements".
   { match: /^factor\.ignoreRequirement\.([\w-]+)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"],

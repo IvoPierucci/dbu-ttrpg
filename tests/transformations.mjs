@@ -649,7 +649,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("Innate State: each State in brackets entered", T.aspectScript(innate).split("\n").filter(l => l.startsWith("enterState")),
     ["enterStateWhileIn(feral);", "enterStateWhileIn(raging);"]);
   const growth = T.combineAspects({ items: [transformation("oozaru", { active: true })] }).find(a => a.id === "growth");
-  check("Growth 3: Gigantic", T.aspectScript(growth).includes("allow size.base.gigantic;"), true);
+  check("Growth 3: Gigantic", T.aspectScript(growth).includes("allow size.growth.gigantic;"), true);
   check("S-Cells' Options found, kept off its Traits", [T.traitFilesOf(T.transformationFile("super-saiyan-1")).map(t => t.name),
     ["s-cells-super-surger", "s-cells-super-speed", "s-cells-super-sturdy", "s-cells-super-specialist"].map(id => getTrait(id)?.optionOf)],
     [["S-Cells", "Golden Power", "This is a Super Saiyan"], Array(4).fill("super-saiyan-1-s-cells")]);
@@ -1204,9 +1204,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     // In it, the Progression tab's picker shows what was picked - Medium - not Growth's base, which the next save kept as the pick.
     const form = transformation("monster-form", { active: true, choices: chose({ attribute: "ag", aspect: "bulky", growth: "3", rampaging: "0" }) });
     const inForm = holding([form, traitItem(form, "monster-form-monstrous-ascension")]).system.size;
-    check("in Monster Form with Growth LV3: picked Medium, its base Gigantic; the Progression picker reads the pick",
+    check("in Monster Form with Growth LV3: picked Medium, its base Medium still; the Progression picker reads the pick",
       [inForm.picked, inForm.chosen, fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8")
-        .includes("(size?.picked ?? size?.chosen ?? size?.key)) || DBUCharacterData.DEFAULT_SIZE;")], ["medium", "gigantic", true]);
+        .includes("(size?.picked ?? size?.chosen ?? size?.key)) || DBUCharacterData.DEFAULT_SIZE;")], ["medium", "medium", true]);
   }
   const unchosen = transformation("monster-form");
   unchosen.parent = { items: [unchosen] };
@@ -3662,7 +3662,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("Growth past its 3 levels where the Mastery Trait lets it (aspectMax): Giant Form's and Great Namekian's 4th Grade", [
     level("giant-form", 4, "", "growth"), level("giant-form", 4, "giant-form-super-giant-form", "growth"), level("great-namekian", 4, "great-namekian-dragon-sized", "growth")], [3, 4, 4]);
   const giant = transformation("giant-form", { active: true, grade: 4, mastery: 1 });
-  check("and the Size with it: Colossal", holding([giant, traitItem(giant, "giant-form-super-giant-form")]).system.effects.slots["size.base.colossal"], true);
+  check("and the Size with it: Colossal", holding([giant, traitItem(giant, "giant-form-super-giant-form")]).system.effects.slots["size.growth.colossal"], true);
   check("FTL (1): Heartbeat (LV2) from the 2nd Grade, not in the 1st", [level("lightspeed-mode", 1, "lightspeed-mode-ftl", "heartbeat"), level("lightspeed-mode", 2, "lightspeed-mode-ftl", "heartbeat")], [0, 2]);
   const tide = transformation("unbreaking-tide", { active: true });
   const reduction = resources => Number(holding([tide, traitItem(tide, "unbreaking-tide-super-armor")], { resources }).system.effects.slots.damageReduction?.add) || 0;

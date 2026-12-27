@@ -10,6 +10,7 @@
  * Actions away. None of them have anywhere to happen without it.
  */
 
+import { holdBy, holdersOf, holdersWithout } from "./holders.mjs";
 import { unset } from "./deletions.mjs";
 import { actsFreely, areAllies, areOpponents, masterOf, minionsOf, opponentsCountAsAllies } from "./allies.mjs";
 import { commandedNow, isAdversary, isCharacter, isMinion } from "./actor-types.mjs";
@@ -964,9 +965,10 @@ export function registerCombatHooks() {
     if (leaving) await foresee(combat, leaving, false);
     // Binding: "For every Turn that an Opponent ends with the Pinned Combat Condition through the effects of your
     // Binding" - counted on the mark, read by their Might Clash.
-    const bound = leaving?.getFlag?.("dbu-ttrpg", "boundBy");
-    if (bound && ((Number(leaving.system.conditions?.[bound.condition]) || 0) > 0)) {
-      await leaving.setFlag("dbu-ttrpg", "boundBy", { ...bound, turns: (Number(bound.turns) || 0) + 1 });
+    const bound = holdersOf(leaving, "boundBy");
+    if (bound.length) {
+      await leaving.setFlag("dbu-ttrpg", "boundBy", bound.map(each => ((Number(leaving.system.conditions?.[each.condition]) || 0) > 0)
+        ? { ...each, turns: (Number(each.turns) || 0) + 1 } : each));
     }
     if (isCharacter(leaving)) {
       // The turn's card never answered: what waited on it.
@@ -1197,7 +1199,11 @@ export async function leavesEncounter(actor, { deleted = false } = {}) {
   const handed = clocksHandedOver(actor);
   const bind = actor.getFlag?.("dbu-ttrpg", "godBind") ?? null;
   const holds = Array.from(actor.getFlag?.("dbu-ttrpg", "timeHolds") ?? []);
-  if (!handed.size && !bind && !holds.length) return;
+  // Their token gone, and the Unique Abilities on it: whom a Binding or an Internal Assault of theirs held has no row left to be let go from.
+  const kept = !deleted ? [] : Array.from(actor.items ?? []).filter(item => item.system?.unique?.applied && item.system.unique.boundUuid
+    && (item.system.unique.binds || item.system.unique.debilitates)).map(item => ({ itemId: item.id, targetUuid: item.system.unique.boundUuid,
+    mark: item.system.unique.binds ? "boundBy" : "debilitatedBy" }));
+  if (!handed.size && !bind && !holds.length && !kept.length) return;
   if (!deleted) {
     await actor.update({ "system.timed": (actor.system.timed ?? []).filter(entry => !entry.on || (entry.on === actor.uuid)),
       "flags.dbu-ttrpg.godBind": null, "flags.dbu-ttrpg.timeHolds": [] });
@@ -1209,10 +1215,23 @@ export async function leavesEncounter(actor, { deleted = false } = {}) {
       if (other) await other.update({ "system.timed": [...(other.system.timed ?? []), ...clocks] });
     }
     const { stillHeldBy } = await import("./conditions.mjs");
+    for (const { itemId, targetUuid, mark } of kept) {
+      const freed = fromUuidSync(targetUuid);
+      const own = holdBy(freed, mark, actor.uuid, itemId);
+      if (!own) continue;
+      const others = holdersWithout(freed, mark, actor.uuid, itemId);
+      await freed.update({ [`flags.dbu-ttrpg.${mark}`]: others });
+      const given = (mark === "boundBy") ? [own.condition, ...(own.web ? ["guard-down"] : [])] : ["debilitated", "impediment", "staggered"];
+      for (const key of given) {
+        const still = (mark === "boundBy") ? others.some(each => (each.condition === key) || ((key === "guard-down") && each.web)) : others.length > 0;
+        if (!still && !await stillHeldBy(freed, key, (mark === "boundBy") ? "binding" : "debilitate")) await setCondition(freed, key, 0);
+      }
+    }
     const bound = fromUuidSync(bind?.targetUuid ?? "");
-    if (bound && (bound.getFlag?.("dbu-ttrpg", "godBoundBy")?.by === actor.uuid)) {
-      await bound.update({ "flags.dbu-ttrpg.godBoundBy": null });
-      if (!await stillHeldBy(bound, "pinned", "godBind")) await setCondition(bound, "pinned", 0);
+    if (holdBy(bound, "godBoundBy", actor.uuid)) {
+      const others = holdersWithout(bound, "godBoundBy", actor.uuid);
+      await bound.update({ "flags.dbu-ttrpg.godBoundBy": others });
+      if (!others.length && !await stillHeldBy(bound, "pinned", "godBind")) await setCondition(bound, "pinned", 0);
     }
     const { endTimeHold } = await import("./chat.mjs");
     for (const hold of holds) await endTimeHold(actor, hold, fromUuidSync(hold.uuid ?? ""));
