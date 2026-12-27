@@ -25,7 +25,7 @@ import { actionPool, actionsLeft, actionsWithin, convertActions, convertibleActi
   from "./combat.mjs";
 import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, buddyHeader, craftedReading, damageWeapon, soarElsewhere, weaponAttack,
   recordedLabel, weaponHit, wieldedWeapons } from "./gear.mjs";
-import { clocksAbout, EDGES, KINDS, clockOff, endedBy, lasting, untilNextTurnEnds } from "./durations.mjs";
+import { clocksSpent, clocksAbout, EDGES, KINDS, clockOff, endedBy, lasting, untilNextTurnEnds } from "./durations.mjs";
 import { actorsIn, applyZone, mayApplyZone, middleSquare, openZone, pickSquare, sphereSquares, squaresFrom, tokenSquares, zonesOpen, magnitudeStep } from "./zones.mjs";
 import { adjacent, areAllies, areOpponents, masterOf, minionsOf, opponentsOnScene, withinSquares } from "./allies.mjs";
 import { belowInjured, optionalRule, overkills } from "./optional-rules.mjs";
@@ -4949,15 +4949,12 @@ export async function setResource(actor, name, stacks, { lost = false, options =
   if (capped > 0) held[name] = { stacks: capped, max };
   else delete held[name];
 
-  // Each stack on a clock of its own, one a stack: those spent take the soonest with them - left behind, they took off stacks gained later
-  // (Power spent on a Healing Surge, 2026-12-22).
+  // Those spent take the soonest clocks with them.
   const timed = [...(actor.system.timed ?? [])];
-  const mine = timed.filter(entry => (entry.kind === "resource") && (entry.key === name) && !entry.on)
-    .sort((a, b) => (Number(a.edges) || 1) - (Number(b.edges) || 1));
-  const orphans = (capped < before) ? mine.slice(0, Math.max(0, mine.length - capped)) : [];
+  const running = (capped < before) ? clocksSpent(timed, name, capped) : timed;
   // Another player's too - an Ally's Adaptation Points on your Combat Roll (Yardrat Genes (2)), who was an Item turned back.
   const done = await writeOn(actor, { "system.resources": replaceObject(held),
-    ...(orphans.length ? { "system.timed": timed.filter(entry => !orphans.includes(entry)) } : {}) }, options);
+    ...((running !== timed) ? { "system.timed": running } : {}) }, options);
   // Adaptation Points spent - not lost (Demon Genes (3)'s `lost`): adaptation-spent, how many (Genetic Focus: Angel's).
   if ((name === "adaptation") && !lost && (capped < before)) await answerFor(actor, "adaptation-spent", { spent: before - capped });
   // Overwhelm spent - Suppression of Power (6)'s overwhelm-spent.
@@ -27091,18 +27088,32 @@ async function mishapRedodge(message, target) {
 }
 
 /**
+ * The dice of an attack's Strike Roll, each by its name, where something puts its own on it: Divine Armament's (True God of War (3): "to the Strike
+ * and Wound Rolls of that Attacking Maneuver"), what its declaration put there (Crimson Sacrifice (5)) - beside the Tier of Power's, which an
+ * Impediment takes off here as on any roll. Null where nothing does: the roll's usual ones.
+ */
+function attackStrikeDice(attacker, attack) {
+  const own = [{ label: "Divine Armament", formula: armamentFormula(attacker, attack) },
+    ...(attack?.momentDice?.strike ?? []).map(die => ({ label: die.source || "On this attack", formula: die.formula }))].filter(group => group.formula);
+  if (!own.length) return null;
+  const tier = (extraTimes(attacker, "strike", effectSignature(attacker, attack)) < 0) ? "" : tierDice(attacker, "strike");
+  return [...(tier ? [{ label: "Extra dice", formula: tier }] : []), ...own];
+}
+
+/**
  * A Strike Roll of an attack made again - Homing's, Focused Strike's, the Additional Strikes of Combination - as its first was asked for: the Critical
  * Target and Natural Result of its Weapon, its Profile and what its declaration put on it. And `lent`, the dice against that one (sufferingDice).
  */
 function strikeAgain(attacker, attack, uuid) {
   const rules = attack?.result?.strike?.rules ?? {};
+  const dice = attackStrikeDice(attacker, attack);
   return { lent: sufferingDice(attacker, [fromUuidSync(uuid ?? "")], "strike"),
-    rules: { slot: "strike", foundation: attack?.foundation ?? "", signatureRoll: effectSignature(attacker, attack), minimumNatural: Number(rules.minimumNatural) || 0,
+    rules: { ...(dice ? { extraDice: dice } : {}), slot: "strike", foundation: attack?.foundation ?? "", signatureRoll: effectSignature(attacker, attack), minimumNatural: Number(rules.minimumNatural) || 0,
       botchUnlessCritical: Boolean(rules.botchUnlessCritical), criticalTarget: rules.askedFor?.criticalTarget ?? null, naturalAdd: Number(rules.askedFor?.naturalAdd) || 0 } };
 }
 
 async function mishapRestrike(message, attacker, uuid) {
-  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  let attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const own = targetResult(attack, uuid);
   if (!attack?.result || attack.result.wound || !own || own.hit || !own.answer || own.mishapStrike) return;
   if (attacker.getFlag?.(SCOPE, "mishapRound") === roundKey()) return ui.notifications.warn(`${attacker.name}: Majin Mishaps - once a Combat Round.`);
@@ -27118,10 +27129,14 @@ async function mishapRestrike(message, attacker, uuid) {
   const { hit, line } = struckAgain(attack, own, roll.total);
   const target = hit ? fromUuidSync(uuid) : null;
   const landed = target ? await becomesHit(attack, own, target) : {};
-  requestEdit(message, { type: "attack", attack: { ...attack,
+  // A Botch on any Strike Roll of it sets Hostile Chase off, once.
+  const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase") && !attack.hostileChased;
+  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+  requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { mishapStrike: { total: roll.total, outcome: roll.outcome },
       ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
   if (hit) await hitAfterMiss(message, attack, uuid);
+  if (chased) await postHostileChase(attack, attacker);
 }
 
 /**
@@ -37550,7 +37565,9 @@ function shieldableTargets(attack, intervener) {
     reachedBy(attack, entry.own)
     && (entry.uuid !== intervener?.uuid)
     && !interventionFor(attack, entry.uuid)
-    && areAllies(intervener, fromUuidSync(entry.uuid)));
+    && areAllies(intervener, fromUuidSync(entry.uuid))
+    // "When an Ally who is not at Long Range is hit" - as Barrier's Ally (possibleBarriers).
+    && !atLongRange(intervener, fromUuidSync(entry.uuid)));
 }
 
 /** The Intervene options open against this attack - Sudden Blast: "A Character cannot use the Deflect/Distant Deflect options". */
@@ -39700,17 +39717,12 @@ async function resolveAttackWork(message, attack) {
   const tactics = criticalTactics(targets.map(entry => entry.uuid));
   // Weak Point Analysis: the first attack at them this Round, its Natural 2 higher.
   const weakPoint = await weakPointNatural(attacker, targets.map(entry => entry.uuid), message);
-  // Divine Armament (True God of War (3)): the Greater Dice on a Weapon's attack paid in Divine Ki.
-  const armament = armamentFormula(attacker, attack);
-  // Crimson Sacrifice (5): dice its declaration put on its Strike.
-  const againStrike = (attack.momentDice?.strike ?? []).map(die => die.formula).filter(Boolean).join(" + ");
+  // Divine Armament's Greater Dice, and those its declaration put on its Strike.
+  const ownDice = attackStrikeDice(attacker, attack);
   // Violent Monster (2): every target at a lower Health Threshold.
   const strike = await rollSide(attacker, [...strikeParts(attacker, attack), ...lowerThresholdStrike(attacker, attack)], {
     // Each by its name on the card - and the Strike's own Tier of Power Extra Dice kept (one joined to them was read as every roll's).
-    ...attackerOptions, ...((armament || againStrike) ? { extraDice: [{ label: "Extra dice", formula: tierDice(attacker, "strike") },
-      { label: "Divine Armament", formula: armament },
-      ...(attack.momentDice?.strike ?? []).map(die => ({ label: die.source || "On this attack", formula: die.formula }))]
-      .filter(group => group.formula) } : {}),
+    ...attackerOptions, ...(ownDice ? { extraDice: ownDice } : {}),
     slot: "strike", attackingManeuver: true, foundation: attack.foundation ?? "",
     // A Signature Technique's: its own dice and Critical Target (a Custom Buff's). Its Adaptation Points are a Wound Roll's alone.
     signatureRoll: effectSignature(attacker, attack),
@@ -42354,7 +42366,7 @@ async function askFollowUps(attack, attacker, { plan, beatable, line = null }) {
   const count = plan.rolls + (Number(attack.technique?.followUpRolls) || 0);
   const strike = attack.result?.strike ?? {};
   // The same dice rollFollowUpStrikes rolls: the Tier of Power's Extra Dice and any Greater Dice on Combat Rolls.
-  const groups = combatDiceGroups(attacker, null, "strike");
+  const groups = combatDiceGroups(attacker, attackStrikeDice(attacker, attack), "strike");
   // The bonus is the first Strike's, so are its parts: each one that moved it, and where it came from - and the
   // Long Range penalty these pay as the first did.
   const formula = formulaHtml({ base: baseDieFormula(attacker, "strike"), dice: groups, parts: [
@@ -42480,10 +42492,12 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
     ? 0
     : worth.filter(each => each > beatable).length;
 
+  // Hostile Chase: "a Botch Result on any Strike Roll made for this Attacking Maneuver" - these too, once an attack.
+  const chased = rolls.some(roll => roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase") && !attack.hostileChased;
   requestEdit(message, {
     type: "attack",
     attack: {
-      ...attack,
+      ...attack, ...(chased ? { hostileChased: true } : {}),
       result: {
         ...attack.result,
         followUps: {
@@ -42499,6 +42513,7 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
       }
     }
   });
+  if (chased) await postHostileChase(attack, attacker);
 }
 
 /**
@@ -42561,7 +42576,7 @@ async function homingRetry(message, attack, uuid) {
   const again = strikeAgain(attacker, attack, uuid);
   const ready = await prepareRoll(attacker, [], `${attack.maneuverName} - Homing`,
     own.answer ? `Beat ${own.answer.total ?? 0}` : "", { combatRoll: true, attackingManeuver: true, formula: {
-      base: baseDieFormula(attacker, "strike"), dice: combatDiceGroups(attacker, null, "strike"), parts: [
+      base: baseDieFormula(attacker, "strike"), dice: combatDiceGroups(attacker, attackStrikeDice(attacker, attack), "strike"), parts: [
         ...(attack.result?.strike?.lines ?? []).filter(entry => (entry.kind === "part") && !entry.outcome && entry.value)
           .map(entry => ({ label: entry.source, value: entry.value })), ...again.lent,
         { label: `Homing (${misses} missed)`, value: (misses - before) * tier },
@@ -45756,7 +45771,10 @@ async function uniteDuelSide(message, attack, joiner) {
     profileLabel: PROFILES[initiating.profile]?.label ?? initiating.profile, technique: null,
     advantages: initiating.advantages ?? [], united: duel.united ?? [] };
   const entry = await joinUnitedAttack(onDuel, joiner, { attacker: initiator, techniques: signatureTechniquesOf(joiner),
-    duel: true });
+    duel: true, late: () => {
+      const now = message.getFlag(SCOPE, ATTACK_FLAG);
+      return (!now?.duel || now.icCancelled) ? "was called off" : (now.duel.outcome || now.result) ? "is over" : "";
+    } });
   if (!entry) return;
   await recordManeuverType(joiner, "instant", { messageId: message.id });
   await settledNote(message, `${joiner.name} joins ${duel.initiatorName}'s Duel with United Attack: ${entry.cost} Ki.`);
@@ -46326,8 +46344,13 @@ async function uniteOnCard(message, attack, joiner) {
   const { joinUnitedAttack } = await import("./united-attack.mjs");
   const { signatureTechniquesOf } = await import("./use-maneuver.mjs");
   const attacker = fromUuidSync(attack.attackerUuid);
-  // Rolled while their window was open: too late to join, nothing paid.
-  const late = () => Boolean(message.getFlag(SCOPE, ATTACK_FLAG)?.result && !attack?.result);
+  // Rolled, failed, called off or turned into a Duel while their window was open: too late to join, nothing paid.
+  const late = () => {
+    if (!game.messages.get(message.id)) return "is gone";
+    const now = message.getFlag(SCOPE, ATTACK_FLAG);
+    return (now?.unitedFailed || now?.icCancelled) ? "was called off" : (now?.result && !attack?.result) ? "was rolled already"
+      : (now?.duel && !attack?.duel) ? "is a Duel now" : "";
+  };
   const entry = await joinUnitedAttack(attack, joiner, { attacker, techniques: signatureTechniquesOf(joiner), late });
   if (!entry) return;
   await recordManeuverType(joiner, "instant", { messageId: message.id });

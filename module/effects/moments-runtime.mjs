@@ -365,13 +365,15 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
     // circle.
     const { replaceObject } = await import("../conditions.mjs");
     updates["system.resources"] = replaceObject(resources);
-    // A Resource gone to nothing takes its clocks with it - Greed of the Hera's Power, lost at the start of the turn: a
+    // Stacks gone take their clocks with them - Greed of the Hera's Power, lost at the start of the turn; Conduit of Spirit (3)'s one: a
     // clock left behind would take a stack gained later off before its own time.
-    const gone = Object.keys(actor.system.resources ?? {}).filter(name => !resources[name]);
+    const { clocksSpent } = await import("../durations.mjs");
     const timed = actor.system.timed ?? [];
-    if (gone.length && timed.some(entry => (entry.kind === "resource") && gone.includes(entry.key))) {
-      updates["system.timed"] = timed.filter(entry => !((entry.kind === "resource") && gone.includes(entry.key)));
-    }
+    const running = Object.entries(actor.system.resources ?? {}).reduce((list, [name, held]) => {
+      const left = Number(resources[name]?.stacks) || 0;
+      return (left < (Number(held?.stacks) || 0)) ? clocksSpent(list, name, left) : list;
+    }, timed);
+    if (running !== timed) updates["system.timed"] = running;
   }
 
   for (const [key, { path, read, writes, cap }] of Object.entries(STATEFUL)) {

@@ -129,6 +129,12 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Internal Assault:** another effect's Impediment or Staggered running out no longer ends it, and its end leaves theirs. A **Net**'s Pinned outlasts a Grapple. Heel's Suffocating outlasts coming
   back to the air.
 
+- **Intervene** is offered only for an Ally who is not at Long Range from you.
+- **Strikes made again** (Combination, Homing, Focused Strike, Majin Mishaps) roll the dice the first one had from Divine Armament or its declaration (Crimson Sacrifice). A Botch on one of
+  Combination's or Majin Mishaps' sets off Hostile Chase. Impediment takes the Tier of Power's Extra Dice off those attacks too.
+- **Power spent by an effect** (Conduit of Spirit) takes the oldest stack's duration with it: the one left ended a turn early.
+- **United Attack:** an attack called off, or turned into a Duel, while the joining window was open costs the late one nothing.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

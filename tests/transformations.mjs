@@ -1567,7 +1567,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const CB = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
   check("wired: Favored Element doubled; Divine Armament on Strike and Wound; Magic's Round; Time's Damage Attribute lent; a Minion on its Master's Counter Actions; "
     + "the Divine Focus's Magnitude; the borrowed Unique Ability gone with the Form",
-    [CH.includes('* ((attacker.system.effects?.slots?.["favored.double"] === true) ? 2 : 1);'), CH.includes("const armament = armamentFormula(attacker, attack);"),
+    [CH.includes('* ((attacker.system.effects?.slots?.["favored.double"] === true) ? 2 : 1);'), CH.includes("const ownDice = attackStrikeDice(attacker, attack);"),
      CH.includes('label: "Divine Armament", formula: armamentFormula(attacker, attack)'), CH.includes("True God of Magic (a Magical Unique Ability this Round)"),
      CH.includes("Damage Attribute (True God of Time)"), CB.includes('(master.system?.effects?.slots?.["minions.shareCounter"] === true)'),
      CH.includes("+ ((actor.system.effects?.slots?.[`divineFocus.${profile}`] === true) ? 1 : 0))),"),
@@ -3796,7 +3796,7 @@ allow counter.free;`).program.blocks[0].requires;
   const cs = getTrait("kaioken-crimson-sacrifice").script;
   check("Crimson Sacrifice (5): the Kaioken Dice again and G(T), on an Ultimate as it is declared",
     [cs.includes("requires usingUltimate;"), cs.includes("attack.strikeDice += 1d4;"), cs.includes("attack.woundAdd += $G * 1(T);"),
-     CH.includes("...((momentDice && !reflecting) ? { momentDice } : {}),"), CH.includes("const againStrike = (attack.momentDice?.strike ?? [])")],
+     CH.includes("...((momentDice && !reflecting) ? { momentDice } : {}),"), CH.includes("...(attack?.momentDice?.strike ?? []).map(die =>")],
     [true, true, true, true, true]);
   const go = transformation("golden-oozaru", { active: true });
   const ooz = transformation("oozaru", { active: true });

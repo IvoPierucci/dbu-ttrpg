@@ -441,6 +441,17 @@ function clockKeepers(subject) {
   return [...new Map([subject, ...others].map(owner => [owner.uuid, owner])).values()];
 }
 
+/**
+ * Their clocks with a Resource down to so many stacks: each stack on a clock of its own, those spent take the soonest with them - left behind, they
+ * took off stacks gained later (Power spent on a Healing Surge, 2026-12-22; an effect's `power.stacks -= 1`, 2026-12-27).
+ */
+export function clocksSpent(timed, name, left) {
+  const mine = timed.filter(entry => (entry.kind === KINDS.RESOURCE) && (entry.key === name) && !entry.on)
+    .sort((a, b) => (Number(a.edges) || 1) - (Number(b.edges) || 1));
+  const gone = mine.slice(0, Math.max(0, mine.length - left));
+  return gone.length ? timed.filter(entry => !gone.includes(entry)) : timed;
+}
+
 /** How many clocks still run on this thing of theirs, whoever keeps them. */
 export function clocksAbout(subject, kind, key) {
   return clockKeepers(subject).reduce((sum, owner) => sum + (owner.system?.timed ?? [])

@@ -28,7 +28,7 @@ globalThis.fetch = async url => {
 };
 const { getTrait, loadTraits } = await import(modUrl("effects/traits.mjs"));
 await loadTraits();
-const { EDGES, KINDS, allTimedEnded, clockOff, edgeReached, encounterEnded, lasting, untilNextTurnEnds } = await import(modUrl("durations.mjs"));
+const { EDGES, KINDS, allTimedEnded, clockOff, clocksSpent, edgeReached, encounterEnded, lasting, untilNextTurnEnds } = await import(modUrl("durations.mjs"));
 const { setCondition } = await import(modUrl("conditions.mjs"));
 
 let failed = 0;
@@ -216,6 +216,27 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
   charging.system.charging.maneuverId = "";
   await (await import(modUrl("combat.mjs"))).stopCharging(charging);
   check("a clock's end leaves the charge's Guard Down; the charge's takes it", [kept, has(charging, "guard-down")], [1, 0]);
+
+  // A Resource's stacks gone take the soonest clocks with them, however they went.
+  const clock = (key, edges, more = {}) => ({ kind: KINDS.RESOURCE, key, edge: EDGES.END, edges, ...more });
+  const running = [clock("power", 2), clock("power", 1), clock("other", 1), clock("power", 1, { on: "Actor.x" })];
+  check("one of two spent: the older's clock with it, nobody else's", [clocksSpent(running, "power", 1).map(entry => `${entry.key}${entry.edges}${entry.on ?? ""}`), clocksSpent(running, "power", 2) === running],
+    [["power2", "other1", "power1Actor.x"], true]);
+  check("an effect's stacks taken off, and a spent one's, both so", [fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8").includes("clocksSpent(list, name, left)"),
+    fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").includes("clocksSpent(timed, name, capped)")], [true, true]);
+
+  // An attack's Strike dice, the first and those made again.
+  {
+    const text = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
+    const at = text.indexOf("function attackStrikeDice(");
+    const dice = (attack, { times = 0, armament = "" } = {}) => new Function("armamentFormula", "extraTimes", "effectSignature", "tierDice",
+      `${text.slice(at, text.indexOf("\n}\n", at) + 3)}; return attackStrikeDice;`)(() => armament, () => times, () => false, () => "1d4")({}, attack);
+    check("nothing on it: the roll's usual dice; Divine Armament and a declaration's beside them; Impediment takes the Tier's off", [dice({}),
+      dice({ momentDice: { strike: [{ source: "Crimson Sacrifice", formula: "1d6" }] } }, { armament: "1d8" }).map(each => each.formula), dice({}, { armament: "1d8", times: -1 }).map(each => each.formula)],
+      [null, ["1d4", "1d8", "1d6"], ["1d8"]]);
+    const chases = text.match(/if \(chased\) await postHostileChase\(attack, attacker\);/g) ?? [];
+    check("Hostile Chase on every Strike Roll of it: the first, Homing, Focused Strike, Majin Mishaps, the additional ones", chases.length, 5);
+  }
 
   // Deeper Enhancement bought twice: a clock for each stack, and cast again it is what was bought, not added.
   const caster = who("caster"), ally = who("ally");
