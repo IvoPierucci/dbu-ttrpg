@@ -346,8 +346,8 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   }
   let kiPool = "ki";
   if (kiPrice > 0) {
-    const { askKiPool } = await import("../ki-pools.mjs");
-    kiPool = (await askKiPool(actor, { amount: kiPrice, capacity: 0 })) || "ki";
+    const { askPlayersKiPool } = await import("../ki-pools.mjs");
+    kiPool = (await askPlayersKiPool(actor, { amount: kiPrice, capacity: 0 })) || "ki";
   }
 
   // Resources first, since the rest of this is one update and this is part of it.

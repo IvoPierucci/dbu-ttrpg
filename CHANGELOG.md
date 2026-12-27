@@ -113,6 +113,11 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Wild Round**'s Wild Cards lost, and what pays an upkeep, are asked on the player's screen, not the GM's.
 - **Concealed** is for Armed attacks: an Integrated Weapon used as Unarmed opens no Clash. Deflect's preview counts the Power Shot.
 
+- **Durations a player leaves on another's character** no longer undo each other. The Time Profile's Slowed and Guard Down, Lasting Wounds, any Condition of 2 stacks: only the last had its
+  clock, and the others stayed for good.
+- **Breaking free** of a Binding or a Debilitate works when it is the player held who settles the Clash. A **Sharp** Feature's Damage Over Time reaches another player's character.
+- What pays for a hold kept (Time Lag, Time Prison) and for an Automatic effect's Ki is asked on the player's screen.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

@@ -201,6 +201,23 @@ export async function askKiPool(actor, options = {}, title = "") {
 }
 
 /**
+ * The same, asked on the screen of whoever plays them: what comes due on the GM's client as a turn begins - an upkeep, a hold kept, a Triggered effect
+ * set Automatic. Null: put away.
+ */
+export async function askPlayersKiPool(actor, options = {}, title = "") {
+  const { askPlayerChoice, playerOf } = await import("./chat.mjs");
+  const player = playerOf(actor);
+  if (!player || (player === globalThis.game?.user)) return askKiPool(actor, options, title);
+  const payers = kiPayers(actor, options).filter(each => each.ok);
+  const others = payers.filter(each => each.id !== "ki");
+  if (!others.length) return "ki";
+  if ((others.length === 1) && (others[0].id === "ns") && !asksStamina(actor)) return "ns";
+  const picked = await askPlayerChoice(actor, `${actor.name}: ${title || "Pay with"}`, [...payers.map(each => ({ value: each.id, label: `${each.name} (${each.left} held)` })),
+    { value: "none", label: "Not paid" }]);
+  return payers.some(each => each.id === picked) ? picked : null;
+}
+
+/**
  * A price in Ki paid from the pool chosen - asked where it is not given (askKiPool). `capacity`: what the Capacity counts of it.
  * The pool it was paid from, or "" where it was not (put away, or too little). Ki and the Stamina through the Ki write (the Stamina
  * taking its part as that write is made); Divine Ki at half the Capacity, said as spent (chat.mjs divineSpent).

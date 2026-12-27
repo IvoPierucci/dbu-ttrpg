@@ -8,7 +8,7 @@ import { hasRace, karmaAvailable, racesOf } from "./fusion.mjs";
 import { DANCE_CARD, DANCE_SIDE, danceFuse, danceMishap, danceOutcome, danceRoll, settleDanceSide } from "./fusion-dance.mjs";
 import { renderKiSync } from "./fusion-of-ki.mjs";
 import { staminaLeft, staminaToStay, thresholdLines } from "./adversary.mjs";
-import { canPayKi, kiChipHtml, kiHeldMost, kiPayers, kiPoolFor, payKi, setKiChip, wireKiChips } from "./ki-pools.mjs";
+import { askPlayersKiPool, canPayKi, kiChipHtml, kiHeldMost, kiPoolFor, payKi, setKiChip, wireKiChips } from "./ki-pools.mjs";
 import { desperationCost, desperationEffect, desperationHolders, payDesperation } from "./desperation.mjs";
 import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, opponentsWithin, SPHERE_RADIUS, withinGuidance } from "./guidance.mjs";
 import { entryEffectLine, plainText, slotEffectLine } from "./racial.mjs";
@@ -348,6 +348,7 @@ function applyRequest(request) {
     }
     case "armsHit": return game.messages.get(request.messageId)
       ?.setFlag(SCOPE, ARMS_HIT_FLAG, request.offer);
+    case "timed": return applyClocks(request.actorUuid, request);
     case "actor": return applyActorUpdate(request.actorUuid, request.changes, request.options);
     case "makeMinion": return import("./minion-make.mjs").then(made => made.makeMinion(fromUuidSync(request.masterUuid ?? ""), request.options ?? {}));
     case "createItem": return fromUuidSync(request.actorUuid)
@@ -669,10 +670,40 @@ export function requestActorUpdate(actor, changes, options = {}) {
   if (!game.users.activeGM) return changeLost(actor);
   // A Clash being settled here: noted in its journal, as this client's own change would be (clash-journal.mjs).
   noteRelayed(actor, changes);
+  if (Array.isArray(changes?.["system.timed"])) {
+    // Its clocks as what is added and what is taken off: the whole list, worked out from this client's copy, would undo one relayed a moment before
+    // and not back yet - Slowed and then Guard Down from one attack, Slowed's lost and Slowed for good (found 2026-12-27).
+    const { "system.timed": list, ...rest } = changes;
+    game.socket.emit(CHANNEL, { type: "timed", actorUuid: actor.uuid, ...clocksChanged(actor.system?.timed ?? [], list) });
+    if (!Object.keys(rest).length) return;
+    changes = rest;
+  }
   // A whole object (a forced replacement) sent as what changes in it: written from this client's copy, it would undo what was relayed a
   // moment before and is not back yet (relayedChanges).
   game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes: deletionsAsKeys(relayedChanges(actor, changes)),
     ...(Object.keys(options).length ? { options } : {}) });
+}
+
+/** What a list of clocks has and the other has not: `added` and `removed`, one for one - an entry changed is both. */
+export function clocksChanged(before, after) {
+  const same = entry => JSON.stringify(entry);
+  const left = (list, others) => {
+    const rest = others.map(same);
+    return list.filter(entry => { const at = rest.indexOf(same(entry)); if (at >= 0) rest.splice(at, 1); return at < 0; });
+  };
+  return { added: left(after, before), removed: left(before, after) };
+}
+
+/** Those, put on the list as it is now - by the GM, for a client that may not (one request at a time: queuedEdit). */
+async function applyClocks(actorUuid, { added = [], removed = [] }) {
+  const actor = fromUuidSync(actorUuid ?? "");
+  if (!actor) return;
+  const list = [...(actor.system.timed ?? [])];
+  for (const entry of removed) {
+    const at = list.findIndex(each => JSON.stringify(each) === JSON.stringify(entry));
+    if (at >= 0) list.splice(at, 1);
+  }
+  return actor.update({ "system.timed": [...list, ...added] });
 }
 
 /** A character's changes with its Items' (`items: [{ _id, ...}]`): its own first, then each Item's as one. */
@@ -1353,7 +1384,10 @@ export async function wildCards(actor, mode) {
     const on = cards.filter(card => card.flags[SCOPE].wildOn);
     const lose = Math.min(2, on.length);
     if (!lose) return;
-    const gone = (lose >= on.length) ? on.map(card => card.id) : await pickWildCards(actor, `Wild Round: ${lose} Wild Cards lost`, on, lose);
+    const picked = (lose >= on.length) ? on.map(card => card.id) : await pickWildCards(actor, `Wild Round: ${lose} Wild Cards lost`, on, lose);
+    // Lost all the same where the window was put away, or nobody answered it: the first of them, said.
+    const gone = picked.length ? picked : on.slice(0, lose).map(card => card.id);
+    if (!picked.length) ui.notifications.info(`${actor.name}: Wild Round - ${on.slice(0, lose).map(card => card.name).join(", ")} lost, none picked.`);
     return setWildOn(actor, cards, on.map(card => card.id).filter(id => !gone.includes(id)));
   }
   if (!cards.length) {
@@ -6678,19 +6712,6 @@ async function unsettleCook(cook) {
 }
 
 /**
- * What pays an upkeep, asked of whoever plays them: it comes due on the GM's client, as the turn begins. "ask": theirs here, the chip's window as
- * ever; "" put away.
- */
-async function upkeepPool(actor, cost, name) {
-  const player = playerOf(actor);
-  if (!player || (player === game.user)) return "ask";
-  const payers = kiPayers(actor, { amount: cost, capacity: cost }).filter(each => each.ok);
-  if (payers.length < 2) return payers[0]?.id ?? "ask";
-  return await askPlayerChoice(actor, `${actor.name}: ${name} - kept up for ${cost}`, [...payers.map(each => ({ value: each.id, label: `${each.name ?? each.label ?? each.id} (${each.left})` })),
-    { value: "none", label: "Not kept up" }]).then(picked => ((picked && (picked !== "none")) ? picked : ""));
-}
-
-/**
  * "At the start of each of your turns, pay the Ki Point Cost for this Unique Ability or stop applying its effects."
  * Paid on its own, with a Stop on the card that gives it back and ends it; ended if it cannot be paid (the user's).
  */
@@ -6746,8 +6767,8 @@ export async function upkeepUniques(actor) {
     const short = game.combat?.started && ((allActions && !left) || (fixedActions && (left < fixedActions)));
     // Kept up by what pays it (the user's, 2026-11-28): anything that could, the chip's window asked; none, or put away, it ends.
     const pools = poolSnapshot(actor);
-    const pool = (!short && canPayKi(actor, cost)) ? await upkeepPool(actor, cost, item.name) : null;
-    const paidUp = Boolean(pool) && await payEffectKi(actor, cost, { reason: `${item.name} - kept up`, ...((pool === "ask") ? {} : { pool }) });
+    const pool = (!short && canPayKi(actor, cost)) ? await askPlayersKiPool(actor, { amount: cost, capacity: cost }, `${item.name} - kept up`) : null;
+    const paidUp = Boolean(pool) && await payEffectKi(actor, cost, { reason: `${item.name} - kept up`, pool });
     const paidFrom = paidUp ? paidSince(actor, pools) : null;
     if (!paidUp) {
       if (item.system.unique.binds) await releaseBinding(actor, item);
@@ -7184,7 +7205,8 @@ export async function endVolleyball(binder, { release = false, quiet = false } =
  */
 export async function releaseBinding(binder, item, { said = true } = {}) {
   const target = boundTo(binder, item);
-  await item.update({ "system.unique.applied": false, "system.unique.boundUuid": "" });
+  // The binder's Item: won by the one held, on a client that may not write it.
+  await requestItemUpdate(item, { "system.unique.applied": false, "system.unique.boundUuid": "" });
   if (!target) return;
   const mark = target.getFlag(SCOPE, "boundBy");
   await requestActorUpdate(target, { [`flags.${SCOPE}.boundBy`]: null });
@@ -7446,7 +7468,7 @@ async function cardRoll(message, roll) {
     : await actor.sheet.rollSkillAgainst(roll.key, roll.against,
       { minus: roll.minus ?? 0, minusLabel: roll.minusLabel ?? "", settles: roll.settles });
   if (total === "closed") return setCardFlag(message, PENDING_ROLL_FLAG, roll);
-  if (message.getFlag(SCOPE, PENDING_ROLL_FLAG)) await message.unsetFlag(SCOPE, PENDING_ROLL_FLAG);
+  if (message.getFlag(SCOPE, PENDING_ROLL_FLAG)) await setCardFlag(message, PENDING_ROLL_FLAG, null);
   const tn = (roll.type === "save") ? Number(roll.against) : (DBUCharacterData.DIFFICULTIES[roll.against]?.tn ?? Infinity);
   const [flag, , settle] = CARD_SETTLERS[roll.settles?.kind] ?? [];
   if (!flag) return;
@@ -10898,7 +10920,7 @@ function useOf(entry) {
 }
 
 /** Who answers for a character: an active player who owns it, or else the active GM. */
-function playerOf(actor) {
+export function playerOf(actor) {
   return game.users.find(user => user.active && !user.isGM && actor.testUserPermission?.(user, "OWNER"))
     ?? game.users.activeGM ?? null;
 }
@@ -18344,10 +18366,10 @@ export async function postMeteorAttack(actor, maneuver, declared, charges, messa
     secondProfile: technique ? "" : (maneuver.secondProfile ?? ""), modifiers: [], united: [], unitedWith: null,
     signature: (maneuver.tags ?? []).includes("signature"),
     chargeCategories: technique?.chargeCategories ?? 0,
-    energyCharges: Math.min(charges + (PROFILES[profile]?.grantsEnergyCharge ?? 0) + (Number(weapon?.energyCharges) || 0)
+    energyCharges: chargesHeld({ technique }, Math.min(charges + (PROFILES[profile]?.grantsEnergyCharge ?? 0) + (Number(weapon?.energyCharges) || 0)
       + (technique?.bonusCharges ?? []).reduce((sum, entry) => sum + entry.amount, 0),
     maxEnergyCharges(profile, DBUCharacterData.MAX_ENERGY_CHARGES, actor) + (technique?.chargeCeilingBonus ?? 0))
-      + (PROFILES[profile]?.grantsUncappedEnergyCharge ?? 0),
+      + (PROFILES[profile]?.grantsUncappedEnergyCharge ?? 0)),
     attackerUuid: actor.uuid, attackerName: actor.name
   };
   // On the Meteor Phase's card, on their row - its Wound Roll waits there (the user's: all on one card).
@@ -18929,7 +18951,7 @@ function debilitatedBy(target, caster, itemId) {
  */
 export async function endDebilitation(caster, item, { said = true } = {}) {
   const target = fromUuidSync(item?.system?.unique?.boundUuid ?? "");
-  if (item?.system?.unique?.applied) await item.update({ "system.unique.applied": false, "system.unique.boundUuid": "" });
+  if (item?.system?.unique?.applied) await requestItemUpdate(item, { "system.unique.applied": false, "system.unique.boundUuid": "" });
   if (!target || !debilitatedBy(target, caster, item?.id)) return;
   await requestActorUpdate(target, { ...unset(`flags.${SCOPE}.debilitatedBy`) });
   const { setCondition } = await import("./conditions.mjs");
@@ -41138,7 +41160,7 @@ async function addAreaTargets(message, attack, attacker) {
     targetsCount: attackTargets(attack).length + added.length } : attack.technique;
   // Surging (1): "an Energy Charge to all of your Attacking Maneuvers that include your Focus as a target" - caught by it, included.
   const focus = (attacker && !attack.reflected && ((Number(attacker.system.states?.surging) || 0) > 0)) ? (attacker.getFlag?.(SCOPE, "surgingFocus") ?? "") : "";
-  if (focus && added.some(entry => entry.uuid === focus)) energyCharges += 1;
+  if (focus && added.some(entry => entry.uuid === focus)) energyCharges = chargesHeld(attack, energyCharges + 1);
 
   await requestEdit(message, {
     type: "attack",
@@ -44710,7 +44732,7 @@ async function applyFeatureQualities(target, qualities, source) {
     }
 
     if (dot > 0) {
-      await target.update({ "system.dotStacks": (target.system.dotStacks ?? 0) + dot });
+      await requestActorUpdate(target, { "system.dotStacks": (target.system.dotStacks ?? 0) + dot });
       for (let n = 0; n < dot; n += 1) {
         await lasting(keeper, {
           kind: KINDS.DOT,
@@ -52619,11 +52641,12 @@ export async function timeHoldsUpkeep(actor) {
     if (!target) continue;
     const ki = (Number(hold.kiPerBaseTier) || 0) * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
     const actions = Number(hold.actions) || 1;
-    const keep = (await askPlayerChoice(actor, `${actor.name}: ${hold.name} on ${target.name}`, [
+    const wanted = (await askPlayerChoice(actor, `${actor.name}: ${hold.name} on ${target.name}`, [
       { value: "pay", label: `Keep it: ${actions} Action${(actions === 1) ? "" : "s"} and ${ki} Ki` }, { value: "free", label: "Let it end" }])) === "pay"
       // Both or neither: the Actions there, the Ki paid, then the Actions.
-      && (!game.combat?.started || (actionsWithin(actor, "standard") >= actions))
-      && await spendManeuverCost(actor, { name: hold.name }, ki) && await spendActions(actor, actions, "standard");
+      && (!game.combat?.started || (actionsWithin(actor, "standard") >= actions));
+    const costPool = wanted ? await askPlayersKiPool(actor, { amount: ki, capacity: ki }, hold.name) : null;
+    const keep = Boolean(costPool) && await spendManeuverCost(actor, { name: hold.name, costPool }, ki) && await spendActions(actor, actions, "standard");
     if (keep) kept.push(hold);
     else await endTimeHold(actor, hold, target);
   }

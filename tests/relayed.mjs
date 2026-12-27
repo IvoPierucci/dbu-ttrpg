@@ -102,6 +102,18 @@ check("nobody listed as an Opponent for not being an Ally", CHAT.split("\n").fil
   check("a piece broken goes that way", GEAR.includes("if ((actor.isOwner === false) || Array.isArray(changes.items)) {"), true);
 }
 
+// Two clocks set on another's character one after another (2026-12-27): each sent as itself, not as the list it saw - the second undid the first.
+{
+  const at = CHAT.indexOf("export function clocksChanged("), stop = CHAT.indexOf("\n}\n", CHAT.indexOf("async function applyClocks(")) + 3;
+  const actor = { system: { timed: [{ key: "a", edges: 1 }, { key: "b", edges: 1 }] }, update: async changes => { actor.system.timed = changes["system.timed"]; } };
+  const { clocksChanged, applyClocks } = new Function("fromUuidSync", `${CHAT.slice(at, stop).replace("export ", "")}; return { clocksChanged, applyClocks };`)(() => actor);
+  const seen = [...actor.system.timed];
+  const sent = [clocksChanged(seen, [...seen, { key: "slowed" }]), clocksChanged(seen, [...seen, { key: "guard-down" }]), clocksChanged(seen, [{ key: "a", edges: 2 }, seen[1]])];
+  for (const request of sent) await applyClocks("A", request);
+  check("each clock its own, whatever the sender had seen; one changed in its place", actor.system.timed.map(entry => `${entry.key}${entry.edges ?? ""}`), ["b1", "slowed", "guard-down", "a2"]);
+  check("sent so", CHAT.includes('type: "timed", actorUuid: actor.uuid, ...clocksChanged('), true);
+}
+
 // A card's own marks, by whoever pressed its button (2026-12-27): on a card the GM's client posted a player's write was refused, its price paid.
 {
   const straight = CHAT.split("\n").filter(line => /\b(message|card)\.setFlag\(SCOPE, (?!CLASH_FLAG|ATTACK_FLAG|MOMENT_FLAG|RESPONSES_FLAG|KARMIC_FLAG|OOS_OFFERS_FLAG|OOS_TAKEN_FLAG|SCAN_FLAG|DECLARATION_FLAG|INSTANTS_ON_FLAG|INSTANTS_PLAYED_FLAG|MANEUVER_USE_FLAG|key,|request\.key)[A-Z_]+_FLAG/.test(line));

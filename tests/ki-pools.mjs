@@ -107,13 +107,13 @@ const CH = read("module", "chat.mjs"), RT = read("module", "effects", "moments-r
 check("an effect's Ki price: payEffectKi at each place that pays one; the amount windows' chip; affordability by any pool",
   [(CH.match(/await payEffectKi\(/g) ?? []).length >= 18, (CH.match(/kiPay: true/g) ?? []).length >= 6,
    CH.includes('payer ? kiChipHtml("amountPool") : ""}<span class="dbu-amount-of">of ${max}</span></div>${'),
-   CH.includes("const pool = (!short && canPayKi(actor, cost)) ? await upkeepPool(actor, cost, item.name) : null;")
+   CH.includes("const pool = (!short && canPayKi(actor, cost)) ? await askPlayersKiPool(actor, { amount: cost, capacity: cost }, `${item.name} - kept up`) : null;")
      && CH.includes("const paidUp = Boolean(pool) && await payEffectKi(actor, cost,"),
    !CH.includes('"system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost')],
   [true, true, true, true, true]);
 check("a Triggered effect's script spending Ki: its price asked and paid elsewhere where chosen - an Automatic one's a loss",
   [RT.includes('price = await writeStateful(actor, slots, { paying: mode === "triggered" });'),
-   RT.includes("kiPool = (await askKiPool(actor, { amount: kiPrice, capacity: 0 })) || \"ki\";"),
+   RT.includes("kiPool = (await askPlayersKiPool(actor, { amount: kiPrice, capacity: 0 })) || \"ki\";"),
    RT.includes('if (kiPool === "dkp") updates["system.divineKi.value"]')], [true, true, true]);
 check("Energy Control's Homing: its chip beside the toggle, its pool to the payment",
   [UM.includes('(await import("./ki-pools.mjs")).kiChipHtml("energyHomingPool")'),

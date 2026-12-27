@@ -485,7 +485,7 @@ export function withJoiner(attack, entry, attacker, { ceiling = Infinity } = {})
   return {
     ...next,
     // Fake Out's: no more than 1.
-    energyCharges: (gained && !((technique.features ?? []).includes("fake-out") && charges)) ? Math.max(charges, Math.min(charges + gained, most)) : charges,
+    energyCharges: Math.min(gained ? Math.max(charges, Math.min(charges + gained, most)) : charges, (technique.features ?? []).includes("fake-out") ? 1 : Infinity),
     technique,
     advantages: [...(attack.advantages ?? []), ...entry.advantages],
     powerShotRanks: Math.min(featureRanks(technique.features, "power-shot"), POWER_SHOT_MAX_RANKS),

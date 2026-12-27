@@ -283,7 +283,7 @@ const check = (label, actual, expected) => {
       ? { combat: { started: true, combatant: { actor: turnOf } } }
       : { combat: null };
     const apply = new Function("setCondition", "lasting", "KINDS", "EDGES", "game",
-      `${body}\nreturn applyFeatureQualities;`)(
+      `const requestActorUpdate = (actor, changes) => actor.update(changes);\n${body}\nreturn applyFeatureQualities;`)(
         setCondition, lasting, KINDS, EDGES, globalThis.game);
     return apply(target, qualities, "Knockback").then(said => ({ target, said }));
   };
