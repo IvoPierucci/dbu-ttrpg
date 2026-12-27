@@ -7762,7 +7762,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         temporary: Number(item.system.temporary) || 0,
         temporaryStacks: Number(item.system.temporaryStacks) || 0,
         // The Characters it is held through (transformations.mjs ownersOf): each stack's, or the one chosen.
-        owners: file?.ownersFromFlag ? ownersOf(item, file).map(owner => ({ uuid: owner.uuid, name: owner.name, temporary: owner.temporary }))
+        owners: file?.ownersFromFlag ? ownersOf(item, file).map(owner => ({ uuid: owner.uuid, name: owner.name, temporary: owner.temporary, dna: Boolean(owner.dna) }))
           : null,
         ownerChoice: file?.ownerChoice ? { chosen: ownersOf(item, file)[0]?.uuid ?? "", options: game.actors.filter(actor => actor.id !== this.actor.id
           && ["character", "minion", "adversary", "fusion"].includes(actor.type)).map(actor => ({ uuid: actor.uuid, name: actor.name })) } : null,
@@ -7915,7 +7915,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   /** One of an Awakening's Characters let go (Release) - the Absorbed, the Merged: where they go is the table's. */
   static async _onReleaseTransformationOwner(event, target) {
     if (!this.isEditable) return;
-    return releaseOwner(this.actor, target.closest("[data-tf-id]")?.dataset.tfId, target.dataset.uuid);
+    return releaseOwner(this.actor, target.closest("[data-tf-id]")?.dataset.tfId, target.dataset.uuid, Number(target.dataset.at));
   }
 
   /**

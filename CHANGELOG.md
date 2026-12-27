@@ -36,6 +36,17 @@ What each version brought, in broad strokes. Every change is described in its co
 - A Shifting Buddy's Weapon is gone with the Combat Encounter. Nothing that regains Life or Ki lowers it where it is past the Maximum.
 - **Willpower (2)** rolls twice on a Saving Throw against a DC, and the windows of a Block, Power Flare, Saviour and a Saving Throw show the die as it is rolled.
 
+- **What is taken back gives back what it cost:** a Maneuver or Unique Ability priced per Tier, paid in Ki and then not made, gave 0 back. Its Ki Wager comes back with it, and an
+  upkeep's Stop gives back what paid it.
+- **An attack refused after its window** gives back what the window took (Greed's stacks, once-a-Round effects). Its preview no longer destroys an Integrated Item (Masterful
+  Integration), nor asks after the Allies of Baneful Black Magic. The Weapon of a Parry is asked before the Defend is paid. An Energy Charge that cannot be paid is not had.
+- **Out of sequence** Revert, the Surge, Disarm, Power Drain, Absorb, Possess and Unify take no Action. Long Transformation's Actions are asked for before anything is spent.
+- **Whoever an area catches** ("Add targets") is targeted as any: what answers being targeted, the Exploits it opens, Surging's Energy Charge for your Focus.
+- **Opponent** means Opponent in the lists that offer or reach them (Whack, Goof, Surging's Focus, Silent Footsteps, Demon-Raised...): your own Duplicates were among them.
+- **A Natural Result** is raised to 10 at most, as ruled. **Blessed by Fate (5)** takes back the stack of Chance its reroll gave once, not each time.
+- Radiant God (4) stops a Ki Surge's Ki on its card too. Direct Hit's 1/4 of the Capacity is rounded down. Time Lag and Time Prison take no Actions where the Ki is not there. The Ultra
+  Divine Water's Check turned round gives or takes the Awakening once. Power Channeler's Energy Charge adds to another's. Genes of a Dragon Clan spends once rolled.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

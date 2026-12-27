@@ -710,12 +710,13 @@ export async function ensureConditionAwakening(actor, conditionKey) {
 }
 
 /** One of an Awakening's Characters let go (Release): off its list, a stack of its Condition with it. */
-export async function releaseOwner(actor, itemId, uuid) {
+export async function releaseOwner(actor, itemId, uuid, place = -1) {
   const item = actor?.items.get(itemId);
   const file = fileOf(item);
   if (!item || !file?.ownersFromFlag) return;
   const list = Array.from(actor.getFlag("dbu-ttrpg", file.ownersFromFlag) ?? []);
-  const at = list.findIndex(entry => entry?.uuid === uuid);
+  // The one on the chip pressed: a Character Absorbed and a DNA Copy of them are two of one uuid.
+  const at = (list[place]?.uuid === uuid) ? place : list.findIndex(entry => entry?.uuid === uuid);
   if (at < 0) return;
   list.splice(at, 1);
   await actor.setFlag("dbu-ttrpg", file.ownersFromFlag, list);
@@ -1443,6 +1444,8 @@ export async function addTransformation(actor, id) {
   await makeTraits(actor, item, file);
   await stackPerks(actor, file, 0, stacksOf(item, file));
   await matchGroupTraits(actor);
+  // Spiritual Apprentice (2)'s for the first Stack: said - no window opens as something is had (the owner's); one more Stack asks it.
+  if (file.freeUniquePerStack) globalThis.ui?.notifications?.info(`${file.name}: one of its Unique Abilities without its TP Cost - add it on the Unique Abilities tab and tick Free on its sheet.`);
   return item;
 }
 
@@ -1597,6 +1600,14 @@ export async function gainTemporaryAwakening(actor, id, level = 1) {
   return had.update({ "system.stacks": (Number(had.system.stacks) || 0) + 1,
     "system.temporaryStacks": (Number(had.system.temporaryStacks) || 0) + 1,
     "system.temporary": Math.max(Number(had.system.temporary) || 0, level) });
+}
+
+/** One stack of a Temporary Awakening taken back - what gave it undone (the Ultra Divine Water's Check turned round); the last, the Awakening with it. */
+export async function loseTemporaryStack(actor, item) {
+  const stacks = (Number(item?.system?.stacks) || 0) - 1, temporary = Math.max(0, (Number(item?.system?.temporaryStacks) || 0) - 1);
+  if (!item || !actor?.items?.get(item.id)) return;
+  if (stacks <= 0) return removeTransformation(actor, item.id);
+  return item.update({ "system.stacks": stacks, "system.temporaryStacks": temporary, ...(temporary ? {} : { "system.temporary": 0 }) });
 }
 
 /**

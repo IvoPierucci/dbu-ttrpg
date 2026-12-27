@@ -4449,7 +4449,7 @@ allow counter.free;`).program.blocks[0].requires;
     [["1", "1"], ["chance", 3], true, [true, true, true], true]);
   check("its machinery: Lucky again for 2 Chance (no Chance from it); the lucky-higher Moment on a higher reroll (only where whoever's Lucky it was holds Blessed by Fate); the whole Wound Roll twice and the lower; the Natural Result up a Chance",
     [CH.includes("const LUCKY_CHANCE = \":chance\";"), CH.includes("return { verb: \"reroll\", forced: true, label: option.name, lucky: holder.uuid, noChance: byChance };"),
-     CH.includes("return (await firedFor(holder, \"lucky-higher\")) > 0;"),
+     CH.includes("return ((await firedFor(holder, \"lucky-higher\")) > 0) && room;") && CH.includes("if (reroll.chanceBack) chanceGained = false;"),
      // Ticked in Apply effects since 2026-12-12 (hitSpends, `blessedByFate`); rolled again here, nothing asked.
      CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("if (!own.blessedByFate) return 0;") && CH.includes("() => rollWound({ ...woundOptions, collect: false, carried: spentOn }));"),
      CH.includes("if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);"),
@@ -4490,7 +4490,7 @@ allow counter.free;`).program.blocks[0].requires;
     [true, [true, 3, true, true], [-1, true, true], [true, true], [true, true, true, true], true]);
   check("and its machinery: the Damage Attribute again from the hit; Allies left out; the Squares' clock; the lost Clash's Basic Attack; the heal's offers; Allies made and freed; Advancements' TP",
     [CH.includes('answer.marks.damageAttributeAgain = (Number(attack.damageAttributeAgain) || 0) + 1;'),
-     CH.includes("...(attack.sparedAllies ?? [])]);") && MN.includes("const spared = spareKiPerBaseTier ? await askSparedAllies(actor, title, spareKiPerBaseTier) : [];"),
+     CH.includes("...(attack.sparedAllies ?? [])]);") && MN.includes("const spared = (spareKiPerBaseTier && !declared.dry) ? await askSparedAllies(actor, title, spareKiPerBaseTier) : [];"),
      CH.includes('return { edge: "round", extra: rounds - 1, said: `for ${rounds} Combat Rounds` };'),
      CH.includes('grants: { roundFlag: "transfigurationLostRound" } } });'),
      CH.includes('grants: { giverFlag: { uuid: actor.uuid, flag: "whiteRisesRound" } } })));') && CH.includes("offerWhiteMagicHeal(message, target);"),

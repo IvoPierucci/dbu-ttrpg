@@ -1750,7 +1750,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   // Power Channeler's: its Energy Charge, and its Opponent no longer Studied once the attack is done.
   if (answers.channeler) {
     await actor.setFlag("dbu-ttrpg", "refined_channeler", round);
-    answers.earthlingCharge = answers.earthlingCharge || "Power Channeler";
+    answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Power Channeler");
     answers.unstudy = [...(declared.unstudy ?? []), { by: actor.uuid, uuid: target.uuid }];
   }
   delete answers.channeler;
@@ -5053,14 +5053,14 @@ async function askHeal(actor, maneuver) {
   // Namekian Genes' Genes of a Dragon Clan: "You may spend Adaptation Points when using the Healing Hands Unique Ability to increase the
   // amount of Life Points regained by your target(s) by 4(bT) for every Adaptation Point spent" - how many, asked.
   const adaptation = Number(actor.system.resources?.adaptation?.stacks) || 0;
-  let clanLife = 0;
+  let clanLife = 0, spendClan = null;
   if ((actor.system.effects?.slots?.["namekianGenes.dragon"] === true) && (adaptation > 0)) {
     const { askPlayerAmount, setResource, adaptationNote } = await import("./chat.mjs");
     const spent = Math.min(adaptation, await askPlayerAmount(actor, `${actor.name}: Genes of a Dragon Clan`, adaptation,
       "Adaptation Points - 4(bT) Life Points more each", { note: adaptationNote(adaptation) }));
     if (spent > 0) {
-      await setResource(actor, "adaptation", adaptation - spent);
       clanLife = spent * 4 * baseTier;
+      spendClan = () => setResource(actor, "adaptation", adaptation - spent);
     }
   }
 
@@ -5079,6 +5079,8 @@ async function askHeal(actor, maneuver) {
         ...(healerLife ? [{ label: "Healer (Surgency)", value: healerLife }] : []),
         ...(clanLife ? [{ label: "Genes of a Dragon Clan", value: clanLife }] : [])] } });
   if (!ready) return null;
+  // Spent as it is rolled - its window closed, nothing was.
+  await spendClan?.();
 
   return { uuids, dice: [dice, moreDice].filter(Boolean).join(" + "), modifier, modifierLabel,
     mightKi: chosen.might ? mightKi : 0, desperateKi, desperateFor, patch: chosen.patch, priestKi, priestLife, healerLife, clanLife };
@@ -6883,6 +6885,16 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Attacking Maneuver is being fed; every use after that only adds to the same one,
   // which is why it is settled before anything is paid for.
   if (maneuver.charge) {
+    const chargePrice = maneuverKiCost(maneuver, null, actor);
+    const unaffordable = priceShort(actor, maneuver, null, chargePrice);
+    if (unaffordable) {
+      ui.notifications.warn(`${actor.name}: ${maneuver.name} - ${unaffordable}.`);
+      return false;
+    }
+    // As it stood, for one whose price is put away.
+    const chargingBefore = foundry.utils.deepClone(actor.system.charging?.toObject?.() ?? actor.system.charging ?? {});
+    const openBefore = Number(actor.system.conditions?.["guard-down"]) || 0;
+    const casterBefore = actor.getFlag?.("dbu-ttrpg", "magicCasterEncounter") ?? "";
     const declared = await declareCharge(actor);
     if (!declared) return false;
     // Through another Maneuver that marks what it charges (chat.mjs markedEnergyCharge): its mark, and the Energy Charges it adds besides -
@@ -6893,8 +6905,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Out of sequence, its Action Cost is ignored (found 2026-12-25: Concentrated Blue's and any other's took it).
     if (!outOfSequence) await payActions(actor, maneuver);
     const divineBefore = Number(actor.system.divineKi?.value) || 0;
-    if (!await spendManeuverCost(actor, maneuver, maneuverKiCost(maneuver, null, actor))) {
+    if (!await spendManeuverCost(actor, maneuver, chargePrice)) {
       if (!outOfSequence) await refundActions(actor, actionCostOf(maneuver).amount, actionCostOf(maneuver).kind);
+      // Not paid, no Energy Charge: what it had declared taken back, its Guard Down with it.
+      await actor.update({ "system.charging": chargingBefore, "flags.dbu-ttrpg.magicCasterEncounter": casterBefore });
+      if ((Number(actor.system.conditions?.["guard-down"]) || 0) !== openBefore) await (await import("./conditions.mjs")).setCondition(actor, "guard-down", openBefore);
       return false;
     }
     // God Class Up's Berserker: paid in Divine Ki Points, an additional Energy Charge - Triggered, so asked; it counts as a use for
@@ -6943,7 +6958,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       return false;
     }
     if (!await unifyWilling(actor, aimed)) return false;
-    await payActions(actor, maneuver, actionsSpent);
+    if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);
     await recordManeuverUse(actor, maneuver);
     const card = await postManeuver(actor, maneuver);
     await recordManeuverType(actor, maneuver.type, { messageId: card?.id, maneuverId: maneuver.id });
@@ -6988,7 +7003,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       picked.push(ally);
     }
     if (!picked.length) return false;
-    await payActions(actor, maneuver, actionsSpent);
+    if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);
     await actor.update({ "system.actionsSpent.counter": (Number(actor.system.actionsSpent?.counter) || 0) + picked.length });
     await recordManeuverUse(actor, maneuver);
     const card = await postManeuver(actor, maneuver, { note: `${picked.length} Counter Action${(picked.length === 1) ? "" : "s"}: `
@@ -7025,7 +7040,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       ui.notifications.warn(refused);
       return false;
     }
-    await payActions(actor, maneuver, actionsSpent);
+    if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);
     await recordManeuverUse(actor, maneuver);
     await recordManeuverType(actor, maneuver.type);
     const { postAbsorbClash } = await import("./chat.mjs");
@@ -7046,7 +7061,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       ui.notifications.warn(refused);
       return false;
     }
-    await payActions(actor, maneuver, actionsSpent);
+    if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);
     await recordManeuverUse(actor, maneuver);
     await recordManeuverType(actor, maneuver.type);
     const { postPossessClash } = await import("./chat.mjs");
@@ -7065,7 +7080,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       ui.notifications.warn(refused);
       return false;
     }
-    await payActions(actor, maneuver, actionsSpent);
+    if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);
     await recordManeuverUse(actor, maneuver);
     await recordManeuverType(actor, maneuver.type);
     const { postDisarmClash } = await import("./chat.mjs");
@@ -7087,7 +7102,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         ui.notifications.warn(`Target the one to drain first.`);
         return false;
       }
-      await payActions(actor, maneuver, actionsSpent);
+      if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);
       await recordManeuverUse(actor, maneuver);
       await recordManeuverType(actor, maneuver.type);
       const { postDrainClash } = await import("./chat.mjs");
@@ -7111,7 +7126,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
     if (!await drainFrom(actor, grappled, maneuver, actionsSpent, into || null)) return false;
 
-    await payActions(actor, maneuver, actionsSpent);
+    if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);
     await recordManeuverUse(actor, maneuver);
     await recordManeuverType(actor, maneuver.type);
     return true;
@@ -7126,7 +7141,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Another picked there, or more Actions: held to what it would have been held to - asked as the window closes, before askTransformation
     // spends anything (Enhanced Transformation's Actions, counted in `actions`).
     const original = maneuver;
-    const vet = async (picked, actions) => {
+    const vet = async (picked, actions, longLevel = 0) => {
       if ((picked.itemId ?? "") !== (original.itemId ?? "")) {
         if (maneuverUsesLeft(actor, picked) <= 0) {
           ui.notifications.warn(`${actor.name} has no uses of ${picked.name} left.`);
@@ -7139,7 +7154,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         }
         if (!permitted(actor, picked)) return false;
       }
-      return outOfSequence || canAffordActions(actor, { ...picked, actionCost: actions });
+      // Long Transformation's Actions with its own - and alone out of sequence, which spares the Maneuver's and not those.
+      const needed = (outOfSequence ? 0 : actions) + longLevel;
+      return !needed || canAffordActions(actor, { ...picked, actionCost: needed });
     };
     // Granted for one thing only (`maneuver.into`): that Maneuver, none other at the window's foot.
     const into = await askTransformation(actor, maneuver, actionsSpent, { choices: maneuver.into ? [] : await transformingChoices(actor, maneuver), vet });
@@ -7198,7 +7215,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Suppression of Power (3): said.
     const locked = T.revertLockWarning(actor, picked);
     if (locked) ui.notifications.warn(locked);
-    await payActions(actor, maneuver, actionsSpent);
+    if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);
     await recordManeuverUse(actor, maneuver);
     const left = picked.map(id => actor.items.get(id)).filter(Boolean);
     const names = left.map(item => item.name);
@@ -7219,7 +7236,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if (maneuver.divineMovement) {
     const { takeDivineMovement } = await import("./chat.mjs");
     if (!await takeDivineMovement(actor, maneuver)) return false;
-    await payActions(actor, maneuver);
+    if (!outOfSequence) await payActions(actor, maneuver);
     await recordManeuverType(actor, maneuver.type);
     return true;
   }
@@ -7252,7 +7269,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Its price in stacks (`stacksCost` - I'm Shining!! (4)'s 2 Dama Charges), paid once it is taken.
     const [stack, many] = String(getTrait(maneuver.id)?.stacksCost ?? "").trim().split(/\s+/);
     if (stack) await (await import("./chat.mjs")).spendStacks(actor, stack, Number(many) || 1);
-    await payActions(actor, maneuver);
+    if (!outOfSequence) await payActions(actor, maneuver);
     await recordManeuverUse(actor, maneuver);
     await recordManeuverType(actor, maneuver.type);
     return true;
@@ -7684,9 +7701,14 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Made from its Declaration card: the window as it was answered (maneuvers.mjs restoreAttackWindowForm) - its Maneuver and Signature
     // fixed (not `switchable`).
     if (make?.form) attackWindow.restore = make.form;
+    // What answering it takes - Greed's stacks, an effect's once a Round -, given back with the rest should the attack not be made (`undo`).
+    // Read as its window closes (`answered`), so that what another changed while it was open is left alone.
+    let beforeWindow = null;
     declared = await declareAttack(locked, foundationsOffered, actor,
       { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}), window: attackWindow,
-        ...(declareOnly ? { declareOnly: true } : {}) });
+        ...(declareOnly ? { declareOnly: true } : {}), answered: () => { if (undo && !declareOnly) beforeWindow ??= declarationSnapshot(actor); },
+        // What is asked and taken before the window itself (Entrusted (4)'s Capacity, Power of Movement's): back should it be closed, too.
+        took: before => { if (undo && !declareOnly) undo.snapshot = beforeWindow = before; } });
     if (!declared) return false;
     // Another Attacking Maneuver or Signature picked in the window: the use made again with it - nothing was paid yet.
     // The window kept open and drawn again with it (maneuvers.mjs attackWindowWait) - closed if that use never draws it.
@@ -7716,7 +7738,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // What it may take from here on, kept to give back should it not be made after all (the user's, 2026-12-04: refused out of Melee
     // Range after an effect was ticked, and its use spent all the same) - useManeuver's `undo`.
     if (undo) {
-      undo.snapshot = declarationSnapshot(actor);
+      undo.snapshot = beforeWindow ?? declarationSnapshot(actor);
       // And the Life Points its own effects took (Apoplectic Beast's, Ferocious Assault's, Questing Wisdom's...), as they stand then.
       undo.lifePaid = () => Number(declared?.lifePaid) || 0;
       // And a Vehicle's, Way of the Pilot's.

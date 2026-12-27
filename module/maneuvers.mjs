@@ -2485,7 +2485,7 @@ async function askShapedArea(actor, declared, { title, flag, slot, encounter = f
   }, { slot });
   if (!shapes.includes(shape)) return declared;
   await actor.setFlag("dbu-ttrpg", flag, when);
-  const spared = spareKiPerBaseTier ? await askSparedAllies(actor, title, spareKiPerBaseTier) : [];
+  const spared = (spareKiPerBaseTier && !declared.dry) ? await askSparedAllies(actor, title, spareKiPerBaseTier) : [];
   return { ...declared, area: { shape, ...(magnitude ? { magnitude } : {}) }, areaAdded: true, ...(spared.length ? { sparedAllies: spared } : {}) };
 }
 
@@ -3063,6 +3063,9 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
   const paidKey = `${actor?.uuid}:${maneuver?.id ?? maneuver?.name}`;
   DIVINE_PAID.delete(paidKey);
   STAMINA_PAID.delete(paidKey);
+  KI_PAID.set(paidKey, { cost: 0, capacity: 0 });
+  // Its Ki Wager paid apart (below), before the rest of it: kept while that is paid.
+  if (!maneuver?.restOfApart) KI_PAID.delete(`${paidKey}.wager`);
   (await import("./vehicles.mjs")).forgetVehiclePaid(paidKey);
   if (vehicle) return (await import("./vehicles.mjs")).spendVehicleCost(actor, vehicle, maneuver, costOverride ?? maneuver.kiCost ?? 0);
   const capacityCost = Number.isFinite(maneuver?.capacityCost) ? maneuver.capacityCost : null;
@@ -3103,7 +3106,7 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
   if (apart) {
     const wager = { id: `${maneuver.id}.wager`, name: maneuver.name, costPool: maneuver.wagerPool || ((pool === "ns") ? "ns" : "ki") };
     if (!await spendManeuverCost(actor, wager, apart)) return false;
-    const rest = { ...maneuver, wagerApart: 0, wagerPool: "", kiFloor: Math.max(0, (Number(maneuver.kiFloor) || 0) - apart),
+    const rest = { ...maneuver, restOfApart: true, wagerApart: 0, wagerPool: "", kiFloor: Math.max(0, (Number(maneuver.kiFloor) || 0) - apart),
       ...((capacityCost !== null) ? { capacityCost: Math.max(0, capacityCost - apart) } : {}) };
     if (await spendManeuverCost(actor, rest, cost - apart)) return true;
     await refundManeuverCost(actor, { ...wager, kiCost: apart });
@@ -3183,6 +3186,7 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
   // What the Stamina paid of it, so cancelling it gives that back to the Stamina and not to the Ki Points.
   const fromStamina = Math.max(0, staminaBefore - staminaLeft(actor));
   if (fromStamina) STAMINA_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, fromStamina);
+  KI_PAID.set(paidKey, { cost, capacity: Math.max(0, fromCapacity - fromStamina) });
   return true;
 }
 
@@ -3192,6 +3196,9 @@ const STAMINA_PAID = new Map();
 /** Give back the Ki Points a Maneuver cost, when it is cancelled before resolving. */
 /** What was last paid in Divine Ki for a Maneuver, so taking it back gives back Divine Ki. */
 const DIVINE_PAID = new Map();
+
+/** And in Ki Points, with the Capacity it took: what a Maneuver came to when it was paid - a refund read the listed price, nothing for one priced per Tier. */
+const KI_PAID = new Map();
 
 /** The pools a price comes out of, as they stand - read again after paying, for what the paying took (paidSince). */
 export function poolSnapshot(actor) {
@@ -3231,17 +3238,24 @@ export async function refundManeuverCost(actor, maneuver) {
     if (maneuver.paidBy.divine) DIVINE_PAID.set(key, maneuver.paidBy.divine);
     if (maneuver.paidBy.stamina) STAMINA_PAID.set(key, maneuver.paidBy.stamina);
   }
+  // Its Ki Wager paid apart: back to what paid that.
+  const wagerKey = `${actor.uuid}:${maneuver.id ?? maneuver.name}.wager`;
+  if (KI_PAID.has(wagerKey)) await refundManeuverCost(actor, { id: `${maneuver.id ?? maneuver.name}.wager`, name: maneuver.name, kiCost: KI_PAID.get(wagerKey).cost });
   // Paid by the Vehicle its maker Pilots (vehicles.mjs): given back to it.
   if (await (await import("./vehicles.mjs")).refundVehicleCost(actor, maneuver)) return;
   const divine = DIVINE_PAID.get(`${actor.uuid}:${maneuver.id ?? maneuver.name}`);
   if (divine) {
     DIVINE_PAID.delete(`${actor.uuid}:${maneuver.id ?? maneuver.name}`);
+    KI_PAID.delete(`${actor.uuid}:${maneuver.id ?? maneuver.name}`);
     return (await import("./conditions.mjs")).writeOn(actor, {
       "system.divineKi.value": Math.min(Math.max(divine.had ?? 0, actor.system.divineKi?.max ?? Infinity), (actor.system.divineKi?.value ?? 0) + divine.cost),
       "system.capacity.spent": Math.max(0, actor.system.capacity.spent - divine.capacity)
     });
   }
-  const cost = maneuver.kiCost ?? 0;
+  // As it was paid, where it was here - else what whoever takes it back says.
+  const kiPaid = KI_PAID.get(`${actor.uuid}:${maneuver.id ?? maneuver.name}`) ?? null;
+  KI_PAID.delete(`${actor.uuid}:${maneuver.id ?? maneuver.name}`);
+  const cost = kiPaid ? kiPaid.cost : (maneuver.kiCost ?? 0);
   if (cost <= 0) return;
   // The Narrative Stamina that paid part of it, back to the Stamina; the rest back to the Ki Points and the Capacity.
   const key = `${actor.uuid}:${maneuver.id ?? maneuver.name}`;
@@ -3255,7 +3269,7 @@ export async function refundManeuverCost(actor, maneuver) {
     "system.ki.value": restored,
     // The Capacity it used is released too, or a cancelled Maneuver would still
     // count against what may be spent this round.
-    "system.capacity.spent": Math.max(0, actor.system.capacity.spent - fromKi),
+    "system.capacity.spent": Math.max(0, actor.system.capacity.spent - (kiPaid ? kiPaid.capacity : fromKi)),
     ...(fromStamina ? { "system.narrativeStamina.value": staminaLeft(actor) + fromStamina } : {})
   });
 }
@@ -3623,12 +3637,17 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
     return answered ? { ...answered, declaredOnly: true } : null;
   }
   // Entrusted (4): Full Wager and All or Nothing, asked before the Ki Wager is.
+  const { declarationSnapshot } = await import("./use-maneuver.mjs");
+  const first = limits.took ? declarationSnapshot(actor) : null;
   const allIn = await askEntrustedAllIn(actor, maneuver);
   if (allIn === null) return null;
   maneuver = await askPowerOfMovement(actor, allIn);
+  if (first && (JSON.stringify(first) !== JSON.stringify(declarationSnapshot(actor)))) limits.took(first);
   const picked = await pickProfile(maneuver, foundations, actor, limits);
   // Another Attacking Maneuver or Signature picked in the window: nothing declared, the use made again with it (use-maneuver.mjs).
   if (picked?.switchTo) return { switchTo: picked.switchTo };
+  // What the answers take from here on is the declaration's: whoever may give it back reads what they had now.
+  if (picked) limits.answered?.();
   const declared = (picked && maneuver.entrustedAllIn)
     ? { ...picked, entrustedAllIn: true, ...(maneuver.tensionCharges ? { tensionCharges: maneuver.tensionCharges } : {}) }
     : picked;
@@ -6463,6 +6482,8 @@ export async function askMasterfulCharge(actor, declared) {
     options: [...items.map(item => ({ value: item.id, label: `Destroy ${item.name}` })), { value: "none", label: "No" }] });
   const item = items.find(each => each.id === picked);
   if (!item) return declared;
+  // The window's preview: the Charge shown, nothing destroyed - the Item is a document of its own, past what the rehearsal holds back.
+  if (declared.dry) return { ...declared, integrationCharge: true };
   await actor.setFlag("dbu-ttrpg", "masterfulRound", round);
   await destroyIntegrated(actor, item);
   if (["weapon", "apparel"].includes(integratedKind(item))) await masterfulMove(actor, item);

@@ -336,6 +336,10 @@ function given(id, { equipped = true, storedIn = "" } = {}) {
   face = 5;
   const still = await evaluateCheck(who, 5, "", null, {});
   check("and nothing moved is the die as rolled", [still.natural, still.naturalShift], [5, 0]);
+  // "Natural Result raises affect only the Base Die, and never go above 10" (docs/RULINGS.md; found 2026-12-27).
+  face = 9;
+  const over = await evaluateCheck(who, 5, "", null, { naturalAdd: 3 });
+  check("raised, no higher than 10 - nor the total by more", [over.natural, over.naturalShift], [10, 1]);
 
   // Karmic Chance: the new die moved as the old one was, and the total right.
   const rerollBaseDie = new Function("Roll", "DBUCharacterData", "keepTheFirstRoll", "partLine",

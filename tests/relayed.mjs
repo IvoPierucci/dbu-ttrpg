@@ -63,5 +63,9 @@ check("the GM's socket carries every relayed edit through it",
   check("Now's Your Chance! reads the attack again before it writes", part(DESP, "nowsYourChance").includes('const now = message.getFlag?.("dbu-ttrpg", "attack") ?? attack;'), true);
 }
 
+// "Opponent" is asked as one (docs/RULINGS.md): a Duplicate is neither its Master's Ally nor their Opponent, and `!allies.has` took it for one.
+check("nobody listed as an Opponent for not being an Ally", CHAT.split("\n").filter(line => /!allies\.has\(/.test(line)).map(line => line.trim().slice(0, 90)),
+  CHAT.split("\n").filter(line => /!allies\.has\(/.test(line) && line.includes("`flags.${SCOPE}.studied`")).map(line => line.trim().slice(0, 90)));
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

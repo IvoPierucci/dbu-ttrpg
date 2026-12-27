@@ -326,6 +326,16 @@ const ADV = await import(modUrl("adversary.mjs"));
   await MAN.refundManeuverCost(auto, { id: "wave", name: "Wave", kiCost: 25 });
   check("cancelled: what the Stamina paid back to the Stamina, the rest to the Ki Points and the Capacity", state(auto), [50, 10, 0]);
 
+  // A price per Tier: the listed `kiCost` is 0, and what comes back is what was paid - its Ki Wager paid apart with it (2026-12-27).
+  const tiered = foe({ stamina: 0 });
+  await MAN.spendManeuverCost(tiered, { id: "afterimage", name: "Afterimage", kiCost: 0, kiCostPerBaseTier: 3 }, 12);
+  await MAN.refundManeuverCost(tiered, { id: "afterimage", name: "Afterimage", kiCost: 0, kiCostPerBaseTier: 3 });
+  const apart = foe({ stamina: 6, mode: "ask" });
+  await MAN.spendManeuverCost(apart, { id: "blast", name: "Blast", costPool: "ki", wagerPool: "ns", wagerApart: 6 }, 16);
+  const between = state(apart);
+  await MAN.refundManeuverCost(apart, { id: "blast", name: "Blast", kiCost: 0 });
+  check("taken back: what was paid, whatever its file lists; a Ki Wager paid apart, too", [state(tiered), between, state(apart)], [[50, 0, 0], [40, 0, 10], [50, 6, 0]]);
+
   const short = foe({ ki: 5, stamina: 10 });
   check("counted with the Ki Points: enough between them is enough, not more", [await MAN.spendManeuverCost(short, { name: "A" }, 15), state(short),
     await MAN.spendManeuverCost(foe({ ki: 5, stamina: 10 }), { name: "B" }, 16)], // the 5 the Ki Points paid counted against the Capacity, the 10 of Stamina not

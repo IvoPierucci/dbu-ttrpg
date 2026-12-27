@@ -240,7 +240,7 @@ check("and the Damage Categories",
   check("and a penalty cannot take it under", natural(7, -6, 5), 5);
 
   check("the floor is taken last",
-    /const natural = Math\.max\(adjusted, minimumNatural\);/.test(CHAT), true);
+    /const natural = Math\.max\(Math\.min\(adjusted, Math\.max\(10, rolled\)\), minimumNatural\);/.test(CHAT), true);
   check("and the Strike Roll is told about it",
     /minimumNatural: profileFor\(attack\)\?\.minimumNatural \?\? 0/.test(CHAT), true);
 

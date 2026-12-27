@@ -448,6 +448,10 @@
         {{/if}}
         {{#if row.sheathedName}}<span class="gear-type">in {{row.sheathedName}}</span>{{/if}}
         {{#if row.poisoned}}<span class="gear-type">Poisoned</span>{{/if}}
+        {{#if row.crystalBall}}
+        <button type="button" class="gear-act" data-action="crystalBall" data-item-id="{{row.itemId}}"
+                data-tooltip="Spiritual Weapon: a Crystal Ball too. Use Magic Check (Expert): passed, you may use Second Sight through it">Second Sight</button>
+        {{/if}}
         {{#if row.integrated}}
         <span class="gear-type" data-tooltip="Part of the character: Active is Unsheathed, Inactive Sheathed; an attack with it Armed or Unarmed">Integrated{{#if row.active}} &middot; Active{{/if}}</span>
         <button type="button" class="gear-act" data-action="switchIntegrated" data-item-id="{{row.itemId}}"

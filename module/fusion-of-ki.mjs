@@ -233,7 +233,8 @@ export async function endKiFusion(actor) {
     // "If either of the Linked Characters are in a Transformation, they must make a Stress Test. If they fail ... Stress Exhaustion."
     const { forcedStressTest } = await import("./chat.mjs");
     const { transformationsInUse, kindOf, fileOf } = await import("./transformations.mjs");
-    for (const self of pair) {
+    // The Combat Encounter over with it: no turn left for its Stress Exhaustion to end with.
+    for (const self of game.combat?.started ? pair : []) {
       if (transformationsInUse(self).some(item => kindOf(fileOf(item)) !== "awakening")) await forcedStressTest(self, "Fusion of Ki ended");
     }
     return true;

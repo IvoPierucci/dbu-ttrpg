@@ -1225,7 +1225,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("not made: the Vehicle's Life Points Way of the Pilot took given back, to its most", vehicleWritten?.["system.life.value"], 50);
   const USE = read("module", "use-maneuver.mjs");
   check("its point kept as its window closes, with the Life Points paid since; given back by useManeuver where it was not made",
-    [USE.includes("undo.snapshot = declarationSnapshot(actor);"), USE.includes("undo.lifePaid = () => Number(declared?.lifePaid) || 0;"),
+    [USE.includes("undo.snapshot = beforeWindow ?? declarationSnapshot(actor);") && USE.includes("beforeWindow ??= declarationSnapshot(actor); },"), USE.includes("undo.lifePaid = () => Number(declared?.lifePaid) || 0;"),
      USE.includes("if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0, vehiclePaid: undo.vehiclePaid?.() ?? null });")], [true, true, true]);
   const MAN = read("module", "maneuvers.mjs");
   check("Apoplectic Beast's and Ferocious Assault's Life Points carried on the attack, and Questing Wisdom's and Way of the Warrior's",
