@@ -240,7 +240,7 @@ Built from dbu-rpg.com/formation/ (the owner's link). tests/evolved.mjs checks i
 - **Readings, mine:**
   - Source of Love (4) counts in every effect that names the Personality Modifier, the Damage Attribute among them; not in Hyped's own bonus. Style of Formation, never Mastered, has none of it.
   - Love-Struck and Power of Love (6)'s mark keep the amount worked out as they are given.
-- **The table's:** Storm of Love (4) for anything but a Counter Maneuver; (2) in your own turn; Wild Love (3) on a Signature Technique made through the Exploit.
+- **The table's:** Storm of Love (4) for anything but a Counter Maneuver; (2) in your own turn.
 
 ### Brilliant Evolution: what is left (2026-12-23, Ivo's Claude)
 Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry. The owner's rulings: docs/RULINGS.md, Transformations.
@@ -303,6 +303,8 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's sixteenth pass. For whoever writes code: what a Critical Result adds to a roll goes in rollSide's `criticalParts`, never onto the total after it
+  (criticalBrings: every way of settling a roll again reads it from there); an Exploit's attack carries `exploit` through useTechnique.
 - **2026-12-27 (Ivo's Claude):** the review's fifteenth pass. For whoever writes code: a Strike Roll of an attack made again takes its dice from `attackStrikeDice` (through `strikeAgain`), and a
   Resource written with fewer stacks takes its clocks through `clocksSpent` (durations.mjs).
 - **2026-12-27 (Ivo's Claude):** the review's fourteenth pass. For whoever writes code: what a window's answer writes on an attack's card starts from the card read AFTER the window

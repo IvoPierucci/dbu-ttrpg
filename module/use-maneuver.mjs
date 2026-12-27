@@ -277,7 +277,7 @@ function bestialGrantOf(actor, maneuver) {
   return ((grantor.system?.other || getTrait(grantor.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.owner || "") === "bestial") ? grantor : null;
 }
 
-function permitted(actor, maneuver) {
+export function permitted(actor, maneuver) {
   const slots = actor.system.effects?.slots;
 
   if (actor.system.defeated) {
@@ -6566,7 +6566,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
                                                     portal = false, combo = false, spiritSword = null,
                                                     extraTargets = [], armedAs = "", extraCharges = 0,
                                                     kiLinkTo = "", techniqueExtras = null, undo = null,
-                                                    declareOnly = false, make = null, ferocious = false } = {}) {
+                                                    declareOnly = false, make = null, ferocious = false, exploit = null } = {}) {
   if (!actor || !maneuver) return false;
   // The Maneuver used, as it was handed over - what its Declaration card makes again (the Signature Technique Maneuver, not the Technique).
   const originalItemId = maneuver.itemId ?? "";
@@ -9397,7 +9397,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         ...(portal ? { portal: true } : {}), ...(spiritSword ? { spiritSword } : {}),
         ...(extraTargets.length ? { extraTargets: [...(declared.extraTargets ?? []), ...extraTargets] } : {}) },
         // God Strike: "use the Basic Attack Maneuver as an Out-of-Sequence Maneuver".
-        { modifiers: [...appliedModifiers(modifiers), ...drawn.rows], asOutOfSequence: outOfSequence || Boolean(maneuver.godStrike),
+        { modifiers: [...appliedModifiers(modifiers), ...drawn.rows], asOutOfSequence: outOfSequence || Boolean(maneuver.godStrike), ...(exploit ?? {}),
           // Declared first (the user's, 2026-12-05): the card it was declared on carries on as its attack.
           ...(make?.messageId ? { declarationCard: game.messages?.get(make.messageId) ?? null } : {}) })
     // A Movement card carries whether Rapid Movement was paid for, because the Dodge
@@ -9428,6 +9428,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
           store: moving.store ? { itemId: moving.store.id, ki: moving.fromStore } : null
         }
       });
+
+  // Punisher Guard, provoked by it: held for that Basic Attack, as an Exploit's own Basic Attack is (chat.mjs takeOutOfSequence).
+  if (exploit?.provokedBy?.messageId && card?.getFlag) {
+    await (await import("./chat.mjs")).punisherExploited(card, actor, exploit.provokedBy, Number(card.getFlag("dbu-ttrpg", "attack")?.paid?.ki) || 0);
+  }
 
   // Recorded once the card exists, since which card an Instant was played on is part
   // of the rule: an Out-of-Sequence Maneuver this one offers is not a way out from
@@ -10201,7 +10206,7 @@ export async function useAsInstant(actor, itemId) {
 export async function useTechnique(actor, itemId, { atFeature = false, via = "", outOfSequence = false,
                                                   targetUuid = "", presetThrown = null, volleyball = null,
                                                   meteor = "", spiritSword = null, extraTargets = [],
-                                                  armedAs = "", extraCharges = 0, extras = null, determined = false } = {}) {
+                                                  armedAs = "", extraCharges = 0, extras = null, determined = false, exploit = null } = {}) {
   const door = actor?.items?.find(item => (item.type === "maneuver") && item.system.signatureTechnique);
   if (!door) {
     ui.notifications.warn(`${actor?.name ?? "This character"} has no Signature Technique Maneuver. `
@@ -10213,7 +10218,7 @@ export async function useTechnique(actor, itemId, { atFeature = false, via = "",
   // Made in the Determined State for its duration (declarationTaken).
   if (determined) extras = { ...(extras ?? {}), determinedFor: true };
   return useManeuver(actor, definitionOf(door), { atFeature, techniqueId: itemId, via, outOfSequence,
-    targetUuid, presetThrown, volleyball, meteor, spiritSword, extraTargets, armedAs, extraCharges, techniqueExtras: extras });
+    targetUuid, presetThrown, volleyball, meteor, spiritSword, extraTargets, armedAs, extraCharges, techniqueExtras: extras, exploit });
 }
 
 /**

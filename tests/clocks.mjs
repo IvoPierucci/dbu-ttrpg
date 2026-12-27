@@ -244,6 +244,26 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
       turned({ strike: pair("botch", "botch") }), turned({ dodge: pair("critical", "") }), turned({ strike: pair("", "botch") }, { hostileChased: true }), turned({})], [true, true, false, false, false, false]);
   }
 
+  // An Exploit's attack, whichever it is, and what it took; an area's targets as those it was aimed at.
+  {
+    const text = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n"), USE = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+    const part = (from, to = "\n}\n") => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)) + to.length);
+    check("a Signature Technique through the Exploit is one of its attacks", [part("async function takeTechniqueOffer(").includes("viaExploit: true,"), USE.includes("...(exploit ?? {}),")], [true, true]);
+    check("nobody Defeated or Sleeping is offered an Exploit, or takes one", [part("async function offerExploits(").includes('if (other.system?.defeated || !permits(other.system?.effects?.slots, "maneuvers")) continue;'),
+      text.includes('if (!(await import("./use-maneuver.mjs")).permitted(actor, maneuver)) return;')], [true, true]);
+    const adding = part("async function addAreaTargets(");
+    check("added to an area: the Vehicle for its crew, its Pilot's answer, Hidden's count", [adding.includes("vehicleTargets(null, chosen.caught"), adding.includes("vehicleDefences(addedActors)"), adding.includes("await countHiddenAttack(attacker, other);")], [true, true, true]);
+    const { vehicleTargets } = await import(modUrl("vehicle-crew.mjs"));
+    const worldActors = globalThis.game.actors, car = { uuid: "Actor.car", name: "Car", type: "vehicle", system: { crew: { pilot: "Actor.pilot", passengers: ["Actor.rider"] } } };
+    globalThis.game.actors = [car];
+    known.set("Actor.pilot", { uuid: "Actor.pilot", name: "Pilot" }); known.set("Actor.rider", { uuid: "Actor.rider", name: "Rider" }); known.set("Actor.foe", { uuid: "Actor.foe", name: "Foe" });
+    const caught = vehicleTargets(null, ["pilot", "rider", "foe"].map(id => ({ uuid: `Actor.${id}`, name: id }))).extraTargets.map(entry => entry.uuid);
+    globalThis.game.actors = worldActors;
+    check("a Pilot and a Passenger caught: their Vehicle, once", caught, ["Actor.car", "Actor.foe"]);
+    const steadfast = part("export async function rollSteadfastCheck(");
+    check("a Steadfast Check written before what failing it does", steadfast.lastIndexOf("await actor.update(updates);") < steadfast.lastIndexOf("await steadfastFailed("), true);
+  }
+
   // Deeper Enhancement bought twice: a clock for each stack, and cast again it is what was bought, not added.
   const caster = who("caster"), ally = who("ally");
   Object.assign(caster.system, { ki: { value: 50 }, capacity: { spent: 0 }, usedManeuvers: [], tierOfPower: 1 });

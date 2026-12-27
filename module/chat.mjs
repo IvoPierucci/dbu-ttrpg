@@ -10354,6 +10354,8 @@ async function offerExploits(card, actor, maneuver, { not = "" } = {}) {
     if (!other || (!isCharacter(other))) continue;
     if ((other.uuid === actor.uuid) || (other.uuid === not)) continue;
     if (marked.has(other.uuid)) continue;
+    // Who can use no Maneuver at all - Defeated, Sleeping - is offered none.
+    if (other.system?.defeated || !permits(other.system?.effects?.slots, "maneuvers")) continue;
     if (!other.items.some(item => (item.type === "maneuver") && item.system.exploit)) continue;
     // "All adjacent Opponents", "any Opponent whose Melee Range you left": never an Ally (allies.mjs).
     if (!areOpponents(other, actor)) continue;
@@ -17968,6 +17970,8 @@ function steadButtons(message, holder, offer, row) {
       await requestActorUpdate(ally, { [`flags.${SCOPE}.pinpointSteadRound`]: roundKey() });
       requestEdit(message, { type: "offer", offer: { ...offer, actorUuid: ally.uuid, actorName: ally.name,
         reason: `Pinpoint Combat - in ${holder.name}'s stead`, stead: true, counterPaid: whose === "mine",
+        // Whose Counter Action it took, for what gives it back (exploitUndoneButtons).
+        ...((whose === "mine") ? { exploitPrice: { by: holder.uuid } } : {}),
         grants: { ...(offer.grants ?? {}), portal: true } } });
     });
     row.append(button);
@@ -20306,7 +20310,7 @@ export async function postPunisherGuard(actor, maneuver, target) {
  * Maneuver as an Out-of-Sequence Maneuver targeting that Opponent" - offered on the card, Violent Punishment's Energy
  * Charge with it, and their attack held until it is done with.
  */
-async function punisherExploited(card, exploiter, provokedBy, ki) {
+export async function punisherExploited(card, exploiter, provokedBy, ki) {
   const source = game.messages.get(provokedBy?.messageId ?? "");
   const punish = source?.getFlag(SCOPE, PUNISH_FLAG);
   if (!punish || punish.exploited || punish.unanswered || (exploiter.uuid !== punish.targetUuid)) return;
@@ -31551,7 +31555,13 @@ function exploitUndoneButtons(message, container, attack) {
       if (!now || now.result || now.icCancelled || (actor.getFlag?.(SCOPE, "exploitUndoneRound") === roundKey())) return;
       await requestActorUpdate(actor, { [`flags.${SCOPE}.exploitUndoneRound`]: roundKey() });
       await spendStacks(actor, price.name, price.count);
-      await regainRefund(attacker, now.refund ?? now.paid ?? {});
+      // With the Ki Points paid in place of its Counter Action (Cerealian-Raised (3)): one refund, the second would be worked out before the first is back.
+      const given = now.refund ?? now.paid ?? {}, instead = now.exploitPrice?.paid ?? {};
+      await regainRefund(attacker, { ...given, ...Object.fromEntries(["ki", "capacity", "divine", "stamina"].map(key =>
+        [key, (Number(given[key]) || 0) + (Number(instead[key]) || 0)])) });
+      // The Counter Action of the Ally in whose stead it was used (Pinpoint Combat (3)): theirs back.
+      const lender = fromUuidSync(now.exploitPrice?.by ?? "");
+      if (lender) await refundActions(lender, 1, "counter");
       // And the Counter Action it took - of the Encounter it was spent in, not a Round gone by.
       const spent = Number(attacker.system.actionsSpent?.counter) || 0;
       if (["power", "adaptation"].includes(now.exploitPaidBy)) await counterBack(attacker, now.exploitPaidBy);
@@ -35249,7 +35259,10 @@ async function takeTechniqueOffer(message, actor, offer) {
     outOfSequence: true, targetUuid: offer.targetUuid ?? "",
     // Variable Champion (2)'s: Armed or Unarmed, and an Energy Charge.
     armedAs: offer.grants?.armedOnly ? "armed" : offer.grants?.unarmed ? "unarmed" : "",
-    extraCharges: Number(offer.grants?.charges) || 0, determined: Boolean(offer.grants?.determined) });
+    extraCharges: Number(offer.grants?.charges) || 0, determined: Boolean(offer.grants?.determined),
+    // "Attacking Maneuvers made through the Exploit Maneuver": this one as its Basic Attack is, with what provoked it and what it took.
+    ...((offer.technique.via === "exploit") ? { exploit: { provokedBy: offer.provokedBy ?? null, viaExploit: true,
+      exploitCounter: Number(offer.exploitCounter) || 0, exploitPaidBy: offer.exploitPaidBy ?? "", exploitPrice: offer.exploitPrice ?? null } } : {}) });
   if (used) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
   if (used && offer.grants?.feline) await requestActorUpdate(actor, { [`flags.${SCOPE}.felineRound`]: roundKey() });
   if (used && offer.grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.roundFlag}`]: roundKey() });
@@ -35755,6 +35768,8 @@ async function takeOffer(message, actor, offer, undo = {}) {
   // costs its own Counter Action - an Out-of-Sequence Maneuver waives an Action Cost, and
   // this one is not the Out-of-Sequence Maneuver, it is what hands one over.
   if (maneuver.exploit) {
+    // As any Maneuver from the sheet: Defeated, Sleeping, a Counter Maneuver given up till their next turn...
+    if (!(await import("./use-maneuver.mjs")).permitted(actor, maneuver)) return;
     // Hidden: "You do not trigger the Exploit Maneuver from any Oblivious Characters" - whatever offered it.
     const provoker = fromUuidSync(offer.targetUuid ?? "");
     if (provoker && (provoker.system?.hiddenFrom ?? []).some(entry => entry?.uuid === actor.uuid)) {
@@ -35833,9 +35848,11 @@ async function takeOffer(message, actor, offer, undo = {}) {
       const pay = await askPlayerChoice(actor, `${actor.name}: Cerealian-Raised`,
         [{ value: "counter", label: "A Counter Action" }, { value: "ki", label: `${cerealianCost} Ki Points (1/Round)` }]);
       if (!pay) return;
+      const poolsBefore = poolSnapshot(actor);
       if ((pay === "ki") && await spendManeuverCost(actor, { name: "Cerealian-Raised" }, cerealianCost)) {
+        const spentOnIt = paidSince(actor, poolsBefore);
         await actor.setFlag(SCOPE, "cerealianExploitRound", roundKey());
-        offer = { ...offer, counterPaid: true };
+        offer = { ...offer, counterPaid: true, exploitPrice: { paid: spentOnIt } };
       }
     }
     // Genetic Focus: Cerealian (4): "If an Opponent triggers your Exploit Maneuver, you may spend 2 Adaptation Points to use the Exploit
@@ -36285,6 +36302,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
         viaExploit: Boolean(offer.exploited),
         exploitCounter: Number(offer.exploitCounter) || 0,
         exploitPaidBy: offer.exploitPaidBy ?? "",
+        exploitPrice: offer.exploitPrice ?? null,
         reflecting,
         // Shaped like the Modifier Maneuvers applied at the door, because they are the
         // same thing to this attack: a named change with a row of its own.
@@ -36518,7 +36536,7 @@ export async function postAttack(actor, target, maneuver,
                                    rapidFist = false, angryNatural = 0, naturalUp = 0, profileCritical = false, adamantineHeal = false, piloting = null,
                                    energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "",
                                    divineWound = false, determinedNow = false, windowPicks = null, pendingUse = null, flexibleProfile = false },
-                                 { asOutOfSequence = false, provokedBy = null, viaExploit = false, exploitCounter = 0, exploitPaidBy = "",
+                                 { asOutOfSequence = false, provokedBy = null, viaExploit = false, exploitCounter = 0, exploitPaidBy = "", exploitPrice = null,
                                    reflecting = null, modifiers = [],
                                    defencesAllowed = [], declarationCard = null } = {}) {
   // A Vehicle's crew (vehicle-crew.mjs): an attack at someone in a Vehicle is at the Vehicle - once, an area's too - but a Called Shot.
@@ -36896,7 +36914,7 @@ export async function postAttack(actor, target, maneuver,
           // Made through the Exploit Maneuver - Pinpoint Combat's.
           ...(viaExploit ? { viaExploit: true } : {}),
           ...(exploitCounter ? { exploitCounter } : {}),
-          ...(exploitPaidBy ? { exploitPaidBy } : {}),
+          ...(exploitPaidBy ? { exploitPaidBy } : {}), ...(exploitPrice ? { exploitPrice } : {}),
           actionCost: maneuver.actionCost ?? 1,
           // Whether it spent its Action Cost at all, and how much Diminishing Offense it counted -
           // what a Duel Escape gives back.
@@ -41102,7 +41120,7 @@ async function addAreaTargets(message, attack, attacker) {
   // unlinked token is its own character and two of them may share a name.
   const candidates = (canvas?.tokens?.placeables ?? [])
     .map(token => token.actor)
-    .filter(actor => actor && (isCharacter(actor)) && !already.has(actor.uuid));
+    .filter(actor => actor && (isCharacter(actor) || isVehicle(actor)) && !already.has(actor.uuid));
 
   // Named once each: two tokens of one linked Actor are one character standing in two
   // places as far as the sheet is concerned, and hitting them twice is not a rule.
@@ -41124,7 +41142,7 @@ async function addAreaTargets(message, attack, attacker) {
       <input type="checkbox" name="caught" value="${actor.uuid}"/>
       <span class="dbu-respond-name">${Handlebars.escapeExpression((actor.uuid === attack.attackerUuid)
         ? `Yourself (${actor.name})` : actor.name)}</span>
-      <span class="dbu-respond-source">${actor.system.life.value}/${actor.system.life.max} LP</span>
+      <span class="dbu-respond-source">${Number(actor.system.life?.value) || 0}/${Number(actor.system.life?.max) || 0} LP</span>
     </label>`).join("");
   const featureRows = features.map(token => `
     <label class="dbu-respond-option">
@@ -41168,12 +41186,18 @@ async function addAreaTargets(message, attack, attacker) {
   // Maneuver reaching four people is one Strike Roll and one Wound Roll that all four
   // answer - and it is counted once, paid for once, and charged once, which separate
   // cards could only imitate.
-  const added = chosen.caught
+  // One in a Vehicle is not: "will instead target the Vehicle" - once, however many of its crew are caught - and it answers as one aimed at (postAttack).
+  const { extraTargets: added } = vehicleTargets(null, chosen.caught
     .map(uuid => fromUuidSync(uuid))
     .filter(Boolean)
-    .map(actor => ({ uuid: actor.uuid, name: actor.name }));
+    .map(actor => ({ uuid: actor.uuid, name: actor.name })));
+  for (let n = added.length - 1; n >= 0; n -= 1) if (already.has(added[n].uuid)) added.splice(n, 1);
 
   if (!added.length) return;
+  const addedActors = added.map(entry => fromUuidSync(entry.uuid)).filter(Boolean);
+  const vehicleSide = addedActors.some(isVehicle) ? await (await import("./vehicles.mjs")).vehicleDefences(addedActors) : null;
+  // Read again, past what its Pilot was asked.
+  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
 
   // A Technique's Charges that were for a single target, or for everyone Shaken: Concentrated Strike
   // and Overwhelming Terror give theirs back when the attack reaches further (said, not silent).
@@ -41200,13 +41224,19 @@ async function addAreaTargets(message, attack, attacker) {
     type: "attack",
     attack: { ...attack, energyCharges, technique, targets: [...attackTargets(attack), ...added],
       // The user, caught by their own Volatile Explosion: hit, with no Counter and no Dodge.
-      ...(added.some(entry => entry.uuid === attack.attackerUuid)
-        ? { autoHitUuids: [...(attack.autoHitUuids ?? []), attack.attackerUuid] } : {})
+      ...((added.some(entry => entry.uuid === attack.attackerUuid) || vehicleSide?.autoHit?.length)
+        ? { autoHitUuids: [...(attack.autoHitUuids ?? []), ...(added.some(entry => entry.uuid === attack.attackerUuid) ? [attack.attackerUuid] : []),
+          ...(vehicleSide?.autoHit ?? [])] } : {}),
+      ...(vehicleSide ? { ready: [...(attack.ready ?? []), ...vehicleSide.ready], defences: [...(attack.defences ?? []), ...vehicleSide.defences],
+        vehicleDodges: [...(attack.vehicleDodges ?? []), ...vehicleSide.dodges] } : {})
     }
   });
   // "If you are targeted by an Attacking Maneuver": theirs too, as whom it was aimed at (postAttack) - the Automatic ones, the Exploits it opens.
   if (!attacker) return;
-  const caughtNow = added.map(entry => fromUuidSync(entry.uuid)).filter(other => other && (other.uuid !== attacker.uuid));
+  const caughtNow = added.map(entry => fromUuidSync(entry.uuid)).filter(other => other && (other.uuid !== attacker.uuid) && isCharacter(other));
+  // Hidden from one it caught: an Attacking Maneuver at them as well.
+  const { countHiddenAttack } = await import("./hidden.mjs");
+  for (const other of caughtNow) await countHiddenAttack(attacker, other);
   const madeAttack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   for (const other of caughtNow) {
     if (triggersFor(other, ["targeted-by-attack"]).length && !answersDenied(madeAttack, other)) {
@@ -47747,6 +47777,8 @@ async function settleDefeat(message, card) {
   // Duplicated Items: a Duplicate's Apparel, Accessories and Weapons destroyed with its Defeat.
   await (await import("./minion-make.mjs")).destroyDuplicatedItems(actor);
   await fireMoment(actor, "defeat-resolved");
+  // Copy Being: "you stop being a Copy if you are Defeated" - as where nothing waited (combat.mjs).
+  if ((Number(actor.system.conditions?.["being-a-copy"]) || 0) > 0) await (await import("./conditions.mjs")).setCondition(actor, "being-a-copy", 0);
   await petrifierDefeated(actor);
   await endShapeshift(actor, "Defeated");
 
@@ -47995,11 +48027,11 @@ export async function rollSteadfastCheck(actor) {
   // Failed, what may pass it instead is asked first - before anything that failing does.
   const rescued = (roll.total >= target) ? "" : await rescueSteadfast(actor, roll.total, target);
   const passed = (roll.total >= target) || Boolean(rescued);
+  updates[`system.thresholdChecks.${rolled}`] = passed ? "pass" : "fail";
+  // Written first: the Stress Test it forces is made with the Stress Bonus that failing it leaves.
+  await actor.update(updates);
   // Multi-Form Technique: a Steadfast Check failed - the one rolled, or one failed automatically - Defeats them.
   if (!passed || automatic.length) await steadfastFailed(actor, [...automatic, ...(passed ? [] : [rolled])]);
-  updates[`system.thresholdChecks.${rolled}`] = passed ? "pass" : "fail";
-
-  await actor.update(updates);
 
   const carried = automatic.length
     ? ` (${automatic.map(key => THRESHOLDS[key].label).join(", ")} failed automatically)`

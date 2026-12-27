@@ -141,6 +141,12 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Twin-Linked and Dead-Link:** both rolls keep Profile Focus's Critical Result, an Armed Attack's bonuses and an Urgent Roll.
 - **Hostile Chase** answers a Strike rerolled into a Botch and a Dodge rerolled into a Critical Result; its own card no longer rolls Combination's additional Strikes again.
 
+- **The Exploit:** nobody Defeated or Sleeping is offered it or can take it. A Signature Technique used through it (Exploiting Technique) counts as an Exploit's attack: Exploit Expert, Master of
+  Openings, Sinister Dragon, Patient Sniper, what answers it. Wild Love gives back the Ki paid in place of its Counter Action, and the Counter Action of the Ally it was used in the stead of.
+- **Targets added to an area attack:** one in a Vehicle is the Vehicle, once, answered by its Pilot; a Vehicle can be added; one you are Hidden from counts towards losing it.
+- **A failed Steadfast Check** lowers the Stress Bonus before the Stress Test it forces, not after.
+- **Copy Being** ends with a Defeat that waited on its card.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan
