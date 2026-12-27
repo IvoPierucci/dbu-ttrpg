@@ -8,6 +8,7 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Two effects that halve the same thing** leave a quarter: Collision Damage (Rubbery Body, Tough Warrior, Damage Inhibitor, Sturdy Shell), the Draining Aspect (Dead (3), High Power (1)).
 - **Ki Points an effect has you spend** ("you may spend 4(T) Ki Points to...") are no Ki Point Cost: at your Tier of Power as it is (Like the Dead, Power of Movement (2)), and lowered by
   nothing - bought AoEs and Magnitudes, Burrowed Strike.
+- **A Duel you initiate and do not win** with a Signature Technique: its Backlash, Exhaustive, Stat Drain, Hit and Run and All Out come all the same.
 - **Effect Priority** also settles a minimum, a maximum or a set value written by an effect you chose and by an Automatic one in the same Moment.
 
 ## 0.3.86

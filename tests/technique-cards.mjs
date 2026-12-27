@@ -151,10 +151,10 @@ function source(text, name) {
   check("with the card posted: Back Flip's movement and nothing else; the rest once concluded, that movement not again",
     [early.reduced.length, early.updates.length, early.posted.length, flipped.map(log => [log.posted.length, log.reduced.length])], [0, 0, 0, [[1, 0], [0, 1]]]);
   {
-    const at = CHAT.indexOf("const TECHNIQUE_AFTER = new Set();"), stop = CHAT.indexOf("\n}\n", at) + 3;
+    const at = CHAT.indexOf("const TECHNIQUE_AFTER = new Set();"), stop = CHAT.indexOf("\n}\n", CHAT.indexOf("export async function techniqueConcluded(", at)) + 3;
     const done = [], sent = [];
     const maker = { uuid: "A", isOwner: true }, away = { uuid: "B", isOwner: false };
-    const concluded = new Function("fromUuidSync", "SCOPE", "game", "CHANNEL", "requestEdit", "techniqueAfterCard", `${CHAT.slice(at, stop).replace("export ", "")}; return techniqueConcluded;`)(
+    const concluded = new Function("fromUuidSync", "SCOPE", "game", "CHANNEL", "requestEdit", "techniqueAfterCard", `${CHAT.slice(at, stop).replaceAll("export ", "")}; return techniqueConcluded;`)(
       uuid => ({ A: maker, B: away })[uuid], "dbu-ttrpg", { users: { activeGM: true }, socket: { emit: (channel, request) => sent.push(request.type) } }, "c", async () => {}, async who => done.push(who.uuid));
     const card = id => ({ id, getFlag: () => undefined });
     const attack = more => ({ technique: { features: [] }, attackerUuid: "A", ...more });
@@ -163,6 +163,23 @@ function source(text, name) {
     await concluded(card("5"), attack({ attackerUuid: "B" })); await concluded(card("6"), { attackerUuid: "A" });
     check("once an attack; none of a Reflect, one cancelled or one another's use paid; by the GM where the client may not write its maker", [done, sent], [["A"], ["techniqueConcluded"]]);
     check("as the attack is concluded, a Duel tied, lost or escaped", (CHAT.match(/await techniqueConcluded\((attackMessage|message), attack\);/g) ?? []).length, 6);
+    {
+      const body = source(CHAT, "duelInitiatorConcluded")
+        .replace('await import("./use-maneuver.mjs")', "{ signatureTechniquesOf: () => [{ itemId: \"t\", advantages: [\"backlash\"] }] }")
+        .replace('await import("./technique-use.mjs")', "{ ignoringDisadvantage: entry => entry }");
+      const after = [], relayed = [];
+      const run = new Function("DUEL_AFTER", "SCOPE", "fromUuidSync", "game", "CHANNEL", "requestEdit", "techniqueAfterCard", "techniqueAttack", `${body}; return duelInitiatorConcluded;`)(
+        new Set(), "dbu-ttrpg", uuid => ({ V: { uuid: "V", isOwner: true }, N: { uuid: "N", isOwner: false } })[uuid], { users: { activeGM: true }, socket: { emit: (channel, request) => relayed.push(request.type) } }, "c",
+        async () => {}, async (who, made) => after.push([who.uuid, made.maneuverName, made.targetName, made.technique.features]), (who, technique, how) => ({ features: how.advantages }));
+      const duel = (outcome, more = {}, initiating = {}) => ({ attackerName: "Goku", duel: { initiatorUuid: "V", outcome, initiating: { kind: "technique", itemId: "t", name: "Galick Gun", advantages: ["backlash"], ...initiating }, ...more } });
+      await run(card("d1"), duel("attacker")); await run(card("d1"), duel("attacker"));
+      await run(card("d2"), duel("tie"));
+      await run(card("d3"), duel("defender")); await run(card("d4"), duel("attacker", {}, { kind: "power" })); await run(card("d5"), { attackerName: "Goku" });
+      await run(card("d6"), duel("attacker", { initiatorUuid: "N" }));
+      check("a Duel lost or tied by its initiator: what their Technique does to its user, once; not won, nor a Power Duel; by the GM where the client may not write them",
+        [after, relayed], [[["V", "Galick Gun", "Goku", ["backlash"]], ["V", "Galick Gun", "Goku", ["backlash"]]], ["duelInitiatorConcluded"]]);
+      check("... as whatever began it is concluded", CHAT.includes("export async function techniqueConcluded(message, attack) {\n  await duelInitiatorConcluded(message, attack);"), true);
+    }
     // A Strike again still open (Homing's): it waits, and comes as its maker goes on or the turn passes.
     check("kept while a Strike again is open", [CHAT.includes('await requestEdit(message, { type: "cardMark", key: "techniqueWaits" });'),
       CHAT.includes("else if (techniqueWaiting(message, attack)) techniqueConcluded(message, attack);")], [true, true]);

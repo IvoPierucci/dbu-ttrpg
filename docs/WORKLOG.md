@@ -18,12 +18,6 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## Open items
 
-### Waiting for the owner's word
-
-- **A Duel's initiator who loses it**: their Technique's after-effects (Backlash, Exhaustive, Stat Drain, Hit and Run...) come only by winning it today - or either way, "as if you had used your
-  Initiating Attack". The attacker's come either way. Power Shot, Energy Charges and the like count during the Duel, as the rule says.
-- **Which Transformations are Core ones**, for Effect Priority (RULINGS).
-
 ### Optional Rules: untried in Foundry (Ivo's Claude)
 
 The owner's design is in RULINGS (Optional Rules), all of it built (Limit-Breaking Training, the last, 2026-12-22). Nothing of it tried in Foundry yet.

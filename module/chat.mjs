@@ -452,13 +452,14 @@ function applyRequest(request) {
     case "duelHit": return applyDuelHit(request.messageId, request.uuid, request.hit);
     // Marked on the card, apart from the attack itself: its Overwhelm gone, what concluding it charges taken; that its
     // Strike left a Wound Roll to make (runHitAnswers).
-    case "cardMark": return ["overwhelmGone", "woundOwed", "missedOver", "chargesTaken", "techniqueAfter", "techniqueWaits"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
+    case "cardMark": return ["overwhelmGone", "woundOwed", "missedOver", "chargesTaken", "techniqueAfter", "techniqueWaits", "duelAfter"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
     // Terrain Slam's Clash at this one, posted.
     case "slammed": return game.messages.get(request.messageId)?.update({ flags: { [SCOPE]: { slammed: { [dealtKey(request.uuid)]: true } } } });
     // What its maker said to having hit (answerHit): asked and spent once, whoever's client rolls the Wound.
     case "hitAnswer": return game.messages.get(request.messageId)?.setFlag(SCOPE, "hitAnswer", request.answer);
     case "cardFlag": return cardFlags().includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, request.value) : null;
     case "techniqueConcluded": { const card = game.messages.get(request.messageId); return techniqueConcluded(card, card?.getFlag(SCOPE, ATTACK_FLAG)); }
+    case "duelInitiatorConcluded": { const card = game.messages.get(request.messageId); return duelInitiatorConcluded(card, card?.getFlag(SCOPE, ATTACK_FLAG)); }
     case "releaseHeldDefeat": return import("./combat.mjs").then(({ releaseFinalChance }) => releaseFinalChance(fromUuidSync(request.actorUuid)));
     case "attackConcluded": {
       const card = game.messages.get(request.messageId);
@@ -38774,12 +38775,42 @@ export async function clearDelayed(actor) {
 }
 
 const TECHNIQUE_AFTER = new Set();
+const DUEL_AFTER = new Set();
+/**
+ * A Duel its initiator did not win, over: the Signature Technique they initiated it with was used all the same - "as if you had used your Initiating Attack" -
+ * so what it does to its user comes (the owner's, 2026-12-27). Won, it comes with the attack it became (postDuelWinner). Once, by a client that may write
+ * them - else the GM's.
+ */
+export async function duelInitiatorConcluded(message, attack) {
+  const duel = attack?.duel, initiating = duel?.initiating;
+  if (!message?.id || (initiating?.kind !== "technique") || (duel.outcome === "defender") || attack.icCancelled) return;
+  if (DUEL_AFTER.has(message.id) || message.getFlag(SCOPE, "duelAfter")) return;
+  const initiator = fromUuidSync(duel.initiatorUuid ?? "");
+  if (!initiator) return;
+  if (!initiator.isOwner) {
+    if (game.users?.activeGM) game.socket.emit(CHANNEL, { type: "duelInitiatorConcluded", messageId: message.id });
+    return;
+  }
+  DUEL_AFTER.add(message.id);
+  await requestEdit(message, { type: "cardMark", key: "duelAfter" });
+  const { signatureTechniquesOf } = await import("./use-maneuver.mjs");
+  const { ignoringDisadvantage } = await import("./technique-use.mjs");
+  const held = signatureTechniquesOf(initiator).find(entry => entry.itemId === initiating.itemId);
+  if (!held) return;
+  // Without the Disadvantage ignored as the Duel began (Sign of Mastery (4)).
+  const technique = ignoringDisadvantage(held, initiating.ignored ?? "");
+  await techniqueAfterCard(initiator, { maneuverName: initiating.name, targetName: attack.attackerName ?? "",
+    technique: techniqueAttack(initiator, technique, { profile: initiating.profile, foundation: initiating.foundation,
+      advantages: initiating.advantages ?? technique.advantages ?? [], charges: initiating.charges ?? 0 }, { targets: [], shaken: [] }) });
+}
+
 /**
  * An attack through a Signature Technique concluded - hit or not, lost in a Duel or tied, escaped: what it does to its user, once. They came as the card
  * was posted, before its rolls: a Stat Drain lowered its own Strike and Wound, a Backlash could Defeat its user first (found 2026-12-27). None of one
  * cancelled, nor of what another's use paid (a Reflect, a detonation). By a client that may write its maker - else the GM's.
  */
 export async function techniqueConcluded(message, attack) {
+  await duelInitiatorConcluded(message, attack);
   if (!attack?.technique || !message?.id || attack.chargesTaken || attack.reflectedFrom || attack.icCancelled) return;
   if (TECHNIQUE_AFTER.has(message.id) || message.getFlag(SCOPE, "techniqueAfter")) return;
   const maker = fromUuidSync(attack.attackerUuid ?? "");

@@ -25,6 +25,7 @@ export const PRIORITY = Object.freeze({
   base: 0,
   aspect: 1,
   state: 2,
+  // "Transformation Traits of a Core Transformation": an old term, no longer used (the owner's, 2026-12-27).
   coreTransformation: 3,
   transformation: 4,
   racial: 5,

@@ -24,8 +24,8 @@ the rule and how it is applied in the code.
 - **Effect Priority** (the site's text, given by the owner 2026-12-27): "An effect with a higher priority will supersede an effect with a lower priority and thus remain dominant. In
   ascending order of priority, there are: Base values, Aspects, States, Transformation Traits of a Core Transformation, Transformation Traits, Racial Traits, Talents,
   Combat Conditions, Unique Abilities." And: "Multiple effects might occur simultaneously that have set minimums. In this case, always use the minimum set by the effect with the
-  highest priority." interpreter.mjs `PRIORITY`, `highest`, `joinSlots`. Its example is King's Stature: Enormous, whatever Size a Stage of Metamorphosis chose. Which Transformations
-  are Core ones is not written in the system: every Transformation Trait is on the same rung.
+  highest priority." interpreter.mjs `PRIORITY`, `highest`, `joinSlots`. Its example is King's Stature: Enormous, whatever Size a Stage of Metamorphosis chose. "Core Transformation" is an old term, to be ignored (the owner's): every
+  Transformation Trait is on the same rung.
 - **Double Dip goes by name, not by effect.**
   - The same Trait, Talent, Quality, Advantage or Disadvantage counts once per character.
   - Two differently named things that both give +2(T) give +4(T).
@@ -922,7 +922,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Telepathy**'s Passive (the owner's, 2026-12-27): while the one who has it stands in the Melee Range of a Character they are linked with, both get the 1(bT) on their Defense Values -
   the other too, with no Telepathy of their own. Each once.
 - **What a Signature Technique does to its user "after" it** (Backlash, Stat Drain... 2026-12-27): an attack cancelled (Divine Counter, Time Reversion) was not concluded, so none
-  of it (the owner's); one lost in a Duel, tied or escaped was (*my reading*).
+  of it (the owner's); one lost in a Duel, tied or escaped was (*my reading*). The Duel's initiator the same,
+  won or lost (the owner's, 2026-12-27): "as if you had used your Initiating Attack" - tied or escaped too, *my reading*.
 - **As the Encounter ends** (the owner's, 2026-12-27): God Bind, Time Lag and Time Prison end with it. **Somebody gone from the Encounter**: what they had on others, till a turn of theirs, ends with
   the Combat Round.
 - **Dedicated Spotter (3)** (the owner's, 2026-12-27): the Ally ticks the Called Shot and its area in their window, and the Spectator makes it one without the Action.
