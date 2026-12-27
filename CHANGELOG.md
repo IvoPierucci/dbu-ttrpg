@@ -89,6 +89,12 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Insult:** the Impaired ends with the Compelled, at the end of your next turn. It and the **Magic Trick** add a stack of Impaired: they left one with 2 or 3 at 1.
 - **Archetype Focus (2)** regains its Ki once an attack.
 
+- **Stress Exhaustion** takes you out of your Enhancements and Forms, not out of your States: failing a Stress Test ended Raging, Superior and the rest. Ticked on the sheet, it leaves the
+  Transformations too.
+- **Unsealed Instinct**'s Autonomous Ultra Instinct and a Transformation entered through **Heartbeat** put you in the State of their God Ki and Innate State Aspects.
+- **Villainous Boast** is a Morale Clash. **Widespread Destruction** (Meteor Striker) gives its Energy Charge.
+- **Deflect** without the Ki for it gives the Counter Action back.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

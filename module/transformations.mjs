@@ -2800,6 +2800,13 @@ useTransformationQuestion("aspectOnlyThrough", (actor, name, traitId) => {
   return (having.length > 0) && having.every(item => item.id === owner);
 });
 
+/** Back to the Normal State (Stress Exhaustion ticked on the sheet): every Enhancement and Form left, but what stays through it - an Awakening, the Natural Aspect. */
+export async function returnToNormal(actor) {
+  const items = Array.from(actor?.items ?? []);
+  const lost = transformationsInUse(actor).filter(item => (kindOf(fileOf(item)) !== "awakening") && !aspectsOf(item, items).some(aspect => aspect.id === "natural"));
+  if (lost.length) await leaveTransformations(actor, lost.map(item => item.id));
+}
+
 /**
  * The Normal State: "not using an Enhancement or a Form" - a Null Stage "counts as your Normal State" (Restricted - Untransformed's).
  */
@@ -3707,6 +3714,20 @@ export function heartbeatRefused(actor, item, grade = undefined) {
   return "";
 }
 
+/**
+ * The States its Aspects hold them in while it is in use - God Ki's, Innate State's - for one put in use by no Transformation Maneuver (Heartbeat, a
+ * Linked one entered beside another): those are entered by that Maneuver's own Moment. Not one held already through what it took the place of.
+ */
+export async function enterAspectStates(actor, item, by = []) {
+  const { enterStateWhileIn } = await import("./effects/moments-runtime.mjs");
+  for (const aspect of aspectsOf(item, Array.from(actor.items ?? [])).filter(each => ["god-ki", "innate-state"].includes(each.id))) {
+    for (const key of (aspect.id === "god-ki") ? ["god-ki"] : aspect.params.map(aspectId)) {
+      if ((actor.system.timed ?? []).some(entry => (entry.kind === "state") && (entry.key === key) && by.includes(entry.transformation))) continue;
+      await enterStateWhileIn(actor, key, undefined, { sourceId: `aspect:${aspect.id}` }, { enteredIds: [item.id] });
+    }
+  }
+}
+
 /** Entered through Heartbeat - for a Maneuver's duration, its use this Round counted; what it put by and its Grade kept to give back. */
 export async function heartbeatEnter(actor, item, grade = undefined) {
   const why = heartbeatRefused(actor, item, grade);
@@ -3721,6 +3742,7 @@ export async function heartbeatEnter(actor, item, grade = undefined) {
   await setRowChoice(item, "heartbeat", JSON.stringify({ by, grade: Number(item.system.grade) || 1, wasIn: inUse(item) }));
   await actor.updateEmbeddedDocuments("Item", [{ _id: item.id, "system.active": true,
     ...((grade !== undefined) ? { "system.grade": Math.max(1, Number(grade) || 1) } : {}) }, ...changes]);
+  if (!graded) await enterAspectStates(actor, item, by);
 }
 
 /** Its Maneuver over: left again - its Grade as it was, the lower Stage it was entered from back in use. */
@@ -3731,6 +3753,7 @@ export async function heartbeatEnd(actor, item) {
   const updates = held.wasIn ? [{ _id: item.id, "system.grade": held.grade }]
     : [{ _id: item.id, "system.active": false }, ...(held.by ?? []).filter(id => actor.items.has(id)).map(id => ({ _id: id, "system.active": true }))];
   await actor.updateEmbeddedDocuments("Item", updates);
+  await releaseStates(actor);
 }
 
 // --- Beyond, Blutz Wave: said as one is entered ------------------------------------------------------------------------------

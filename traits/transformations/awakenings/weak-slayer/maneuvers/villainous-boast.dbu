@@ -27,4 +27,4 @@ text: >
 # loses outright for having been knocked through this Round, the table's); won, Shaken and Broken until the start of your next turn.
 # Refused after you were knocked through this Round: the table's.
 [on used]
-areaClash(cognitiveVsMorale, destructive, shaken, broken);
+areaClash(morale, destructive, shaken, broken);

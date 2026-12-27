@@ -1867,7 +1867,7 @@ export async function enterState(actor, name, level, duration, source = "", { fr
  * through, taken off as that one is left (transformations.mjs releaseStates). An Aspect's (God Ki, Innate State): through each one entered that
  * has it, once each - not again where it is already had through it (a Grade raised, an Evolved Stage on its Form).
  */
-async function enterStateWhileIn(actor, name, level, use, context) {
+export async function enterStateWhileIn(actor, name, level, use, context) {
   const key = String(name ?? "").toLowerCase();
   if (!key) return UNSPENT;
   const T = await import("../transformations.mjs");

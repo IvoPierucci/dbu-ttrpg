@@ -1570,7 +1570,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const updates = [];
   const regained = [];
   const requestActorUpdate = async (actor, changes) => regained.push(changes);
-  const regain = new Function("requestActorUpdate", `async ${cut("regainRefund")}; return regainRefund;`)(requestActorUpdate);
+  const regain = new Function("requestActorUpdate", "actionPool", `async ${cut("regainRefund")}; return regainRefund;`)(requestActorUpdate, (actor, kind) => kind);
   const after = { system: { ki: { value: 30, max: 50 }, capacity: { spent: 6 }, divineKi: { value: 0 }, actionsSpent: { standard: 3, counter: 1 },
     usedManeuvers: ["a", "uproot"], talentUses: { round: ["x"], encounter: [] } } };
   {

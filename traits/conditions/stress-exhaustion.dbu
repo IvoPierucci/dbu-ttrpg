@@ -11,14 +11,13 @@ text: >
 
 ---
 
-# leaveState with no name leaves every State, which is what returning to your
-# Normal State means. Ki Multiplier as it was when this was gained (`benefitingKiMultiplier`, conditions.mjs): the Form is left with it.
+# "Return to your Normal State": no Enhancement and no Form in use (transformations.mjs inNormalState) - not out of the States. Left by what gives
+# this Condition (a failed Stress Test...), or as it is ticked on the sheet (returnToNormal). Ki Multiplier as it was when this was gained (`benefitingKiMultiplier`, conditions.mjs): the Form is left with it.
 
 [passive]
 forbid transformations;
 
 [on applied]
-leaveState();
 if (benefitingKiMultiplier) {
     ki.value = floor(ki.value / 2);
 }

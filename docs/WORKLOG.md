@@ -303,6 +303,9 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's eighth pass: the Aspects, the Combat Conditions, the Talents and the Minion Races left (these last two with nothing found). `actionPool` is where
+  an Action is given back to; `enterAspectStates` gives God Ki's and Innate State's States to a Transformation put in use without its Maneuver. Left: the code of God Strike, God Finisher,
+  the Divine Maneuvers and Holy Transformation. Not tried in Foundry.
 - **2026-12-27 (Ivo's Claude):** the review's seventh pass: Maneuvers, the Races, the rest of the Factors and most Talents against their `text:` (God Maneuvers, some Minion Races' handlers and
   the Talents of the other categories left). For whoever writes code: `counterWithin` is the Counter Actions there are for a Counter Maneuver, `payCounter` says what paid and `counterBack`
   gives that back; `actionsLeft` knows Act Again's turn. Not tried in Foundry.

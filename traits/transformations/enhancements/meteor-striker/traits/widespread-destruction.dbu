@@ -11,6 +11,6 @@ text: >
 ---
 
 # Up to 1/2 (rounded up) of PCC Squares, each a Minor Sphere; an Attacking Maneuver at everyone in them, with an Energy Charge -
-# which Squares and who, the table's; the attack offered on the entering card, its Charge added as it is declared.
+# which Squares and who, the table's; the attack offered on the entering card, its Charge on it (offerChargedOneOf).
 [triggered/transform, 1/encounter, outOfSequence, effect 1]
-offerOneOf(basic-attack, signature-technique);
+offerChargedOneOf(1, basic-attack, signature-technique);

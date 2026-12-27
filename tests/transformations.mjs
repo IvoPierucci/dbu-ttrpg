@@ -3696,6 +3696,16 @@ allow counter.free;`).program.blocks[0].requires;
     greater({ states: { superior: 1 }, conditions: { impediment: 1 } }), greater({ states: { superior: 1, drunk: 2 }, conditions: { impediment: 1 } })], [true, false, true]);
   check("You are Unnatural: forbidden, as its readers ask", ["majin-genes", "ghost", "mummy", "vampire", "undead-survival", "life-support", "rubbery-body", "construct", "lifeless-weapon"]
     .map(id => /forbid unnatural;/.test(getTrait(id)?.script ?? "")), Array(9).fill(true));
+  // "Return to your Normal State" is out of the Enhancement and the Form, not out of the States (2026-12-27).
+  check("Stress Exhaustion leaves no State: a failed Stress Test leaves the Transformations, the sheet's tick too", [getTrait("stress-exhaustion").script.includes("leaveState("),
+    fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8").includes("returnToNormal(this.actor);")], [false, true]);
+  check("Villainous Boast a Morale Clash; Widespread Destruction's attack with its Energy Charge", [getTrait("villainous-boast")?.script.includes("areaClash(morale, destructive, shaken, broken);"),
+    getTrait("meteor-striker-widespread-destruction")?.script.includes("offerChargedOneOf(1, basic-attack, signature-technique);")], [true, true]);
+  {
+    const T2 = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8"), CH2 = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+    check("God Ki's and Innate State's States with one put in use by no Transformation Maneuver: Heartbeat's, left with it, and one entered Linked",
+      [T2.includes("if (!graded) await enterAspectStates(actor, item, by);"), CH2.includes("await T.enterAspectStates(actor, linked);")], [true, true]);
+  }
   check("Stress Exhaustion halves the Ki Points with Ki Multiplier as it was when gained", [/if \(benefitingKiMultiplier\) \{\s*ki\.value = floor\(ki\.value \/ 2\);/.test(getTrait("stress-exhaustion").script),
     fs.readFileSync(path.join(ROOT, "module", "conditions.mjs"), "utf8").includes("options.dbuKiMultiplied = kiMultipliedNow(actor);")], [true, true]);
   const REG = await import(modUrl("effects/registry.mjs"));
@@ -4722,8 +4732,10 @@ allow counter.free;`).program.blocks[0].requires;
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("its machinery: Power spent on a Healing Surge, said as spent; the Intervene's Option to what frees a Counter Maneuver",
     [CH.includes('...(poweredLife ? ["@powered[Paranormal Power]"] : [])].join(" + ");') && CH.includes('await answerFor(actor, "power-spent", { spent });'),
-     CH.includes("!await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return putDown();")],
-    [true, true]);
+     CH.includes("await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })"),
+     // Its Ki not there after all: what paid for it back (2026-12-27).
+     CH.includes("interveneOptionCost(effect, actor))) {\n    await counterBack(actor, counterPaid, maneuver.actionCost ?? 1);")],
+    [true, true, true]);
 }
 
 // --- Godly Powers (the user's link, 2026-11-28): a Legendary Form of Divine Ki ---------------------------------------------------------
@@ -5054,7 +5066,7 @@ allow counter.free;`).program.blocks[0].requires;
   const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
   check("however it is left - another entered, reverted, taken away, unticked - and put back by a Stress Test turned round",
     [(TF.match(/await releaseStates\(actor\);/g) ?? []).length, SH.includes('if ((field === "active") || recast) await releaseStates(this.actor);'),
-     CH.includes("await T.restoreStates(actor, states.filter(entry => entry.key && back.includes(")], [3, true, true]);
+     CH.includes("await T.restoreStates(actor, states.filter(entry => entry.key && back.includes(")], [4, true, true]);
 
   // A Dodge Roll's alone, not on one's own Strike; and a use counted while it runs.
   const heart = getTrait("super-kaioken-power-of-a-heartbeat"), reflex = getTrait("lingering-instincts");

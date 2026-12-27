@@ -21,7 +21,7 @@ import DBUCharacterData from "./data/actor-character.mjs";
 import { answersEntering, automaticIds, burstLimitBlock, changesWound, chosenAsItHappens, dodgeOnly, momentOf, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
 import { bondOf, evaluate as evaluateCondition, partnerOf as partnerOfSync, suffers } from "./effects/conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
-import { actionsLeft, actionsWithin, convertActions, convertibleActions, counterSpared, counterWithin, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
+import { actionPool, actionsLeft, actionsWithin, convertActions, convertibleActions, counterSpared, counterWithin, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
   from "./combat.mjs";
 import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, buddyHeader, craftedReading, damageWeapon, soarElsewhere, weaponAttack,
   recordedLabel, weaponHit, wieldedWeapons } from "./gear.mjs";
@@ -12543,7 +12543,7 @@ export function redoOffers(message, attack, actor) {
   }
   if (branch.angelic === "offered") {
     add("angelic", "Angelic Defense", `A Counter Action: Dodge again +1(T), against a Strike of ${against}`, () => angelicRedodge(message, actor),
-      (game.combat?.started && (counterWithin(actor) < 1)) ? "no Counter Action - turn an Action into one" : "");
+      (game.combat?.started && (actionsWithin(actor, "counter") < 1)) ? "no Counter Action - turn an Action into one" : "");
   }
   if (branch.mishap === "offered") {
     add("mishap", "Majin Mishaps", `${(branch.defense === "parry") ? "Parry" : "Dodge"} again +2(T), against a Strike of ${against} (once a Round)`, () => mishapRedodge(message, actor));
@@ -13272,7 +13272,7 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     // A Counter Action each: none left and none turned, not to be picked.
     for (const option of select?.querySelectorAll("option[data-counter-row]") ?? []) {
       if (option.dataset.blockedBy === "own") continue;
-      option.disabled = counters < 1;
+      option.disabled = (counters < 1) && !counterSpared(actor);
       option.title = option.disabled ? "no Counter Action - turn an Action into one" : (option.dataset.note ?? "");
     }
     if (select?.selectedOptions?.[0]?.disabled) select.value = "";
@@ -14240,10 +14240,12 @@ async function cancelByInstantaneousControl(message) {
  */
 async function regainRefund(actor, refund = {}) {
   if (!actor) return;
-  const kind = refund.kind || "standard";
   const actions = (Number(refund.actions) || 0) + (Number(refund.extraActions) || 0);
-  const byKind = { ...(refund.actionsBy ?? {}) };
-  if (actions) byKind[kind] = (byKind[kind] ?? 0) + actions;
+  const byKind = {};
+  for (const [each, n] of [...Object.entries(refund.actionsBy ?? {}), [refund.kind || "standard", actions]]) {
+    const pool = actionPool(actor, each);
+    if (n) byKind[pool] = (byKind[pool] ?? 0) + (Number(n) || 0);
+  }
   const without = (list, gone) => { const left = [...(list ?? [])]; for (const entry of gone ?? []) {
     const at = left.lastIndexOf(entry); if (at >= 0) left.splice(at, 1); } return left; };
   await requestActorUpdate(actor, {
@@ -17890,7 +17892,7 @@ function desperateButton(message, offer, row) {
 async function desperateDodge(message, dodger, item, offer) {
   const exploiter = fromUuidSync(offer.actorUuid);
   if (!exploiter) return;
-  if (!await spendActions(dodger, 1, "counter")) return;
+  if (!await payCounter(dodger, uniqueDefinitionOf(item), 1)) return;
   await recordManeuverType(dodger, "counter");
   await recordManeuverUse(dodger, uniqueDefinitionOf(item));
   requestEdit(message, { type: "desperate", exploiterUuid: exploiter.uuid, state: "pending" });
@@ -22409,6 +22411,7 @@ export async function enterLinked(actor, id, use) {
     && (T.kindOf(T.fileOf(each)) === "enhancement") && !each.system?.transcended);
   if (others.length) await T.leaveTransformations(actor, others.map(each => each.id));
   await actor.updateEmbeddedDocuments("Item", [{ _id: linked.id, "system.active": true }]);
+  await T.enterAspectStates(actor, linked);
   return settledNote({ speaker: ChatMessage.getSpeaker({ actor }) }, `${source.name}: ${actor.name} enters ${linked.name} too (Linked).`);
 }
 
@@ -22683,7 +22686,8 @@ async function studiedShield(target, attacker, damage) {
 async function lightRescue(target, damage) {
   const floor = target.system.effects?.slots?.["life.allowNegative"] ? -Infinity : (Number(target.system.life?.min) || 0);
   const life = Number(target.system.life?.value) || 0;
-  if (!(damage > 0) || (life - damage > floor)) return 0;
+  // Defeated already: nothing left to be saved from.
+  if (!(damage > 0) || (life - damage > floor) || target.system.defeated) return 0;
   const encounter = game.combat?.id ?? "none";
   for (const holder of alliesWithin(target, "light.rescue", SPHERE_RADIUS.large - 1)) {
     if (holder.getFlag?.(SCOPE, "lightRescueEncounter") === encounter) continue;
@@ -28395,7 +28399,8 @@ async function settleNegativeImpair(message, clash) {
  * Kept on the attack (`negativeKi`).
  */
 function negativeKiButtons(message, attack, container, roll = "") {
-  const people = [attack.attackerUuid, ...(roll ? [] : attackTargets(attack).map(entry => entry.uuid))]
+  // The Wound Roll whoever's it is - a Reflect's.
+  const people = [...(roll ? [attack.woundBy || attack.attackerUuid] : [attack.attackerUuid, ...attackTargets(attack).map(entry => entry.uuid)])]
     .map(uuid => fromUuidSync(uuid ?? "")).filter(Boolean);
   const used = attack.negativeKi ?? [];
   const seen = new Set();
@@ -37526,9 +37531,13 @@ async function playIntervene(message, attack, { who, ally, effect, triggers = []
   if (furyFree) await actor.setFlag(SCOPE, "dragonFuryRound", roundKey());
   // A Counter Action and the chosen effect's Ki, in that order: the Action is the one
   // that can be short, and a refused Maneuver must cost nothing.
-  if (!protector && !refinedFree && !pacifistFree && !syncFree && !furyFree && !markWall
-    && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return putDown();
-  if (!await spendManeuverCost(actor, maneuver, interveneOptionCost(effect, actor))) return putDown();
+  const counterPaid = (!protector && !refinedFree && !pacifistFree && !syncFree && !furyFree && !markWall)
+    ? await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect }) : "free";
+  if (!counterPaid) return putDown();
+  if (!await spendManeuverCost(actor, maneuver, interveneOptionCost(effect, actor))) {
+    await counterBack(actor, counterPaid, maneuver.actionCost ?? 1);
+    return putDown();
+  }
   // Battle Goo (3): "if a Goop uses the Intervene Maneuver, they are destroyed after using the Maneuver" (combat.mjs).
   if (actor.getFlag?.(SCOPE, "minionKind") === "goop") await requestActorUpdate(actor, { [`flags.${SCOPE}.goopIntervened`]: true });
 
@@ -45634,7 +45643,7 @@ async function settleDuelEscape(message, clash) {
   if (attacker) {
     await requestActorUpdate(attacker, {
       ...(undo.actions ? {
-        "system.actionsSpent.standard": Math.max(0, (attacker.system.actionsSpent?.standard ?? 0) - undo.actions),
+        [`system.actionsSpent.${actionPool(attacker)}`]: Math.max(0, (attacker.system.actionsSpent?.[actionPool(attacker)] ?? 0) - undo.actions),
         "system.attackActionsThisTurn": Math.max(0, (Number(attacker.system.attackActionsThisTurn) || 0) - undo.actions)
       } : {}),
       "system.attacksThisRound": Math.max(0, (Number(attacker.system.attacksThisRound) || 0) - undo.attacksCounted)
@@ -46169,7 +46178,7 @@ async function failUnited(message, attack) {
   const attacker = fromUuidSync(attack.attackerUuid);
   const paid = attack.unitedWith?.paid ?? {};
   if (attacker) {
-    const kind = paid.kind || "standard";
+    const kind = actionPool(attacker, paid.kind || "standard");
     const actions = (Number(paid.actions) || 0) + (Number(paid.extraActions) || 0);
     await requestActorUpdate(attacker, {
       "system.ki.value": Math.min(attacker.system.ki.refund ?? attacker.system.ki.max, attacker.system.ki.value + (Number(paid.ki) || 0)),

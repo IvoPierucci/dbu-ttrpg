@@ -8145,7 +8145,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
 
   /** Put a Combat Condition on this character, or take it off. */
   static async _onToggleCondition(event, target) {
-    return toggleCondition(this.actor, target.dataset.condition);
+    const key = target.dataset.condition;
+    const had = (Number(this.actor.system.conditions?.[key]) || 0) > 0;
+    const done = await toggleCondition(this.actor, key);
+    // "Upon gaining this Combat Condition, return to your Normal State."
+    if ((key === "stress-exhaustion") && !had && ((Number(this.actor.system.conditions?.[key]) || 0) > 0)) {
+      await (await import("../transformations.mjs")).returnToNormal(this.actor);
+    }
+    return done;
   }
 
   /** One more or one fewer stack of a stacking Combat Condition. */

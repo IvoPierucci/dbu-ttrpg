@@ -1948,7 +1948,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [CHAT.includes('entry.counterTriggers = loser ? [] : triggersFor(actor, ["counter-maneuver"]).filter(effect => !automatic.has(effect.blockId));'),
      CHAT.includes("if (choice.counterAnswered) offersAnswered.moments = new Set([...answeredBefore, \"counter-maneuver\"]);"),
      CHAT.includes("if (row.hidden) for (const input of row.querySelectorAll(\"input:checked\")) input.checked = false;\n    }\n"),
-     CHAT.includes('(game.combat?.started && (counterWithin(actor) < 1)) ? "no Counter Action - turn an Action into one" : "");')],
+     CHAT.includes('(game.combat?.started && (actionsWithin(actor, "counter") < 1)) ? "no Counter Action - turn an Action into one" : "");')],
     [true, true, true, true]);
 }
 

@@ -1997,6 +1997,11 @@ export function actingAgain(actor) {
   return Boolean(actor?.uuid && (now?.actor?.uuid === actor.uuid) && now.getFlag?.("dbu-ttrpg", "actAgain"));
 }
 
+/** The pool an Action of that kind is spent from now: its own - Act Again's turn, the Adversary Actions'. What was spent is given back to it. */
+export function actionPool(actor, kind = "standard") {
+  return ((kind === "standard") && actingAgain(actor)) ? "counter" : kind;
+}
+
 export function actionsLeft(actor, kind = "standard") {
   // A Frozen Turn's: "you have 2 Actions to use during this Turn ... (you cannot use any other Actions you possess)".
   const frozen = frozenTurnOf(actor);
