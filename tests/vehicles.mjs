@@ -742,5 +742,18 @@ check("wired: Big Blaster on the attack; the remote buttons on every device's ro
    read("templates", "parts", "vehicle-main.hbs").includes('data-action="collide"'), read("module", "chat.mjs").includes("export async function collisionTaken(target, amount")],
   [true, 3, true, true]);
 
+// --- Its Capacity, within a Combat Round as a Character's (2026-12-27): it has no Combatant, so the Round gives it back.
+{
+  const kept = globalThis.game.actors, wrote = [];
+  const vehicle = (id, pilot, spent) => ({ type: "vehicle", uuid: `Actor.${id}`, isOwner: true, system: { crew: { pilot }, capacity: { spent } }, update: async changes => wrote.push([id, changes["system.capacity.spent"]]) });
+  globalThis.game.actors = [vehicle("car", "Actor.a", 20), vehicle("bike", "Actor.b", 4), vehicle("parked", "", 0), { type: "character", system: {} }];
+  await V.vehicleCapacityBack();
+  const all = wrote.splice(0);
+  await V.vehicleCapacityBack({ uuid: "Actor.b" });
+  globalThis.game.actors = kept;
+  check("every Vehicle's Capacity back with the Round; one Pilot's from their sheet", [all, wrote], [[["car", 0], ["bike", 0]], [["bike", 0]]]);
+  check("as the Round and the Encounter turn over", (read("module", "combat.mjs").match(/vehicleCapacityBack\(\)/g) ?? []).length, 2);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

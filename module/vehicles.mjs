@@ -1396,3 +1396,14 @@ export function actorAt(uuid) {
   try { return globalThis.fromUuidSync?.(uuid) ?? null; }
   catch { return null; }
 }
+
+/**
+ * A Vehicle's Capacity, spent within a Combat Round as a Character's is, back with the next: a Vehicle has no Combatant of its own, so nothing
+ * turned it over (found 2026-12-27 - once spent, refused for good). As the Round and the Encounter do; or `pilot`'s alone, from their sheet.
+ */
+export async function vehicleCapacityBack(pilot = null) {
+  const { requestActorUpdate } = await import("./chat.mjs");
+  for (const vehicle of Array.from(globalThis.game?.actors ?? []).filter(each => (each?.type === "vehicle") && (!pilot || (each.system?.crew?.pilot === pilot.uuid)))) {
+    if (Number(vehicle.system.capacity?.spent) || 0) await requestActorUpdate(vehicle, { "system.capacity.spent": 0 });
+  }
+}

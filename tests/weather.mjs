@@ -657,11 +657,11 @@ const bagAt = (model, moment) =>
     check(`at Tier ${tier} the strike lands on ${hits.join(", ")}`, struck, hits);
   }
 
-  // 6(WT), against a base Tier of 3.
+  // 6(WT): by the Weather Tier alone, whatever their base Tier - 3 here.
   await strikeLightning(caught({ tier: 1, die: 1 }));
-  check("Natural takes 6(WT) - six a base Tier", taken[0]?.[0], 6 * 1 * 3);
+  check("Natural takes 6(WT)", taken[0]?.[0], 6);
   await strikeLightning(caught({ tier: 3, die: 1 }));
-  check("and Cataclysmic takes three times that", taken[0]?.[0], 6 * 3 * 3);
+  check("and Cataclysmic takes three times that", taken[0]?.[0], 18);
   check("straight off their Life Points",
     (taken[0]?.[1] ?? "").includes("Struck by Lightning"), true);
 

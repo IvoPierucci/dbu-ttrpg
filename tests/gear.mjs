@@ -1404,8 +1404,8 @@ text: >
   const full = CHAT.slice(CHAT.indexOf("export async function restoreFully("),
     CHAT.indexOf("/** Post the card an Item scattered"));
   check("Life and Ki set to their maximum",
-    full.includes('"system.life.value": who.system.life.max,')
-      && full.includes('"system.ki.value": who.system.ki.max'), true);
+    full.includes('"system.life.value": Math.max(Number(who.system.life.value) || 0, who.system.life.max),')
+      && full.includes('"system.ki.value": Math.max(Number(who.system.ki.value) || 0, who.system.ki.max)'), true);
   check("the Combat Conditions off, but those kept",
     full.includes("const cleared = conditionsRestored(who.system.conditions, allConditions(),"), true);
 

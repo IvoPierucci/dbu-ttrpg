@@ -2111,8 +2111,9 @@ export function portionsOf(definition) {
 export function portionEffects(portion, system) {
   const update = {};
   if (portion.full) {
-    update["system.life.value"] = system.life.max;
-    update["system.ki.value"] = system.ki.max;
+    // Never lowered: past the maximum already, it stays.
+    update["system.life.value"] = Math.max(Number(system.life.value) || 0, system.life.max);
+    update["system.ki.value"] = Math.max(Number(system.ki.value) || 0, system.ki.max);
   }
   if (portion.dot) {
     update["system.dotStacks"] = 0;

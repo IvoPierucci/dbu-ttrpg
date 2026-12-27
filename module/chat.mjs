@@ -6050,8 +6050,9 @@ export async function restoreFully(giver, who, item) {
   for (const key of cleared) await setCondition(who, key, 0);
 
   await requestActorUpdate(who, {
-    "system.life.value": who.system.life.max,
-    "system.ki.value": who.system.ki.max
+    // "Up to their maximum": what is held past it (Monstrous Vitality) is not taken off.
+    "system.life.value": Math.max(Number(who.system.life.value) || 0, who.system.life.max),
+    "system.ki.value": Math.max(Number(who.system.ki.value) || 0, who.system.ki.max)
   });
 
   const escape = Handlebars.escapeExpression;
@@ -9315,6 +9316,20 @@ export async function criticalTurned(attack, actor, before, after, rollKind, { f
   return {};
 }
 
+/**
+ * An attack's Wound Roll made twice (Twin-Linked, Dead-Link, Blessed by Fate): the Energy Charge the first's Critical Result applied is on the attack, so
+ * on the second as well, the same dice - without them the second came out lower by just those.
+ */
+function chargedAsFirst(first, second) {
+  const charge = first?.rules?.chargedRoll;
+  if (!charge?.value || !second || second.rules?.chargedRoll) return;
+  second.total += charge.value;
+  second.lines = [...(second.lines ?? []), ...(charge.line ? [charge.line] : [])];
+  second.breakdown = breakdownText(second.lines, second.total);
+  second.rules = { ...(second.rules ?? {}), chargedRoll: charge };
+  second.criticalCharged = true;
+}
+
 /** The Energy Charge a Critical Result on the Wound Roll applied (criticalTurned): its dice on that roll. */
 async function chargedWound(attacker, attack, wound) {
   const more = await new Roll(energyChargeDice(attacker, { ...attack, energyCharges: 1 })).evaluate();
@@ -9406,7 +9421,7 @@ async function resettleAttack(message, situation, given = null) {
     if (now.hit) await hitAfterMiss(message, attack, entry.uuid);
     else if (fromUuidSync(entry.uuid)) await avoidedAfterAll(message, { ...next, result: attack.result }, fromUuidSync(entry.uuid), now, { parried: true });
   }
-  if (chased) await postHostileChase({ ...attack, result: { ...attack.result, strike } }, fromUuidSync(attack.attackerUuid));
+  if (chased) await postHostileChase({ ...next, result: { ...attack.result, strike } }, fromUuidSync(attack.attackerUuid));
 
   return true;
 }
@@ -9643,13 +9658,13 @@ export async function rerollBaseDie(actor, side, { forced = false, label = "Karm
   // The Critical Target the roll was made against, which a Profile can state outright -
   // Cutting's Wound Roll does - rather than the character's own.
   // A roll that knows no Critical or Botch - a Steadfast Check, an Initiative from the Tracker - reads neither now.
-  const critical = !rules.plain && (natural >= (rules.criticalTarget ?? actor.system.criticalTarget ?? 10));
+  const critical = !rules.plain && !rules.noOutcome && (Boolean(rules.forceCritical) || (natural >= (rules.criticalTarget ?? actor.system.criticalTarget ?? 10)));
 
   // And whether falling short of it is a Botch by itself, which is Cutting's whole
   // Strike: "if you do not score a Critical Result, then you score a Botch Result
   // regardless of the Natural Result". Regardless of it, so the Botch Range is not asked.
   // The additional Base Die's own Critical Result stands (Barrier Blow).
-  const botch = rules.plain ? false
+  const botch = (rules.plain || rules.noOutcome || rules.forceCritical) ? false
     : rules.botchUnlessCritical ? !(critical || rules.againCritical)
     : (natural <= (rules.botchRange ?? actor.system.botchRange ?? 1));
 
@@ -9721,12 +9736,12 @@ async function shiftNatural(actor, side, moved, label) {
   const rules = side.rules ?? {};
   const before = side.natural ?? 0;
   const natural = Math.max(0, Math.min(Math.max(10, before), moved));
-  const critical = !rules.plain && (natural >= (rules.criticalTarget ?? actor.system.criticalTarget ?? 10));
+  const critical = !rules.plain && !rules.noOutcome && (Boolean(rules.forceCritical) || (natural >= (rules.criticalTarget ?? actor.system.criticalTarget ?? 10)));
   const again = Boolean(rules.againCritical);
-  const botch = rules.plain ? false : rules.botchUnlessCritical ? !(critical || again) : (natural <= (rules.botchRange ?? actor.system.botchRange ?? 1));
+  const botch = (rules.plain || rules.noOutcome || rules.forceCritical) ? false : rules.botchUnlessCritical ? !(critical || again) : (natural <= (rules.botchRange ?? actor.system.botchRange ?? 1));
   const now = botch ? "botch" : (critical || again) ? "critical" : "";
   // The additional Base Die's Critical Result alone, before or now: this one scoring one, or no longer, changes what it comes to all the same.
-  const wasCritical = !rules.plain && (before >= (rules.criticalTarget ?? actor.system.criticalTarget ?? 10));
+  const wasCritical = !rules.plain && !rules.noOutcome && (Boolean(rules.forceCritical) || before >= (rules.criticalTarget ?? actor.system.criticalTarget ?? 10));
   const row = partLine({ label, written: `${before} → ${natural}`, value: natural - before });
   const beforeOutcome = (side.beforeOutcome ?? side.total) - before + natural;
   if ((now === (side.outcome ?? "")) && (!again || (critical === wasCritical))) {
@@ -9811,7 +9826,7 @@ async function applyAfterTheFact(actor, side, { slots, queue }) {
   }
   // Declared so after it was rolled, whatever its Natural Result (NUDGERS' `declareCritical`, `declareBotch`): what the roll came to before its
   // outcome, and that outcome's own.
-  const declared = (queue ?? []).find(call => ["declareCritical", "declareBotch"].includes(call.verb));
+  const declared = side.rules?.noOutcome ? null : (queue ?? []).find(call => ["declareCritical", "declareBotch"].includes(call.verb));
   if (declared) {
     total = Number.isFinite(Number(beforeOutcome)) ? Number(beforeOutcome) : total;
     lines.splice(0, lines.length, ...withoutOutcome(lines));
@@ -10234,6 +10249,12 @@ function offerTargetedExploits(card, attacker, targets) {
       targetUuid: attacker.uuid, reason: `${slotSource(target, "exploit.whenTargeted")} - targeted by ${attacker.name}`, grants: { targeted: true },
       provokedBy: { maneuverId: attack?.maneuverId ?? "", maneuverName: attack?.maneuverName ?? "", messageId: card.id } } });
   }
+}
+
+/** One of those used: with its Basic Attack, a Signature Technique or a Grapple in its place alike. */
+async function countTargetedExploit(actor) {
+  const held = actor.getFlag?.(SCOPE, "targetedExploits");
+  await actor.setFlag(SCOPE, "targetedExploits", { round: roundKey(), n: ((held?.round === roundKey()) ? (Number(held.n) || 0) : 0) + 1 });
 }
 
 /** How many of those are left this Combat Round. */
@@ -15531,6 +15552,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     const spentOn = record ?? {};
     const first = await rollSide(actor, clone(), { ...again, collect, record: spentOn, carried });
     const second = await rollSide(actor, clone(), { ...again, collect: false, carried: carried ?? (collect ? spentOn : null) });
+    chargedAsFirst(first, second);
     const { kept, dropped } = linkedPick(first, second, linked);
     // Asked on the first alone: Combat Blueprint's Energy Charge stands whichever is kept.
     if (first.blueprintCharge) kept.blueprintCharge = true;
@@ -16056,6 +16078,8 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     // Profile brought - a Cutting attack rerolled into a 9 stopped being a Botch, which
     // is the one thing Cutting says it always is.
     rules: { minimumNatural, criticalTarget: aimed, botchUnlessCritical, askedFor,
+             // "Regardless of your Natural Result" (Profile Focus (2)); neither Critical nor Botch "regardless of all Effects" (Lingering Instincts).
+             ...((forceCritical && !lingering) ? { forceCritical: true } : {}), ...(lingering ? { noOutcome: true } : {}),
              // Everything that moves the Natural Result moves the new die's too, as it does an additional Base Die's.
              naturalAdd: (Number(naturalAdd) || 0) + (Number(ownNatural) || 0) + (Number(baseDie?.add) || 0),
              ...(onCritical ? { onCritical } : {}), ...(criticalParts.length ? { criticalParts } : {}), ...(chargedRoll ? { chargedRoll } : {}),
@@ -27108,6 +27132,11 @@ async function mishapRedodge(message, target) {
   if (!hit) await avoidedAfterAll(message, attack, target, { answer }, { dodged: !parrying, parried: parrying });
 }
 
+/** Critical Point (2): "Double this bonus if you score a Critical Result on the Strike Roll" - 2(T) more, on any Strike Roll of the attack. */
+function criticalPointParts(attacker, attack) {
+  return attack?.primed ? [{ label: "Critical Point (Critical)", written: "+2(T)", value: 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1) }] : [];
+}
+
 /**
  * The dice of an attack's Strike Roll, each by its name, where something puts its own on it: Divine Armament's (True God of War (3): "to the Strike
  * and Wound Rolls of that Attacking Maneuver"), what its declaration put there (Crimson Sacrifice (5)) - beside the Tier of Power's, which an
@@ -27128,8 +27157,9 @@ function attackStrikeDice(attacker, attack) {
 function strikeAgain(attacker, attack, uuid) {
   const rules = attack?.result?.strike?.rules ?? {};
   const dice = attackStrikeDice(attacker, attack);
+  const more = criticalPointParts(attacker, attack);
   return { lent: sufferingDice(attacker, [fromUuidSync(uuid ?? "")], "strike"),
-    rules: { ...(dice ? { extraDice: dice } : {}), slot: "strike", foundation: attack?.foundation ?? "", signatureRoll: effectSignature(attacker, attack), minimumNatural: Number(rules.minimumNatural) || 0,
+    rules: { ...(dice ? { extraDice: dice } : {}), ...(more.length ? { criticalParts: more } : {}), slot: "strike", foundation: attack?.foundation ?? "", signatureRoll: effectSignature(attacker, attack), minimumNatural: Number(rules.minimumNatural) || 0,
       botchUnlessCritical: Boolean(rules.botchUnlessCritical), criticalTarget: rules.askedFor?.criticalTarget ?? null, naturalAdd: Number(rules.askedFor?.naturalAdd) || 0 } };
 }
 
@@ -31372,7 +31402,7 @@ function artfulOpen(attacker, strike) {
 
 /** A roll not a Critical Result already, its Natural Result 1 below the Critical Target it was made against. */
 function oneBelowCritical(actor, side) {
-  if (!side || (side.outcome === "critical")) return false;
+  if (!side || (side.outcome === "critical") || side.rules?.noOutcome) return false;
   const target = Number(side.rules?.criticalTarget ?? actor?.system?.criticalTarget) || 10;
   return Number(side.natural) === (target - 1);
 }
@@ -31782,6 +31812,7 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
   const side = result?.strike;
   const artful = via === "artful";
   if (!side || result.wound || (side.outcome === "critical")) return;
+  if (side.rules?.noOutcome) return ui.notifications.warn(`${attacker.name}: neither a Critical nor a Botch Result on this roll (Lingering Instincts).`);
   if (artful ? (!artfulOpen(attacker, side) || artfulRefused(attacker)) : criticalStrikeRefused(attacker)) return;
   const extra = new Roll(side.criticalDice || attacker.system.dice?.critical?.formula || "1d10");
   await extra.evaluate();
@@ -35255,15 +35286,20 @@ async function takeTechniqueOffer(message, actor, offer) {
     if (!chosen) return;
   }
   const { useTechnique } = await import("./use-maneuver.mjs");
+  // In an Ally's stead (Pinpoint Combat (3)): "regardless of how far away you are" - as if beside them.
+  const near = Boolean(offer.grants?.portal && offer.targetUuid);
+  if (near) actor._portalTo = new Set([offer.targetUuid]);
   const used = await useTechnique(actor, chosen.id, { via: offer.technique.via ?? "",
-    outOfSequence: true, targetUuid: offer.targetUuid ?? "",
+    outOfSequence: true, targetUuid: offer.targetUuid ?? "", portal: near,
     // Variable Champion (2)'s: Armed or Unarmed, and an Energy Charge.
     armedAs: offer.grants?.armedOnly ? "armed" : offer.grants?.unarmed ? "unarmed" : "",
     extraCharges: Number(offer.grants?.charges) || 0, determined: Boolean(offer.grants?.determined),
     // "Attacking Maneuvers made through the Exploit Maneuver": this one as its Basic Attack is, with what provoked it and what it took.
     ...((offer.technique.via === "exploit") ? { exploit: { provokedBy: offer.provokedBy ?? null, viaExploit: true,
-      exploitCounter: Number(offer.exploitCounter) || 0, exploitPaidBy: offer.exploitPaidBy ?? "", exploitPrice: offer.exploitPrice ?? null } } : {}) });
+      exploitCounter: Number(offer.exploitCounter) || 0, exploitPaidBy: offer.exploitPaidBy ?? "", exploitPrice: offer.exploitPrice ?? null } } : {}) })
+    .finally(() => { if (near) delete actor._portalTo; });
   if (used) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
+  if (used && offer.grants?.targeted && (offer.technique.via === "exploit")) await countTargetedExploit(actor);
   if (used && offer.grants?.feline) await requestActorUpdate(actor, { [`flags.${SCOPE}.felineRound`]: roundKey() });
   if (used && offer.grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.roundFlag}`]: roundKey() });
   if (used && offer.grants?.encounterFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.encounterFlag}`]: game.combat?.id ?? "none" });
@@ -35900,6 +35936,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
       if (which === "grapple") {
         const { useManeuver } = await import("./use-maneuver.mjs");
         if (!await within(() => useManeuver(actor, grapple, { outOfSequence: true, targetUuid: exploited.uuid }))) return;
+        if (offer.grants?.targeted) await countTargetedExploit(actor);
         requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
         return true;
       }
@@ -36270,8 +36307,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
   if (!offer.free) await recordManeuverUse(actor, maneuver);
   // An Exploit for being targeted: one of the Round's.
   if (granted?.targeted) {
-    const held = actor.getFlag?.(SCOPE, "targetedExploits");
-    await actor.setFlag(SCOPE, "targetedExploits", { round: roundKey(), n: ((held?.round === roundKey()) ? (Number(held.n) || 0) : 0) + 1 });
+    await countTargetedExploit(actor);
   }
   // "When you use the Power Up Maneuver" - out of sequence too: its Triggered effects offered in a window.
   if (maneuver.powerUp) await answerPower(actor, message);
@@ -39752,8 +39788,7 @@ async function resolveAttackWork(message, attack) {
     // A Signature Technique's: its own dice and Critical Target (a Custom Buff's). Its Adaptation Points are a Wound Roll's alone.
     signatureRoll: effectSignature(attacker, attack),
     forceCritical: Boolean(attack.profileCritical),
-    // Critical Point (2): "Double this bonus if you score a Critical Result on the Strike Roll" - 2(T) more on it.
-    ...(attack.primed ? { criticalParts: [{ label: "Critical Point (Critical)", written: "+2(T)", value: 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1) }] } : {}),
+    criticalParts: criticalPointParts(attacker, attack),
     ...(chargedCritical ? { criticalTarget: 5 } : ((ownCritical || tactics) ? { criticalTarget: Math.max(DBUCharacterData.CRITICAL_TARGET_MIN,
       (Number(attacker.system.criticalTarget) || 10) + ownCritical - tactics) } : {})),
     // A Weapon's own against one suffering from what it names (`weapon.criticalVs`): the lower of the two.
@@ -51519,6 +51554,7 @@ async function fatedWound(target, attacker, wound, own, again) {
   // on whichever client rolled the Wound, not the one hit's.
   if (!own.blessedByFate) return 0;
   const second = await again();
+  chargedAsFirst(wound, second);
   return Math.min(0, (Number(second?.total) || 0) - (Number(wound?.total) || 0));
 }
 

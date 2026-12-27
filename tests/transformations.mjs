@@ -3865,7 +3865,7 @@ allow counter.free;`).program.blocks[0].requires;
   const UM2 = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
   check("the user's three (2026-11-21): a Technique through Time-Skip carries its extras; Time Lag lost offers the Exploit; free of Pinned, out of the Cage",
     [CH.includes('useTechnique(actor, pick.slice(10), { via: "time-skip", outOfSequence: true, extras })'),
-     UM2.includes("if (techniqueExtras) maneuver = { ...maneuver, ...techniqueExtras };"), UM2.includes("techniqueExtras: extras, exploit });"),
+     UM2.includes("if (techniqueExtras) maneuver = { ...maneuver, ...techniqueExtras };"), UM2.includes("techniqueExtras: extras, exploit, portal });"),
      CH.includes('exploitOnLoss: "time-lag"'), CH.includes("if (clash.winEffects.exploitOnLoss) {"),
      CH.includes("export async function escapeTimeHolds(prisoner) {"),
      fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8").includes('(await import("./chat.mjs")).escapeTimeHolds(actor);')], Array(7).fill(true));

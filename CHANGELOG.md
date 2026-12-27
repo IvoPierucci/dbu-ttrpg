@@ -147,6 +147,13 @@ What each version brought, in broad strokes. Every change is described in its co
 - **A failed Steadfast Check** lowers the Stress Bonus before the Stress Test it forces, not after.
 - **Copy Being** ends with a Defeat that waited on its card.
 
+- **Storm Weather**'s lightning takes 6(WT) Life Points - 6, 12 or 18 by the Weather Tier. It was multiplied by the base Tier of Power as well.
+- **A Vehicle's Capacity** comes back with each Combat Round; once spent, it stayed spent.
+- **Karma rerolls:** Profile Focus's declared Critical Result stays one, and Lingering Instincts' roll never becomes a Critical or a Botch.
+- **Critical Point** doubles on any Strike Roll of its attack (Homing, Combination). The Energy Charge a Critical Wound applies counts on both rolls of a Dead-Link or Blessed by Fate.
+- **Exploits for being targeted** count towards their limit with a Signature Technique or a Grapple too; Pinpoint Combat's distance is set aside for a Signature Technique as well.
+- A **Senzu Bean** never lowers Life or Ki held past the maximum.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

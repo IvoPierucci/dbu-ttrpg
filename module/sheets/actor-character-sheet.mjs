@@ -9365,6 +9365,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
    * things about what a new round means.
    */
   static async _onResetCapacity() {
+    await (await import("../vehicles.mjs")).vehicleCapacityBack(this.actor);
     return this.actor.update(newRoundFor(this.actor));
   }
 

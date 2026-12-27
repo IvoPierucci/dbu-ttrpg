@@ -102,6 +102,17 @@ check("what answered a Critical Result goes with it, its row and its value, and 
   const declared = await roller.applyAfterTheFact(actor, { natural: 5, beforeOutcome: 25, total: 25, outcome: "", lines: [], rules: { criticalParts: parts.criticalParts } }, { slots: {}, queue: [{ verb: "declareCritical", label: "x" }] });
   const rows = side => side.lines.filter(line => ["Wrath of the Dragon", "Energy Charge"].includes(line.label)).length;
   check("what a Critical Result brings a Wound Roll, on every way of settling it again", [off.total, rows(off), still.total, rows(still), declared.total, rows(declared)], [24, 0, 47, 2, 36, 1]);
+  // "Regardless of your Natural Result" (Profile Focus (2)), and neither "regardless of all Effects" (Lingering Instincts): so whatever the new die says.
+  Roll.next = [4, 7];
+  const forced = await roller.applyAfterTheFact(actor, { natural: 6, beforeOutcome: 26, total: 33, outcome: "critical", lines: [], rules: { forceCritical: true } }, { slots: {}, queue: [{ verb: "reroll", forced: true }] });
+  Roll.next = [10];
+  const neither = await roller.applyAfterTheFact(actor, { natural: 9, beforeOutcome: 29, total: 29, outcome: "", lines: [], rules: { noOutcome: true } }, { slots: {}, queue: [{ verb: "reroll", forced: true }] });
+  check("a Critical declared for the attack stays one through a reroll; Lingering Instincts' roll never becomes one", [forced.outcome, forced.total, neither.outcome, neither.total], ["critical", 31, "", 30]);
+  const alike = new Function("breakdownText", `${source("chargedAsFirst")}\nreturn chargedAsFirst;`)(() => "");
+  const first = { total: 40, rules: { chargedRoll: { value: 6, line: { label: "Energy Charge" } } } }, second = { total: 30, lines: [], rules: {} };
+  alike(first, second);
+  alike(first, second);
+  check("the Energy Charge a Critical Wound applied is on its second roll too, once", [second.total, second.lines.length], [36, 1]);
   check("nothing puts a Critical Result's own on a roll from outside it", [CHAT.includes("primedCritical"), (CHAT.match(/criticalBrings\(side\.rules\)/g) ?? []).length], [false, 5]);
 }
 check("... and is kept with the roll for that", [CHAT.includes('...(((outcome === "critical") && turned) ? { onCriticalAnswered: turned } : {}),'),

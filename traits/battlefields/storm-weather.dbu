@@ -54,7 +54,7 @@ text: >
 # The Tier does three things at once there, which is what makes the card worth reading:
 #
 #   how likely  "a 1(WT) or lower" - one face in ten at Natural, three at Cataclysmic
-#   how hard    6(WT) Life Points, so 6(bT) at Natural and 18(bT) at Cataclysmic
+#   how hard    6(WT) Life Points: 6 at Natural, 18 at Cataclysmic
 #   what it leaves  Impediment, at Cataclysmic and only on a strike
 #
 # "Until the end of the Combat Round" is a duration the turn edges could not express: it

@@ -74,6 +74,7 @@ export const NOT_GRAPPLING = Object.freeze({
  */
 async function startRound(combat) {
   const { EDGES, edgeReached } = await import("./durations.mjs");
+  await (await import("./vehicles.mjs")).vehicleCapacityBack();
   // The attacks the Round ending counted, for what reads them as the next begins - Experienced Fighter's.
   const lastAttacks = new Map();
   // What each one's start-of-round said, for the Round's card.
@@ -794,8 +795,6 @@ export async function strikeLightning(actor) {
   // As they feel it - Brace and Weather Resistant's Tiers lower.
   const { felt, tier: set } = actor.system.battlefield.weather;
   const tier = Math.max(1, Number(felt ?? set) || 1);
-  const baseTier = Math.max(1, actor.system.baseTierOfPower ?? 1);
-
   const roll = new Roll("1d10");
   await roll.evaluate();
 
@@ -812,7 +811,8 @@ export async function strikeLightning(actor) {
   if (!struck) return;
 
   const { reduceLifePoints } = await import("./chat.mjs");
-  await reduceLifePoints(actor, 6 * tier * baseTier,
+  // "The number is multiplied by the Weather Tier" (weather.mjs) - by nothing else.
+  await reduceLifePoints(actor, 6 * tier,
     { reason: `Struck by Lightning - 6(WT) at Weather Tier ${tier}`, wakes: false });
 
   // "If you are struck by Lightning, you suffer from the Impediment Combat Condition until
@@ -1131,6 +1131,7 @@ export function registerCombatHooks() {
     for (const actor of combatants(combat)) await releaseFinalChance(actor);
     // Leaving an Encounter clears what only lasted for it.
     for (const actor of combatants(combat)) await endEncounterFor(actor);
+    await (await import("./vehicles.mjs")).vehicleCapacityBack();
     // What a Talent gave that is repaired upon leaving one, if it was destroyed (3D Scan Mode's Scouter).
     const { repairGrantedGear } = await import("./talents.mjs");
     for (const actor of combatants(combat)) {
