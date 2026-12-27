@@ -2,6 +2,8 @@ id: studied
 name: Studied
 kind: conditions
 maxStacks: 10
+# Its stacks an amount, of the Tier of whoever gave it: gone whole as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 # Not a Combat Condition: what Intelligent Fighter's (6) gives an Ally it Studied, held on the Namekian's clock till the end of
 # the next Combat Round - its stacks their Tier.
 combatCondition: no

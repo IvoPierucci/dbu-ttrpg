@@ -26,7 +26,7 @@ globalThis.fetch = async url => {
   if (!fs.existsSync(file)) return { ok: false, status: 404, statusText: "missing" };
   return { ok: true, status: 200, text: async () => fs.readFileSync(file, "utf8") };
 };
-const { loadTraits } = await import(modUrl("effects/traits.mjs"));
+const { getTrait, loadTraits } = await import(modUrl("effects/traits.mjs"));
 await loadTraits();
 const { EDGES, KINDS, allTimedEnded, clockOff, edgeReached, encounterEnded, lasting, untilNextTurnEnds } = await import(modUrl("durations.mjs"));
 const { setCondition } = await import(modUrl("conditions.mjs"));
@@ -85,6 +85,18 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
   for (let n = 0; n < 2; n++) await lasting(some, { kind: KINDS.CONDITION, key: "broken", edge: EDGES.START });
   await edgeReached(some, EDGES.START);
   check("stacks: as many off as were added", [has(full, "broken"), has(some, "broken")], [3, 1]);
+
+  // Stacks that are an amount: whole, and as the later of two ends (found 2026-12-27: Studied and Sacrificial Minion left all but one behind).
+  const studied = who("studied");
+  await setCondition(studied, "studied", 3);
+  await lasting(studied, { kind: KINDS.CONDITION, key: "studied", edge: EDGES.ROUND });
+  await setCondition(studied, "studied", 3);
+  await lasting(studied, { kind: KINDS.CONDITION, key: "studied", edge: EDGES.ROUND, extra: 1 });
+  await edgeReached(studied, EDGES.ROUND);
+  const still = has(studied, "studied");
+  await edgeReached(studied, EDGES.ROUND);
+  check("an amount: all of it, once its later clock runs out", [still, has(studied, "studied"),
+    ["studied", "spirit-studied", "sacrificial-mark"].filter(id => getTrait(id)?.stacksAnAmount !== true)], [3, 0, []]);
 
   // Set anew by its own effect (untilNextTurnEnds), or taken off its clock for another (a Doff Bonus's larger one): on a clock still.
   const again = who("again");

@@ -101,7 +101,12 @@ export async function lasting(actor, { kind, key, edge, next = false, source = "
     const about = (on && (on !== actor.uuid)) ? fromUuidSync(on) : actor;
     const added = about ? conditionGainedLast(about, key) : undefined;
     if (added > 0) conditionClocked(about, key);
-    else if ((added === 0) && ((Number(about.system?.conditions?.[key]) || 0) > clocksAbout(about, kind, key))) return false;
+    else if (added === 0) {
+      // Stacks that are an amount (`stacksAnAmount`) are one thing on one clock, not one each.
+      const { getTrait } = await import("./effects/traits.mjs");
+      const held = Number(about.system?.conditions?.[key]) || 0;
+      if (((getTrait(key)?.stacksAnAmount === true) ? Math.min(1, held) : held) > clocksAbout(about, kind, key)) return false;
+    }
   }
 
   const entry = {
@@ -499,9 +504,10 @@ async function takeOff(owner, entry) {
     // But one whose stacks are an amount - the Tier of whoever gave it, a quarter of a Modifier - not so many of it (`stacksAnAmount: true`): all of it.
     // Ruler (3)'s 3 left 2 behind for good (found 2026-12-23).
     const { getTrait } = await import("./effects/traits.mjs");
-    if (getTrait(entry.key)?.stacksAnAmount === true) return setCondition(actor, entry.key, 0, { ended: true });
     // Each duration lasts its own time: one held to its most by two effects stays while the other's clock runs.
-    const left = Math.max(held - 1, Math.min(held, clocksAbout(actor, KINDS.CONDITION, entry.key)));
+    const others = clocksAbout(actor, KINDS.CONDITION, entry.key);
+    if (getTrait(entry.key)?.stacksAnAmount === true) return others ? false : setCondition(actor, entry.key, 0, { ended: true });
+    const left = Math.max(held - 1, Math.min(held, others));
     return (left < held) ? setCondition(actor, entry.key, left, { ended: true }) : false;
   }
 

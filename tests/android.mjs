@@ -150,6 +150,8 @@ function dbuFiles(folder) {
   const both = async (name, ...args) => [await run(name, false, ...args), await run(name, true, ...args)];
   check("Parasitic Biology (3): 2(bT) off an Inferior, none off one protected", await both("parasiteDrain", user, { struck: ["T"] }), [[26, 0], [30, 0]]);
   check("Genes of a Parasite: three times the Adaptation Points (bT), none off one protected", await both("parasiteGenesFor", user, { result: { strike: { adapted: 3 } } }, [{ uuid: "T" }]), [[12, 0], [30, 0]]);
+  // Those on the Wound Roll with those on the Strike (2026-12-27).
+  check("... the Wound Roll's counted: 2 and 2", await run("parasiteGenesFor", false, user, { result: { strike: { adapted: 2 } } }, [{ uuid: "T" }], { adapted: 2 }), [6, 0]);
   const danced = { getFlag: () => null, setFlag: async () => {} };
   const dance = async guarded => {
     const who = target(guarded), env = world(who);
@@ -193,7 +195,7 @@ function dbuFiles(folder) {
     check("... nor a Delayed Technique's detonation, which carries its hit's answer", (await told({ ...hitting("O"), detonation: true }, { kept: { marks: {}, pressure: true } })).slice(0, 2), [[], []]);
     // The Wound's questions: what asks for an Opponent hit, and what making the attack is enough for - gathered and answered alike.
     const asked = async (name, struck, attack = {}) => {
-      const log = [], names = ["spendCriticalEye", "spendBlasterKi", "geniusWoundKi", "parasiteGenesFor", "burningFuryBreak", "assassinateCategory", "impalingCategory", "styleGreed", "furiousFlexAsk", "battleBornAsked",
+      const log = [], names = ["spendCriticalEye", "spendBlasterKi", "geniusWoundKi", "burningFuryBreak", "assassinateCategory", "impalingCategory", "styleGreed", "furiousFlexAsk", "battleBornAsked",
         "cerealianWoundFor", "monsterSpeedAsk", "punchSizesAsked", "lifeOnWoundAsked", "evilPointsAsked", "evilCategoryAsked", "beyondLethalPierce"];
       const ask = Object.fromEntries(names.map(each => [each, async () => { log.push(each); return ["spendCriticalEye", "lifeOnWoundAsked", "beyondLethalPierce"].includes(each) ? {} : null; }]));
       const body = (name === "hitQuestions") ? source(CHAT, name) : source(CHAT, name).replace(/await \(await import\([^)]*\)\)\.fireMoment/, "await (async () => {})").replace("  if (!struck.length) return answer;", "  return answer;");

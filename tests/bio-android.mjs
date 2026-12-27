@@ -517,7 +517,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [compile(t.script).errors.length, n.effects.slots["save.racial.cognitive"], blocks(t.script), n.effects.slots["neoTuffleGenes.strike"],
      n.effects.slots["neoTuffleGenes.hatred"], ["genes-of-hatred", "genes-of-a-parasite"].map(id => [getTrait(id).optionOf, compile(getTrait(id).script).errors.length]),
      CH.includes('grants: { roundFlag: "neoTuffleStrikeRound", adaptationCost: cost } } });'),
-     CH.includes("Number(offer.grants.adaptationCost)));"), CH.includes("await parasiteGenesFor(attacker, attack, struck);"),
+     CH.includes("Number(offer.grants.adaptationCost)));"), CH.includes("await parasiteGenesFor(attacker, attack, targets.filter(entry => entry.own?.hit), wound);"),
      CH.includes("const value = strikeAdapted * Math.max(1, Number(actor.system.tierOfPower) || 1);")],
     [0, true, ["triggered/opponent-damage"], true, true, [["neo-tuffle-genes", 0], ["neo-tuffle-genes", 0]], true, true, true, true]);
 }

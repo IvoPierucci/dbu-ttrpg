@@ -137,7 +137,8 @@ export function registerNaturalArmorHooks() {
   Hooks.on("preUpdateItem", (item, changes, options) => {
     if (isNaturalArmor(item)) options.dbuBreakBefore = breakOf(item);
   });
-  // Written with its owner (gear.mjs breakApparel), where Foundry tells of no Item's update: read off the owner's.
+  // Written with its owner (a sheet's, a module's - the system writes Items as Items, chat.mjs itemsWithActor), where Foundry tells of no Item's
+  // update: read off the owner's.
   Hooks.on("preUpdateActor", (actor, changes, options) => {
     if (!Array.isArray(changes.items)) return;
     const worn = Array.from(actor.items ?? []).filter(isNaturalArmor);

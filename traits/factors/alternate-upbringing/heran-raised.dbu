@@ -17,7 +17,7 @@ text: >
 [passive]
 # (1) Rows on its Strike and Wound as it is declared, an Opponent it targets with an Ally beside them (chat.mjs postAttack).
 allow heranRaised.flank;
-# (2) An Opponent hit with an Ally beside them: the Movement offered on its card to each such Ally - no Exploit from its Movement -
+# (2) An Opponent hit with an Ally beside them: the Movement offered on its card to each such Ally - no Exploit from that Opponent -
 # once a Round of yours (chat.mjs applyAttackDamage).
 allow heranRaised.move;
 # (3) An Opponent knocked through by it: the Basic Attack at them offered on its card to each Ally beside you, once a Round of yours.

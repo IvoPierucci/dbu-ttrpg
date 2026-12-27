@@ -463,7 +463,9 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
     GEAR.weaponHit(unbreakable, owner, 300, { getTrait }).unbreakable], [0, true]);
 
   const writes = [];
-  const holder = { isOwner: true, system: owner.system, update: async changes => { writes.push(changes); } };
+  const holder = { isOwner: true, system: owner.system, update: async changes => { writes.push(changes); },
+    // An Item's change written as an Item's (chat.mjs itemsWithActor).
+    updateEmbeddedDocuments: async (kind, items) => { writes.push({ items }); } };
   const run = async (item, amount) => {
     writes.length = 0;
     const said = await GEAR.damageWeapon(holder, item, amount, getTrait);

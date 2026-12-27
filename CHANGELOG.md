@@ -59,6 +59,16 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Improved Initiative** out of a Combat rolls twice as well. Cyclone Energy's and Magic Blaster's Energy Charge is not had if it is not paid. **Majin See, Majin Do**, **Stealth
   Strike**, **Surprise Tactics** and **Yoink** reach those added to the area. Another Maneuver picked in the attack window gives back what Entrusted (4) took for the first.
 
+- **Studied Allies** (Intelligent Fighter (6), Spirit of Namek (2)) and **Sacrificial Minion (2)** lose the whole bonus when it ends. All but one stack stayed for good. Ruled, Cheered
+  and the like, had from two characters, stay till the later one ends.
+- **Footwork (3)** and **Angelic Guidance (3)** are offered off a Movement that provokes no Exploit too. **Heran-Raised (2):** only the Opponent hit has no Exploit from it.
+- **Zen Counter (2)** is asked when you Dodge too, not only when you Defend. **Genes of a Parasite** counts the Adaptation Points spent on the Wound Roll. **Cerealian-Raised (2)** asks
+  before using its one a Round. **Will of Nine Lives (2)** gives the Majin-Dama back as the Encounter ends.
+
+- **Apparel broken in a Combat** by a Health Threshold, a Called Shot or an effect is noticed: Style and Greed (3) regains, Sturdy Shell (4) and the Insect Shell ask, Furious Flex (1)
+  counts it, an Armed piece's Weapon goes with it. Only one broken by hand was.
+- **Restricted - Environment** reads the Environment a Square was turned into. **Adjustable** (Vehicles) with no Action left does not change the Environment.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

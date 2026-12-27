@@ -660,6 +660,9 @@ export async function requestZone(zone) {
 }
 
 export function requestActorUpdate(actor, changes, options = {}) {
+  // Items of theirs among it: written as Items, not inside their owner - Foundry tells of an Item changed only so, and what answers a piece broken or
+  // taken off (Style and Greed, a Shell's burst, an Armed piece's Weapon) waits for that (found 2026-12-27).
+  if (Array.isArray(changes?.items)) return itemsWithActor(actor, changes, options);
   if (actor.isOwner) return actor.update(changes, options);
   if (!game.users.activeGM) return changeLost(actor);
   // A Clash being settled here: noted in its journal, as this client's own change would be (clash-journal.mjs).
@@ -668,6 +671,17 @@ export function requestActorUpdate(actor, changes, options = {}) {
   // moment before and is not back yet (relayedChanges).
   game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes: deletionsAsKeys(relayedChanges(actor, changes)),
     ...(Object.keys(options).length ? { options } : {}) });
+}
+
+/** A character's changes with its Items' (`items: [{ _id, ...}]`): its own first, then each Item's as one. */
+async function itemsWithActor(actor, { items, ...own }, options) {
+  if (Object.keys(own).length) await requestActorUpdate(actor, own, options);
+  if (actor.isOwner) return actor.updateEmbeddedDocuments("Item", items, options);
+  if (!game.users.activeGM) return changeLost(actor);
+  for (const { _id, ...changes } of items) {
+    const item = actor.items.get(_id);
+    if (item) requestItemUpdate(item, changes);
+  }
 }
 
 /** A change to somebody else's character with no GM connected to write it: said, once in a while, so that the table does it by hand. */
@@ -2347,11 +2361,11 @@ async function hitSpendValues(actor, attack, own, spends = {}) {
 
 /**
  * Neo-Tuffle Genes' Genes of a Parasite: "If you hit an Opponent with an Attacking Maneuver that you spent 3+ Adaptation Points on, reduce
- * their Ki points by x(bT), where x is equal to three times the amount of Adaptation Points you spent." Those spent on its Strike Roll -
- * what is known as it hits; asked, once a Round, every Opponent it hit.
+ * their Ki points by x(bT), where x is equal to three times the amount of Adaptation Points you spent." Those spent on its Strike and on
+ * its Wound Roll, so once that is rolled; asked, once a Round, every Opponent it hit.
  */
-async function parasiteGenesFor(attacker, attack, struck) {
-  const spent = Number(attack.result?.strike?.adapted) || 0;
+async function parasiteGenesFor(attacker, attack, struck, wound = null) {
+  const spent = (Number(attack.result?.strike?.adapted) || 0) + (Number(wound?.adapted) || 0);
   if ((spent < 3) || (attacker?.system?.effects?.slots?.["neoTuffleGenes.parasite"] !== true)
     || (attacker.getFlag?.(SCOPE, "parasiteGenesRound") === roundKey())) return;
   const hit = struck.map(entry => fromUuidSync(entry.uuid)).filter(other => other && areOpponents(attacker, other));
@@ -9861,7 +9875,7 @@ export function gainsHtml(actor, before, slotsList) {
 export async function postManeuver(actor, maneuver,
                                    { asOutOfSequence = false, foundation = null,
                                      rapidMovement = false, spent = null, note = "", gains = "",
-                                     ride = null, repair = null, noExploit = false } = {}) {
+                                     ride = null, repair = null, noExploit = false, noExploitFrom = "" } = {}) {
   // Used out of sequence, however its card is posted - Manage's toggle, an offer (`usedOutOfSequence`, use-maneuver.mjs).
   asOutOfSequence = asOutOfSequence || Boolean(maneuver?.usedOutOfSequence);
   const type = MANEUVER_TYPES[maneuver.type] ?? MANEUVER_TYPES.standard;
@@ -9930,9 +9944,10 @@ export async function postManeuver(actor, maneuver,
   });
 
   // The Afterimage Technique's Movement "does not trigger the Exploit Maneuver".
-  if (!noExploit) offerExploits(card, actor, maneuver);
+  if (!noExploit) offerExploits(card, actor, maneuver, { not: noExploitFrom });
+  offerFollowing(card, actor, maneuver);
   // Bio-Berserker (6): "Opponents entering your Field of Aggression trigger your Exploit Maneuver."
-  if (!noExploit && maneuver?.movement) bioBerserkerExploits(card, actor, maneuver);
+  if (!noExploit && maneuver?.movement) bioBerserkerExploits(card, actor, maneuver, { not: noExploitFrom });
   // Hidden, and powering up, charging or transforming: whoever is Oblivious of them may Search for them.
   offerSearches(card, actor, maneuver);
   // High Speed Ace (2): your Normal Speed moved this Round, said by the player - Wound 1(T) till the Round ends.
@@ -10141,6 +10156,30 @@ function slotSource(actor, key) {
 }
 
 /**
+ * What a Movement Maneuver lets others do, whether or not it opens an Exploit (one that provokes none - Liquid, FTL - moves all the same).
+ */
+function offerFollowing(card, actor, maneuver) {
+  if (!card || !maneuver?.movement) return;
+  // Footwork (3): "When a Character within your Melee Range uses the Movement Maneuver to leave your Melee Range, you may use the
+  // Movement Maneuver as an Out-of-Sequence Maneuver. If you do, their Movement does not trigger your Exploit Maneuver." Offered
+  // beside your Exploit - taking either closes the other (one card, one opening each); once a Round.
+  for (const token of (canvas?.tokens?.placeables ?? [])) {
+    const other = token.actor;
+    if (!other || (other.uuid === actor.uuid) || (other.system?.effects?.slots?.["footwork.follow"] !== true)
+      || other.system?.defeated || (other.getFlag?.(SCOPE, "footworkRound") === roundKey()) || whyNotWithinMelee(other, actor, "")) continue;
+    requestEdit(card, { type: "offer", offer: { actorUuid: other.uuid, actorName: other.name, maneuverId: "movement",
+      maneuverName: "Movement (Footwork)", reason: `Footwork - ${actor.name} leaves your Melee Range`, grants: { footwork: true } } });
+  }
+  // Angelic Guidance (3): "If an adjacent Ally moves, you may use the Movement Maneuver as an Out-of-Sequence Maneuver after that
+  // movement ends." Beside them - in the Guidance Range with Watchful Gaze - as they set off; once a Round, counted when taken.
+  for (const holder of guidingAllies(actor, "guidance.move").filter(each => each.getFlag?.(SCOPE, "guidanceMoveRound") !== roundKey())) {
+    requestEdit(card, { type: "offer", offer: { actorUuid: holder.uuid, actorName: holder.name, maneuverId: "movement",
+      maneuverName: "Movement (Angelic Guidance)", reason: `Angelic Guidance - after ${actor.name}'s movement ends`,
+      grants: { guidanceMove: true } } });
+  }
+}
+
+/**
  * Offer the Exploit Maneuver to everyone the Maneuver just used gave an opening to.
  *
  * "Various Standard Maneuvers (even if they are used as another type of Maneuver) and
@@ -10158,7 +10197,8 @@ function slotSource(actor, key) {
  * is on whose side, and inventing one to decide who may punish an opening would be
  * deciding more than the rules asked.
  */
-async function offerExploits(card, actor, maneuver) {
+/** `not`: the one it opens none for - Heran-Raised (2)'s Opponent hit. */
+async function offerExploits(card, actor, maneuver, { not = "" } = {}) {
   const marked = offerMarkedExploits(card, actor, maneuver);
   if (!card || !maneuver?.exploitable) return;
 
@@ -10216,7 +10256,7 @@ async function offerExploits(card, actor, maneuver) {
   for (const token of (canvas?.tokens?.placeables ?? [])) {
     const other = token.actor;
     if (!other || (!isCharacter(other))) continue;
-    if (other.uuid === actor.uuid) continue;
+    if ((other.uuid === actor.uuid) || (other.uuid === not)) continue;
     if (marked.has(other.uuid)) continue;
     if (!other.items.some(item => (item.type === "maneuver") && item.system.exploit)) continue;
     // "All adjacent Opponents", "any Opponent whose Melee Range you left": never an Ally (allies.mjs).
@@ -10226,26 +10266,6 @@ async function offerExploits(card, actor, maneuver) {
     if (outpaces && Number.isFinite(initiativeOf(other)) && Number.isFinite(initiativeOf(actor))
       && (initiativeOf(other) < initiativeOf(actor))) continue;
     seen.set(other.uuid, other);
-  }
-
-  // Footwork (3): "When a Character within your Melee Range uses the Movement Maneuver to leave your Melee Range, you may use the
-  // Movement Maneuver as an Out-of-Sequence Maneuver. If you do, their Movement does not trigger your Exploit Maneuver." Offered
-  // beside your Exploit - taking either closes the other (one card, one opening each); once a Round.
-  if (maneuver.movement) {
-    for (const token of (canvas?.tokens?.placeables ?? [])) {
-      const other = token.actor;
-      if (!other || (other.uuid === actor.uuid) || (other.system?.effects?.slots?.["footwork.follow"] !== true)
-        || other.system?.defeated || (other.getFlag?.(SCOPE, "footworkRound") === roundKey()) || whyNotWithinMelee(other, actor, "")) continue;
-      requestEdit(card, { type: "offer", offer: { actorUuid: other.uuid, actorName: other.name, maneuverId: "movement",
-        maneuverName: "Movement (Footwork)", reason: `Footwork - ${actor.name} leaves your Melee Range`, grants: { footwork: true } } });
-    }
-    // Angelic Guidance (3): "If an adjacent Ally moves, you may use the Movement Maneuver as an Out-of-Sequence Maneuver after that
-    // movement ends." Beside them - in the Guidance Range with Watchful Gaze - as they set off; once a Round, counted when taken.
-    for (const holder of guidingAllies(actor, "guidance.move").filter(each => each.getFlag?.(SCOPE, "guidanceMoveRound") !== roundKey())) {
-      requestEdit(card, { type: "offer", offer: { actorUuid: holder.uuid, actorName: holder.name, maneuverId: "movement",
-        maneuverName: "Movement (Angelic Guidance)", reason: `Angelic Guidance - after ${actor.name}'s movement ends`,
-        grants: { guidanceMove: true } } });
-    }
   }
 
   for (const other of seen.values()) {
@@ -14950,7 +14970,7 @@ async function playCounter(message, actor, answer, attack, preset = null) {
   if (!attack || attack.result) return;
   // Dodging is not a Maneuver, so it neither costs a Counter Action nor gets you out
   // from under an Instant.
-  if (answer === "dodge") return chooseDefence(message, actor, "dodge");
+  if (answer === "dodge") return chooseDefence(message, actor, "dodge", 0, "energy", [], await zenCounterTaken(actor));
   // A Counter Unique Ability, by its Item - the Afterimage Technique.
   if (String(answer).startsWith("ua:")) return playEvasion(message, actor, String(answer).slice(3));
   // Copy Clone, by Mirrored Attack.
@@ -14980,7 +15000,7 @@ async function playCounter(message, actor, answer, attack, preset = null) {
   // Defend and compatible with dodging at the same time.
   if (maneuver.cancelCharge) {
     if (!await playAside(actor, maneuver.id)) return;
-    return chooseDefence(message, actor, "dodge");
+    return chooseDefence(message, actor, "dodge", 0, "energy", [], await zenCounterTaken(actor));
   }
 
   if (!maneuver.defend) return;
@@ -28889,7 +28909,7 @@ function heranOffers(message, attacker, target, knocked, { landed = true } = {})
   if (landed && (slots["heranRaised.move"] === true) && (attacker.getFlag?.(SCOPE, "heranMoveRound") !== roundKey()) && !offered("heranMoveRound")) {
     for (const ally of allies.filter(each => besideAny(target, [each]))) {
       requestEdit(message, { type: "offer", offer: { actorUuid: ally.uuid, actorName: ally.name, maneuverId: "movement", maneuverName: "Movement",
-        reason: `Heran-Raised - ${attacker.name}; no Exploit from it`, noExploit: true,
+        reason: `Heran-Raised - ${attacker.name}; no Exploit from ${target.name}`, noExploitFrom: target.uuid,
         grants: { giverFlag: { uuid: attacker.uuid, flag: "heranMoveRound" } } } });
     }
   }
@@ -29100,6 +29120,8 @@ export async function spendVocationTension(actor, amount = 1) {
 async function cerealianBroken(attacker, target) {
   if ((attacker.system?.effects?.slots?.["cerealianRaised.broken"] !== true) || (attacker.getFlag?.(SCOPE, "cerealianBrokenRound") === roundKey())) return;
   if (alliesOnScene(attacker).some(ally => ally.uuid === target.uuid)) return;
+  if ((await askPlayerChoice(attacker, `${attacker.name}: Cerealian-Raised - ${target.name}`,
+    [{ value: "yes", label: "Broken till the start of your next turn (1/Round)" }, { value: "no", label: "No" }])) !== "yes") return;
   await requestActorUpdate(attacker, { [`flags.${SCOPE}.cerealianBrokenRound`]: roundKey() });
   await markUntilNextTurn(attacker, target, "broken", 1, "start", "Cerealian-Raised");
 }
@@ -30222,13 +30244,13 @@ function fairyClashBonus(actor, clash, uuid) {
  * Bio-Berserker (6): an Opponent's Movement begun outside your Field of Aggression - the Exploit at them, offered on its card; whether
  * they ended inside it, the map's.
  */
-function bioBerserkerExploits(card, mover, maneuver) {
+function bioBerserkerExploits(card, mover, maneuver, { not = "" } = {}) {
   const from = mover.getActiveTokens?.(false, true)?.[0];
   if (!card || !from) return;
   const seen = new Set();
   for (const token of (canvas?.tokens?.placeables ?? [])) {
     const holder = token.actor;
-    if (!holder || seen.has(holder.uuid) || (holder.uuid === mover.uuid) || holder.system?.defeated) continue;
+    if (!holder || seen.has(holder.uuid) || (holder.uuid === mover.uuid) || (holder.uuid === not) || holder.system?.defeated) continue;
     seen.add(holder.uuid);
     if ((holder.system?.effects?.slots?.["bioBerserker.exploit"] !== true) || alliesOnScene(holder).some(ally => ally.uuid === mover.uuid)) continue;
     if ((squaresBetween(token.document ?? token, from) ?? 99) <= SPHERE_RADIUS.large - 1) continue;
@@ -36089,6 +36111,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
         // Blockade that wins hands it back.
         spent: { actions: 0, kind: "standard", ki: price },
         noExploit: Boolean(offer.noExploit),
+        noExploitFrom: offer.noExploitFrom ?? "",
         gains: gainsHtml(actor, poolsBefore, gainedSlots)
       }).then(async card => {
         // Afterimage Strike: "If you use the Movement Maneuver through the effects of the Afterimage Technique,
@@ -41026,7 +41049,6 @@ async function hitQuestions(attacker, attack, struck) {
       await spendCriticalEye(attacker, attack);
       await spendBlasterKi(attacker, attack, struck);
       await geniusWoundKi(attacker, struck);
-      await parasiteGenesFor(attacker, attack, struck);
       await burningFuryBreak(attacker, struck);
       await assassinateCategory(attacker, struck);
       await impalingCategory(attacker, attack, struck);
@@ -41136,8 +41158,6 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
   // Skills of a Genius (4): with Spite, Ki spent on it, asked once a Round - not out of the Capacity.
   const genius = await geniusWoundKi(attacker, struck);
   if (genius) answer.marks.geniusWound = genius;
-  // Neo-Tuffle Genes' Genes of a Parasite: 3+ spent on its Strike Roll - each Opponent hit loses 3(bT) Ki a point, asked.
-  await parasiteGenesFor(attacker, attack, struck);
   // Burning Fury (2): 4(bT) Life Points for Broken on one hit, asked.
   await burningFuryBreak(attacker, struck);
   // Assassinate (2): one Oblivious of you hit - 5(bT) Ki for the Damage Category, asked.
@@ -42671,6 +42691,8 @@ async function rollAttackWoundWork(message, attack) {
   const spotted = (kept === null) && await spotterCategory(message, attacker, attack, wound);
   // Offensive Design (4): 3+ Adaptation Points on its Combat Rolls, a step up - asked.
   const designed = (kept === null) && await offensiveDesignCategory(message, attacker, attack, wound);
+  // Neo-Tuffle Genes' Genes of a Parasite: 3+ on them - each Opponent hit loses 3(bT) Ki a point, asked.
+  if ((kept === null) && attacker) await parasiteGenesFor(attacker, attack, targets.filter(entry => entry.own?.hit), wound);
   // And Assassinate (2)'s, bought as it hit.
   const raised = kept ?? ((unhinged ? 1 : 0) + (attack.assassinated ? 1 : 0) + (attack.evilRaised ? 1 : 0) + (spotted ? 1 : 0) + (attack.impaled ? 1 : 0) + (designed ? 1 : 0));
   // Counter Elemental's Vulnerability: "If you are hit by an Attacking Maneuver of your Vulnerability, increase the Damage Category of
@@ -49016,6 +49038,24 @@ async function surgeTaken(actor, kind, { source, dicePerBaseTier, lifeMultiplier
 }
 
 /**
+ * Zen Counter (2): "If you are targeted by an Attacking Maneuver while in the Mindful State, increase your Combat Rolls by 1(T) for the
+ * duration of that Maneuver" - asked as they answer it, a Dodge as a Defend, L a Round: `{ zenCounter }` for their answer, or nothing.
+ */
+async function zenCounterTaken(target) {
+  if (target?.system?.effects?.slots?.["zenCounter.rolls"] !== true) return {};
+  const used = target.getFlag?.(SCOPE, "zenCounterRound");
+  const count = (used?.round === roundKey()) ? (Number(used.n) || 0) : 0;
+  // L, as their Mindful Talents read it (Mastery of the Self (2)).
+  const held = Number(target.system.states?.mindful) || 0;
+  const level = (held > 0) ? Math.max(held, Number(target.system.mindfulTalentLevel) || 0) : 0;
+  if ((level <= 0) || (count >= level) || !await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
+    window: { title: `${target.name} - Zen Counter` },
+    content: `<p data-tooltip="${level} a Round (L); ${count} used">Your Combat Rolls +1(T) against this attack?</p>`, rejectClose: false })) return {};
+  await target.setFlag(SCOPE, "zenCounterRound", { round: roundKey(), n: count + 1 });
+  return { zenCounter: Math.max(1, Number(target.system.tierOfPower) || 1) };
+}
+
+/**
  * Choose how to defend, pay for it, and resolve the attack that way.
  *
  * A list rather than a row of buttons: each option needs its own explanation, and one
@@ -49252,20 +49292,7 @@ async function defendAgainst(message, target, attack, then = chooseDefence, pres
     await spendVocationTension(target, 1);
   }
 
-  // Zen Counter (2): "If you are targeted by an Attacking Maneuver while in the Mindful State, increase your Combat Rolls by
-  // 1(T) for the duration of that Maneuver" - asked, L a Round.
-  const zenUsed = target.getFlag?.(SCOPE, "zenCounterRound");
-  const zenCount = (zenUsed?.round === roundKey()) ? (Number(zenUsed.n) || 0) : 0;
-  // L, as their Mindful Talents read it (Mastery of the Self (2)).
-  const held = Number(target.system.states?.mindful) || 0;
-  const level = (held > 0) ? Math.max(held, Number(target.system.mindfulTalentLevel) || 0) : 0;
-  if ((target.system?.effects?.slots?.["zenCounter.rolls"] === true) && (level > 0) && (zenCount < level)
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${target.name} - Zen Counter` },
-      content: `<p data-tooltip="${level} a Round (L); ${zenCount} used">Your Combat Rolls +1(T) against this attack?</p>`,
-      rejectClose: false })) {
-    await target.setFlag(SCOPE, "zenCounterRound", { round: roundKey(), n: zenCount + 1 });
-    jolt.zenCounter = Math.max(1, Number(target.system.tierOfPower) || 1);
-  }
+  Object.assign(jolt, await zenCounterTaken(target));
   // Directed Anger (4): Determined for this Defend - the attack it hands over with it (crossCounterGrants).
   if (["crossCounter", "crossCounterSignature"].includes(chosen.defence) && (target.system.timed ?? []).some(determinedClock)) jolt.determined = true;
   return then(message, target, chosen.defence, chosen.kiWager, chosen.foundation, parryWith, jolt);

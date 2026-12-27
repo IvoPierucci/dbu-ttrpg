@@ -10,7 +10,7 @@ text: >
 
 ---
 
-# Asked as an attack with 3+ Adaptation Points spent on its Strike Roll hits - each Opponent it hit loses 3(bT) Ki a point, once a
+# Asked once the Wound of an attack with 3+ Adaptation Points on its Strike and Wound Rolls is rolled - each Opponent it hit loses 3(bT) Ki a point, once a
 # Round (chat.mjs parasiteGenesFor).
 [passive]
 allow neoTuffleGenes.parasite;

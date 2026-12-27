@@ -67,5 +67,27 @@ check("the GM's socket carries every relayed edit through it",
 check("nobody listed as an Opponent for not being an Ally", CHAT.split("\n").filter(line => /!allies\.has\(/.test(line)).map(line => line.trim().slice(0, 90)),
   CHAT.split("\n").filter(line => /!allies\.has\(/.test(line) && line.includes("`flags.${SCOPE}.studied`")).map(line => line.trim().slice(0, 90)));
 
+// What the text says and the code left out (2026-12-27).
+{
+  const GEAR = read("module", "gear.mjs");
+  const body = name => { const at = CHAT.indexOf(`function ${name}(`); return CHAT.slice(at, CHAT.indexOf("\n}\n", at)); };
+  check("Footwork (3), Angelic Guidance (3): offered off every Movement, whatever Exploit it opens", [body("offerFollowing").includes('"footwork.follow"'),
+    body("offerFollowing").includes('"guidance.move"'), body("offerExploits").includes('"footwork.follow"'), CHAT.includes("\n  offerFollowing(card, actor, maneuver);\n")], [true, true, false, true]);
+  check("Heran-Raised (2): no Exploit from the Opponent hit - from another, yes", [body("heranOffers").includes("noExploitFrom: target.uuid,"),
+    body("offerExploits").includes("(other.uuid === not)"), body("bioBerserkerExploits").includes("(holder.uuid === not)")], [true, true, true]);
+  check("Zen Counter (2): asked of a Dodge as of a Defend", [(CHAT.match(/await zenCounterTaken\((actor|target)\)/g) ?? []).length, body("defendAgainst").includes("Object.assign(jolt, await zenCounterTaken(target));")], [3, true]);
+  check("Cerealian-Raised (2): asked, before its use is counted", body("cerealianBroken").indexOf("askPlayerChoice(") < body("cerealianBroken").indexOf("cerealianBrokenRound`]: roundKey()"), true);
+  // Items of a character's written as Items: Foundry tells of an Item changed only so.
+  const log = [];
+  const at = CHAT.indexOf("async function itemsWithActor("), stop = CHAT.indexOf("\n}\n", at) + 3;
+  const run = new Function("requestActorUpdate", "game", "changeLost", "requestItemUpdate", `${CHAT.slice(at, stop)}; return itemsWithActor;`)(
+    (actor, changes) => { log.push(["actor", changes]); }, { users: { activeGM: true } }, () => {}, (item, changes) => { log.push(["item", item.id, changes]); });
+  const whose = isOwner => ({ isOwner, items: { get: id => ({ id }) }, updateEmbeddedDocuments: async (kind, items) => { log.push([kind, items]); } });
+  await run(whose(true), { a: 1, items: [{ _id: "x", b: 2 }] }, {});
+  await run(whose(false), { items: [{ _id: "y", b: 3 }] }, {});
+  check("a character's changes with its Items': each Item's its own, one's own or another's", log, [["actor", { a: 1 }], ["Item", [{ _id: "x", b: 2 }]], ["item", "y", { b: 3 }]]);
+  check("a piece broken goes that way", GEAR.includes("if ((actor.isOwner === false) || Array.isArray(changes.items)) {"), true);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

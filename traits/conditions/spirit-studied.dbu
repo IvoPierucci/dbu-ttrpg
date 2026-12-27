@@ -2,6 +2,8 @@ id: spirit-studied
 name: Studied (Spirit of Namek)
 kind: conditions
 maxStacks: 10
+# Its stacks an amount, of the Tier of whoever gave it: gone whole as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 # Not a Combat Condition: what Spirit of Namek's (2) gives an Ally it Studied, held on the Namekian's clock as long - its stacks
 # their Tier.
 combatCondition: no

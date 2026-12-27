@@ -882,6 +882,7 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   their lowest value" with its own; a Combat Condition had from two effects stays till the later duration ends.
 - **Health Threshold Penalties** (2026-12-27) - *my reading*: what a failed Steadfast Check takes off the Stress Bonus is one of them, so whatever ignores them all ignores it too (Under
   Pressure and Fused Transformation (3) name it so).
+- **Dedicated Spotter (3)** (2026-12-27) - *my reading*: the Ally ticks the Called Shot and its area in their window, and the Spectator makes it one without the Action.
 - **An attack's Clashes** (Majin See, Majin Do, Stealth Strike (2), Surprise Tactics - 2026-12-27) - *my reading*: made too at those its area catches later, as part of the same use.
 - **Natural Armor** loses 1 Break Value as its owner is knocked through a Health Threshold (the owner's, 2026-12-25). *My reading:* with Apparel worn over it, that piece loses it
   instead - "it only applies to the Top Layer".

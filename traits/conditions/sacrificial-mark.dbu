@@ -2,6 +2,8 @@ id: sacrificial-mark
 name: Sacrificial Minion
 kind: conditions
 maxStacks: 99
+# Its stacks an amount, of the Tier of whoever gave it: gone whole as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 # Not a Combat Condition: Sacrificial Minion (2)'s third choice - its 2(T) as stacks, set (it cannot stack), till the end of your turn.
 combatCondition: no
 source: Core Rule

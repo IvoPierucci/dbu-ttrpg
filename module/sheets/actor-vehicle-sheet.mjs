@@ -214,12 +214,14 @@ export default class DBUVehicleSheet extends HandlebarsApplicationMixin(ActorShe
       select.addEventListener("change", async event => {
         event.stopPropagation();
         const own = select.querySelector("option")?.value ?? "";
-        await this.actor.update({ "system.activeEnvironment": (select.value === own) ? "" : select.value });
+        const picked = select.value;
         const pilot = actorAt(this.actor.system.crew?.pilot);
         if (game.combat?.started && pilot?.isOwner) {
           const { spendActions } = await import("../combat.mjs");
-          await spendActions(pilot, 1, "standard");
+          // The Action first: without it, the Environment stays.
+          if (await spendActions(pilot, 1, "standard") === false) return this.render();
         }
+        await this.actor.update({ "system.activeEnvironment": (picked === own) ? "" : picked });
       });
     }
     for (const select of this.element.querySelectorAll("select[data-weapon-profile]")) {

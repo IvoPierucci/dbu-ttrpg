@@ -17,6 +17,6 @@ text: >
 if (inState("mindful")) {
   parry.natural += 1;
 }
-# (2) Asked in Respond in the Mindful State, L a Round (L: its Level): 1(T) on what answers that attack (chat.mjs
+# (2) Asked in the Mindful State as they Dodge or Defend, L a Round (L: its Level): 1(T) on what answers that attack (chat.mjs
 # zenCounterParts).
 allow zenCounter.rolls;

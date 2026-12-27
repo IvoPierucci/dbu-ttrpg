@@ -1143,7 +1143,8 @@ export async function grantDoffBonus(actor, item, getTrait) {
 
 /** Write to a character this client may not own, relayed through the GM where it does not. */
 async function writeActor(actor, changes) {
-  if (actor.isOwner === false) {
+  // Its Items' changes too, as Items' (chat.mjs itemsWithActor).
+  if ((actor.isOwner === false) || Array.isArray(changes.items)) {
     const { requestActorUpdate } = await import("./chat.mjs");
     return requestActorUpdate(actor, changes);
   }

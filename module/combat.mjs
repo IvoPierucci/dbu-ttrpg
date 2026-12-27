@@ -624,12 +624,7 @@ async function beginTurn(actor) {
   // Kindhearted Saiyan (2): "until the start of your next turn" - this one.
   await (await import("./chat.mjs")).kindheartedEnds(actor);
   // Will of Nine Lives (2): the Majin-Dama put aside "until the start of your next turn" - Active again.
-  const putAside = actor.getFlag?.("dbu-ttrpg", "nineLivesDama");
-  if (putAside) {
-    await actor.unsetFlag("dbu-ttrpg", "nineLivesDama");
-    const back = putAside.map(id => actor.items.get(id)).filter(Boolean).map(item => ({ _id: item.id, "system.equipped": true }));
-    if (back.length) await actor.updateEmbeddedDocuments("Item", back);
-  }
+  await nineLivesDamaBack(actor);
   // Swaggering Wager (2): what (1) chose ended with the edge above - its Swagger, before (1) is asked again.
   await (await import("./chat.mjs")).swaggerEnds(actor);
   // Galaxy at the Brink (3): Greed of the Hera's 7th ignored and a Ki Surge - asked before the Moment it would answer.
@@ -1151,12 +1146,23 @@ function followerSkips(actor) {
   return true;
 }
 
+/** The Majin-Dama Will of Nine Lives (2) put aside, Active again. */
+async function nineLivesDamaBack(actor) {
+  const putAside = actor.getFlag?.("dbu-ttrpg", "nineLivesDama");
+  if (!putAside) return;
+  await actor.unsetFlag("dbu-ttrpg", "nineLivesDama");
+  const back = putAside.map(id => actor.items.get(id)).filter(Boolean).map(item => ({ _id: item.id, "system.equipped": true }));
+  if (back.length) await actor.updateEmbeddedDocuments("Item", back);
+}
+
 /**
  * One character's Combat Encounter, ended: everything that lasted only for it cleared, and what its end gives done - the
  * Combat deleted from the tracker, or the sheet's New encounter for a table playing without one (the user's: a penalty
  * "for the remainder of the Combat Encounter" - Arrogant Declaration's - outlived that button).
  */
 export async function endEncounterFor(actor) {
+  // Will of Nine Lives (2)'s Majin-Dama: no next turn to wait for.
+  await nineLivesDamaBack(actor);
   // "Adversaries lose all remaining Karma Points at the end of each Combat Encounter" - and what was its Rounds' with them.
   if (isAdversary(actor)) await actor.update(adversaryEncounterEnd());
   // Temporary Awakenings (transformations.mjs): a Level 2's Stacks gone; a Level 1's the ARC's to keep or end on its row.

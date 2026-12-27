@@ -246,7 +246,7 @@ const ALL = traitsOfKind("gear").filter(trait => GEAR.typeOf(trait) === "buddy")
     GEAR.craftedReading(weapon.system.crafted, { getTrait, difficulties: {}, data: { powerLevel: 9 } }).lifeMax, 11);
   const writes = [];
   const owner = { isOwner: true, system: { baseTierOfPower: 1, powerLevel: 1 }, items: [shifting, weapon],
-    update: async changes => { writes.push(changes); } };
+    update: async changes => { writes.push(changes); }, updateEmbeddedDocuments: async (kind, items) => { writes.push({ items }); } };
   const said = await GEAR.damageWeapon(owner, weapon, 20, getTrait);
   check("broken, the Buddy is Destroyed with it",
     [said, writes[0].items[1]], ["Shift (Weapon) loses 20 Life Points and breaks. Shifting Buddy is Destroyed.",

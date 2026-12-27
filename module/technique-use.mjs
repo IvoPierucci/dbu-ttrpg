@@ -203,7 +203,7 @@ function techniqueRefusal(actor, technique, { via = "", ascended = false } = {})
     const wanted = choice(technique, "restricted-environment");
     const high = Number(actor.system?.battlefield?.highEnvironment) || 0;
     const ok = (wanted === "high") ? (high > 0)
-      : (!high && (environmentIdOf(actor.system) === wanted));
+      : (!high && (environmentIdOf(actor.system, getTrait) === wanted));
     if (wanted && !ok) return `${name} is only used in its chosen Environment.`;
   }
   if (!unrestricted && has(technique, "restricted-state")) {
