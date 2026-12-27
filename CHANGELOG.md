@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.86
+
 - **The owner's answers of 2026-12-27** (docs/RULINGS.md): Slowed takes 1/4 of the whole Speed for each stack; Pinned leaves the Counter Actions; Exhausting takes you out of the next
   Transformation too (not a Natural one); the Exploit is offered by distance; while charging, no other attack, the Exploit's included; Combination's additional Strikes land on a Guard; a Strike
   made again has its own Critical and Botch; two Health Thresholds at once count as two; a destroyed Vehicle, or one with its Pilot Defeated, is driven by nobody; Breaker after the

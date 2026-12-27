@@ -313,61 +313,64 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-26 (Ivo's Claude):** a review by passes, the first one: five readers, each its own area, and what they found checked in the code. For whoever writes code: a
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The owner's answers to the review's readings, seventeen of them changed in the code (RULINGS, "Answers of 2026-12-27"; tests/owner-answers.mjs). The passes stopped
+  there by the owner's word, after twenty-three. For whoever writes code: `permitted` takes `{ outOfSequence }`; `whyNotWhileCharging`; `exploitReaches` measures an `exploitable:` line by its words;
+  `kiCostForActions`; `crossesThreshold` counts; `pilotOf(vehicle)` for who is at the controls; `rollSide`'s `outcomes`. Tried in the simulator with blank characters, not in Foundry.
+- **2026-12-26 (Ivo's Claude):** in 0.3.86. A review by passes, the first one: five readers, each its own area, and what they found checked in the code. For whoever writes code: a
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
-- **2026-12-27 (Ivo's Claude):** the review's twenty-third pass. For whoever writes code: `boundBy`, `debilitatedBy` and `godBoundBy` are lists, read and written through `holders.mjs`; Growth writes
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's twenty-third pass. For whoever writes code: `boundBy`, `debilitatedBy` and `godBoundBy` are lists, read and written through `holders.mjs`; Growth writes
   `size.growth.<size>`, over whatever the base is.
-- **2026-12-27 (Ivo's Claude):** the review's twenty-second pass: the sweep of shared Slots done - all 36 set/min/max ones and all 113 flags (the add-only ones, which add up by themselves,
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's twenty-second pass: the sweep of shared Slots done - all 36 set/min/max ones and all 113 flags (the add-only ones, which add up by themselves,
   not). For whoever writes code: two passes of a Moment are joined with `joinSlots` (interpreter.mjs), never one spread over the other; a Transformation's own Size is `size.form.<size>`.
-- **2026-12-27 (Ivo's Claude):** the review's twenty-first pass: Slots two effects write at once. For whoever writes code: a flag Slot (`allow x`) that two different effects may both give is a number
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's twenty-first pass: Slots two effects write at once. For whoever writes code: a flag Slot (`allow x`) that two different effects may both give is a number
   instead (`x += 1`), its reader adding them; one that belongs to a piece or a Resource says which (its `parts`' sourceId, `x.<resource>`). About 325 of the 340 such Slots were only skimmed.
-- **2026-12-27 (Ivo's Claude):** the review's twentieth pass: the 524 caps and floors written in the Transformations, Unique Abilities, Signatures and gear read against their scripts (two wrong,
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's twentieth pass: the 524 caps and floors written in the Transformations, Unique Abilities, Signatures and gear read against their scripts (two wrong,
   fixed), and what is spent before a window that may be closed. For whoever writes code: a Slot two effects may `set` at once is read by its `parts`, not its last value (battleBornRows).
-- **2026-12-27 (Ivo's Claude):** the review's nineteenth pass. A sweep of the 2,225 effects whose text has a limit or a cap found none missing (those kept in `module/` matched by their flag,
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's nineteenth pass. A sweep of the 2,225 effects whose text has a limit or a cap found none missing (those kept in `module/` matched by their flag,
   not each traced; the caps of Transformations, Signatures and gear hardly looked at).
-- **2026-12-27 (Ivo's Claude):** the review's eighteenth pass. For whoever writes code: a (T) that is, or is added to, a Ki Point Cost is `kiCostTier(actor)`, not `tierOfPower`; what is "spent"
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's eighteenth pass. For whoever writes code: a (T) that is, or is added to, a Ki Point Cost is `kiCostTier(actor)`, not `tierOfPower`; what is "spent"
   in Ki Points without being a Cost ("spend 2(T) Ki Points", an upkeep) stays at the Tier as it is.
-- **2026-12-27 (Ivo's Claude):** the review's seventeenth pass. Storm Weather's lightning takes 6(WT), the Weather Tier alone ("the number is multiplied by the Weather Tier"): it was multiplied by the
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's seventeenth pass. Storm Weather's lightning takes 6(WT), the Weather Tier alone ("the number is multiplied by the Weather Tier"): it was multiplied by the
   base Tier of Power too, with no ruling behind it.
-- **2026-12-27 (Ivo's Claude):** the review's sixteenth pass. For whoever writes code: what a Critical Result adds to a roll goes in rollSide's `criticalParts`, never onto the total after it
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's sixteenth pass. For whoever writes code: what a Critical Result adds to a roll goes in rollSide's `criticalParts`, never onto the total after it
   (criticalBrings: every way of settling a roll again reads it from there); an Exploit's attack carries `exploit` through useTechnique.
-- **2026-12-27 (Ivo's Claude):** the review's fifteenth pass. For whoever writes code: a Strike Roll of an attack made again takes its dice from `attackStrikeDice` (through `strikeAgain`), and a
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's fifteenth pass. For whoever writes code: a Strike Roll of an attack made again takes its dice from `attackStrikeDice` (through `strikeAgain`), and a
   Resource written with fewer stacks takes its clocks through `clocksSpent` (durations.mjs).
-- **2026-12-27 (Ivo's Claude):** the review's fourteenth pass. For whoever writes code: what a window's answer writes on an attack's card starts from the card read AFTER the window
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's fourteenth pass. For whoever writes code: what a window's answer writes on an attack's card starts from the card read AFTER the window
   (`message.getFlag(SCOPE, ATTACK_FLAG)`), or sends only its own part for the GM to put in (`unitedJoined`): somebody else may have answered meanwhile.
-- **2026-12-27 (Ivo's Claude):** the review's thirteenth pass. For whoever writes code: what ends takes off only what it gave - ask `stillHeldBy(actor, key, "<what is ending>")`
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's thirteenth pass. For whoever writes code: what ends takes off only what it gave - ask `stillHeldBy(actor, key, "<what is ending>")`
   (conditions.mjs) before taking off a Guard Down or a Pinned; a new thing that holds one is a line in it. A Grapple's Pin is marked (`grapplePinned`). `endGrapple` is what ends a
   Grapple, never `NOT_GRAPPLING` alone.
-- **2026-12-27 (Ivo's Claude):** the review's twelfth pass, several players again. For whoever writes code: `system.timed` written on another's character goes as what is added and taken off
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's twelfth pass, several players again. For whoever writes code: `system.timed` written on another's character goes as what is added and taken off
   (requestActorUpdate, clocksChanged), so two in a row are both kept; any other list written so is still sent whole. `askPlayersKiPool` asks what pays on the player's screen.
-- **2026-12-27 (Ivo's Claude):** the review's eleventh pass, several players at one table. For whoever writes code: a button on a card writes its flag with `setCardFlag(message, KEY, value)`
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's eleventh pass, several players at one table. For whoever writes code: a button on a card writes its flag with `setCardFlag(message, KEY, value)`
   (chat.mjs; its key in `cardFlags`), never `message.setFlag` - a player may not write a card the GM's client posted. Not tried in Foundry with two people.
-- **2026-12-27 (Ivo's Claude):** the review's tenth pass: every way an attack through a Signature Technique ends, and the gear, the United Attack and the Fusions' texts. Left: the Key and
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's tenth pass: every way an attack through a Signature Technique ends, and the gear, the United Attack and the Fusions' texts. Left: the Key and
   Handcuff's locks, Capsules with Vehicles, the environment Apparel and fusion-make.mjs's numbers. Not tried in Foundry.
-- **2026-12-27 (Ivo's Claude):** the review's ninth pass: the Signature Advantages and Disadvantages, the gear and the Unique Abilities left, the God Maneuvers. For whoever writes code: what
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's ninth pass: the Signature Advantages and Disadvantages, the gear and the Unique Abilities left, the God Maneuvers. For whoever writes code: what
   a Signature Technique does to its user "after" it goes in `techniqueAfterCard`, run by `techniqueConcluded` as the attack is concluded. A short fight played in the simulator
   (clocks, a turn stepped back, refunds, a broken piece, Act Again, the Encounter's end): all as written.
-- **2026-12-27 (Ivo's Claude):** the review's eighth pass: the Aspects, the Combat Conditions, the Talents and the Minion Races left (these last two with nothing found). `actionPool` is where
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's eighth pass: the Aspects, the Combat Conditions, the Talents and the Minion Races left (these last two with nothing found). `actionPool` is where
   an Action is given back to; `enterAspectStates` gives God Ki's and Innate State's States to a Transformation put in use without its Maneuver. Left: the code of God Strike, God Finisher,
   the Divine Maneuvers and Holy Transformation. Not tried in Foundry.
-- **2026-12-27 (Ivo's Claude):** the review's seventh pass: Maneuvers, the Races, the rest of the Factors and most Talents against their `text:` (God Maneuvers, some Minion Races' handlers and
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's seventh pass: Maneuvers, the Races, the rest of the Factors and most Talents against their `text:` (God Maneuvers, some Minion Races' handlers and
   the Talents of the other categories left). For whoever writes code: `counterWithin` is the Counter Actions there are for a Counter Maneuver, `payCounter` says what paid and `counterBack`
   gives that back; `actionsLeft` knows Act Again's turn. Not tried in Foundry.
-- **2026-12-27 (Ivo's Claude):** the review's sixth pass: Transformations, States, Other Traits, Unique Abilities and Signatures against their `text:` (Races but the Angel's, most Factors, the
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's sixth pass: Transformations, States, Other Traits, Unique Abilities and Signatures against their `text:` (Races but the Angel's, most Factors, the
   Maneuvers and Super Profiles left). Where the text can be read two ways and the code already does one, it is a question for the owner, not an error (Telepathy). Not tried in Foundry.
-- **2026-12-27 (Ivo's Claude):** the review's fifth pass: the smaller modules, and what code does against the file's `text:` (Talents in part, some Factors; Races, States, Unique
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's fifth pass: the smaller modules, and what code does against the file's `text:` (Talents in part, some Factors; Races, States, Unique
   Abilities, Signatures and Transformations left). For whoever writes code: change an Item as an Item - `requestActorUpdate(actor, { items: [...] })` does so now -, for no `updateItem`
   hook hears of one written inside its owner; a mark whose stacks are an amount needs `stacksAnAmount: true`. Not tried in Foundry.
-- **2026-12-27 (Ivo's Claude):** the review's fourth pass: the engine (actor-character.mjs, combat.mjs, durations.mjs, effects/) and what is done from the sheet. For whoever writes
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's fourth pass: the engine (actor-character.mjs, combat.mjs, durations.mjs, effects/) and what is done from the sheet. For whoever writes
   code: set a Condition with `setCondition`, then its clock with `lasting`, in that order - the clock counts only what that gain added (`conditionGainedLast`); `encounterEnded` takes
   off everything on a clock; `chargeAsItStood` puts an Energy Charge back; `grantsAdventuring:` works on a Basic Item, `spendsIngredient:` and `gives:` on an Adventuring Maneuver.
   tests/clocks.mjs runs the clocks and the turn stepped back. Not tried in Foundry.
-- **2026-12-27 (Ivo's Claude):** the review's third pass: the code behind the special effects read whole (chat.mjs, use-maneuver.mjs, maneuvers.mjs, transformations.mjs). For whoever writes
+- **2026-12-27 (Ivo's Claude):** in 0.3.86. The review's third pass: the code behind the special effects read whole (chat.mjs, use-maneuver.mjs, maneuvers.mjs, transformations.mjs). For whoever writes
   code: `refundManeuverCost` gives back what was paid, by the Maneuver's id - pass the definition it was paid with; an "Opponent" is `areOpponents`, never `!allies.has` (tests/relayed.mjs
   holds it); a question of the attack window's (`declareQuestion`) writes nothing on another document while `declared.dry`; ask what may be closed before paying. Not tried in Foundry.
-- **2026-12-26 (Ivo's Claude):** the review's second pass. Besides what the CHANGELOG says: **a comment that says "not built" goes out of date** - about fifteen effects waited on
+- **2026-12-26 (Ivo's Claude):** in 0.3.86. The review's second pass. Besides what the CHANGELOG says: **a comment that says "not built" goes out of date** - about fifteen effects waited on
   Awakenings, Vehicles, Hunger or Telekinesis, long since here; `grep -rn "not built\|not in this system" traits` after building a system. Still waiting, rightly: the Adventuring Maneuvers
   with no text (Scan, Item Search, Recovery, Morph, Magical Sight, Long Distance Portal, Instant Understanding), Battle Jackets, Bases, Ingredients. New for whoever writes effects:
   `suffersEffectsOf("impediment")`, `inAFormNow`, `knockedDefeated`; the headers `grantsFreeStack:`, `consumeTransformation:`, `grantsAdventuring:`, `asksElement:`, `boostPerAction:`. Not
