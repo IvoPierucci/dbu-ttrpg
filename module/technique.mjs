@@ -537,6 +537,9 @@ function evaluateAtom(atom, ctx) {
     }
     case "maneuver": return actor ? hasManeuver(actor, arg) : null;
     case "favored-variant": return actor ? variantFits(actor, ctx.itemId ?? "", ctx.foundation ?? "") : null;
+    // "Martial Skill Awakening"; "You possess a Form".
+    case "awakening": return actor ? Array.from(actor.items ?? []).some(item => (item.type === "transformation") && (item.system?.transformationId === arg)) : null;
+    case "form": return actor ? transformationQuestion("hasForm", actor) === true : null;
     case "alignment": return actor ? ((Number(actor.system?.alignment) || 0) !== 0) : null;
     case "threshold": {
       if (!actor) return null;

@@ -715,7 +715,7 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   const turned = (before, after, kind, more = {}) => CHAT.criticalTurned({ attackerUuid: eager.uuid, energyCharges: 2, foundation: "energy", ...more }, eager, { outcome: before }, { outcome: after }, kind);
   check("a roll turned into a Critical Result: the Energy Charge, on the attack for a Strike, once; turned out of it, off", [await turned("", "critical", "strike"), await turned("", "critical", "strike", { criticalCharged: true }), await turned("critical", "critical", "strike"),
     await turned("", "critical", "wound"), await turned("critical", "", "strike", { criticalCharged: true }), await turned("critical", "", "strike"), await turned("", "critical", "strike", { attackerUuid: "Actor.other" })],
-    [{ criticalCharged: true, energyCharges: 3 }, {}, {}, { criticalCharged: true }, { criticalCharged: false, energyCharges: 1 }, {}, {}]);
+    [{ strikeWasCritical: true, criticalCharged: true, energyCharges: 3 }, { strikeWasCritical: true }, {}, { criticalCharged: true }, { criticalCharged: false, energyCharges: 1 }, {}, {}]);
 
   // --- The Divine Tool
   const { UNSPENT } = RT;

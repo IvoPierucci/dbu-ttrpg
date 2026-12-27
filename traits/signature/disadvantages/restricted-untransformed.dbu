@@ -4,7 +4,7 @@ kind: signature
 side: disadvantages
 tpCost: -6
 requirement: You possess a Form, this Attacking Maneuver does not possess the Restricted – Transformation Disadvantage.
-requires: !has:restricted-transformation
+requires: !has:restricted-transformation, form
 summary: Only in your Normal State.
 description: >
   This technique can only be used while not in a Transformation.

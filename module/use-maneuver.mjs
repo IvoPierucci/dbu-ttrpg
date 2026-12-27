@@ -306,6 +306,8 @@ function permitted(actor, maneuver) {
   if (charging?.maneuverId && !maneuver.charge
     && (maneuver.itemId !== charging.maneuverId)
     && !(maneuver.signatureTechnique && chargedTechnique)
+    // God Finisher's Technique, thrown through God Finisher alone.
+    && !(maneuver.godFinisher && actor.items.get(charging.maneuverId)?.system?.signature?.godFinisher)
     // Power of Movement (1): "You can use the Movement Maneuver after using the Energy Charge Maneuver, even if you have not yet
     // used whatever attack you have declared."
     && !(maneuver.movement && (actor.system.effects?.slots?.["powerOfMovement.move"] === true))
@@ -4602,8 +4604,10 @@ async function askMaterialize(actor, maneuver) {
   // choice - and a Weapon's or Apparel's is chosen, each saying what it makes: its Craftsmanship Grade, its Quality Slots,
   // Apparel's Apparel Bonus.
   const baseTier = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
+  // Never "any Accessory with a Craft DC of Grandmaster": not one of its choices either (the Scouter's).
+  const choicesOf = def => (gearItemFrom(def, actor).system.craftDCChoices ?? []).filter(key => (typeOf(def) !== "accessory") || (key !== "grandmaster"));
   const basicDC = Object.fromEntries(basics.map(def => {
-    const choices = gearItemFrom(def, actor).system.craftDCChoices ?? [];
+    const choices = choicesOf(def);
     return [`basic:${def.id}`, choices.length ? choices : [keyOf(def.materializeDC || def.craftDC)].filter(Boolean)];
   }));
   const slotsSaid = slots => `${slots} Quality Slot${(slots === 1) ? "" : "s"}`;
@@ -4676,7 +4680,7 @@ async function askMaterialize(actor, maneuver) {
   const tags = basic ? tagsOf(basic) : [];
   let difficulty = chosen.difficulty || "apprentice";
   if (basic) {
-    const choices = gearItemFrom(basic, actor).system.craftDCChoices ?? [];
+    const choices = choicesOf(basic);
     // The Crystal Ball's: "If attempted to be created through Magical Materialization, the Craft DC for this item is
     // Qualified." Its own, whatever was sent.
     difficulty = choices.length ? (choices.includes(chosen.difficulty) ? chosen.difficulty : choices[0])
@@ -6387,7 +6391,8 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
     const finishing = maneuver.signature && maneuver.itemId && Array.from(actor.items ?? []).some(each => (each.type === "maneuver")
       && each.system?.unique?.finishSign && (each.system.unique.finishTechnique === maneuver.itemId));
     if (finishing) collected += Number(actor.system.resources?.finisher?.stacks) || 0;
-    if ((maneuver.id === "signature-technique") && !declared.flexibleProfile && (actor.system.effects?.slots?.["favored.technique"] === true)
+    // God Finisher "is considered the Signature Technique Maneuver for any effects".
+    if (((maneuver.id === "signature-technique") || maneuver.godFinisher) && !declared.flexibleProfile && (actor.system.effects?.slots?.["favored.technique"] === true)
       && favoredOf(actor, maneuver.itemId)) collected += 1;
     declared = { ...declared, modifiers: [...appliedModifiers(taken), ...drawnRows(actor, maneuver, weaponItem?.id ?? "").rows],
       modifierKi: taken.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0) };
@@ -9005,7 +9010,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     + (maneuver.signature ? await (await import("./chat.mjs")).spendFinisher(actor, maneuver.itemId) : 0)
     // Favored Technique (1): "When you use your Favored Technique through the Signature Technique Maneuver, it gains an
     // Energy Charge."
-    + (((maneuver.id === "signature-technique") && declared && !declared.flexibleProfile
+    + ((((maneuver.id === "signature-technique") || maneuver.godFinisher) && declared && !declared.flexibleProfile
       && (actor.system.effects?.slots?.["favored.technique"] === true)
       && favoredOf(actor, maneuver.itemId)) ? 1 : 0);
 
@@ -9527,11 +9532,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Time Freeze: the Frozen Turn's last Maneuver made - closed now, or, an attack, once it is done (chat.mjs).
   await (await import("./chat.mjs")).frozenTurnAfterManeuver(actor, card);
 
-  // What the Technique does to its user once the card is done: Backlash, Exhaustive, Stat Drain,
-  // Powerbomb, All Out.
+  // Back Flip's movement, before the rolls; what else the Technique does to its user, once it is concluded (chat.mjs techniqueConcluded).
   if (card && declared && maneuver.signature && !maneuver.signatureTechnique) {
     const { techniqueAfterCard } = await import("./chat.mjs");
-    await techniqueAfterCard(actor, card.getFlag?.("dbu-ttrpg", "attack") ?? null);
+    await techniqueAfterCard(actor, card.getFlag?.("dbu-ttrpg", "attack") ?? null, { declared: true });
   }
 
   // All or Nothing: once the Technique is used, whatever Capacity the round had left is gone.
@@ -9595,17 +9599,20 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Concealed: "The first Armed Attack you make with this Weapon each Combat Round, make a Clash
   // (Stealth vs Perception) against the target(s) of that Attacking Maneuver. If you win, they have
   // the Guard Down Combat Condition against this Attacking Maneuver." Opened beside the attack,
-  // to be settled before it is answered - against the one it was aimed at.
+  // to be settled before it is answered - against each it was aimed at.
   const concealedKey = `round:concealed.${weaponItem?.id ?? ""}`;
   if (card && targetActor && declared?.weapon?.concealed
     && !(actor.system.usedManeuvers ?? []).includes(concealedKey)) {
     if (game.combat?.started) {
       await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), concealedKey] });
     }
-    await postSkillClash(actor, targetActor, {
-      name: `${declared.weapon.name} (Concealed)`, type: "instant",
-      clash: { skill: "stealth", defenderSkills: ["perception"] }
-    }, { concealed: { applied: false, attack: maneuver.name } });
+    const aimed = (card.getFlag?.("dbu-ttrpg", "attack")?.targets ?? []).map(entry => fromUuidSync(entry.uuid)).filter(other => other && (other.uuid !== actor.uuid));
+    for (const other of aimed.length ? aimed : [targetActor]) {
+      await postSkillClash(actor, other, {
+        name: `${declared.weapon.name} (Concealed)`, type: "instant",
+        clash: { skill: "stealth", defenderSkills: ["perception"] }
+      }, { concealed: { applied: false, attack: maneuver.name } });
+    }
   }
 
 

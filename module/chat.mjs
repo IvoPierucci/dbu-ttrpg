@@ -448,11 +448,12 @@ function applyRequest(request) {
     case "duelHit": return applyDuelHit(request.messageId, request.uuid, request.hit);
     // Marked on the card, apart from the attack itself: its Overwhelm gone, what concluding it charges taken; that its
     // Strike left a Wound Roll to make (runHitAnswers).
-    case "cardMark": return ["overwhelmGone", "woundOwed", "missedOver", "chargesTaken"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
+    case "cardMark": return ["overwhelmGone", "woundOwed", "missedOver", "chargesTaken", "techniqueAfter"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
     // Terrain Slam's Clash at this one, posted.
     case "slammed": return game.messages.get(request.messageId)?.update({ flags: { [SCOPE]: { slammed: { [dealtKey(request.uuid)]: true } } } });
     // What its maker said to having hit (answerHit): asked and spent once, whoever's client rolls the Wound.
     case "hitAnswer": return game.messages.get(request.messageId)?.setFlag(SCOPE, "hitAnswer", request.answer);
+    case "techniqueConcluded": { const card = game.messages.get(request.messageId); return techniqueConcluded(card, card?.getFlag(SCOPE, ATTACK_FLAG)); }
     case "releaseHeldDefeat": return import("./combat.mjs").then(({ releaseFinalChance }) => releaseFinalChance(fromUuidSync(request.actorUuid)));
     case "attackConcluded": {
       const card = game.messages.get(request.messageId);
@@ -9227,9 +9228,11 @@ export async function criticalTurned(attack, actor, before, after, rollKind, { f
   // Its Wound Roll is whoever's it is (Reflect) - not a Power Flare at it.
   const attackRoll = !flare && (actor.uuid === ((rollKind === "wound") ? (attack.woundBy || attack.attackerUuid) : attack.attackerUuid));
   if ((after?.outcome === "critical") && (before?.outcome !== "critical")) {
-    const scored = await answerFor(actor, "critical-scored", { rollKind, ...(((rollKind === "wound") && attackRoll && (attack.result?.strike?.outcome === "critical")) ? { strikeCritical: true } : {}), ...(attackRoll ? { attackRoll: true, ...(attack.foundation ? { foundation: attack.foundation } : {}) } : {}) });
+    const scored = await answerFor(actor, "critical-scored", { rollKind, ...((attackRoll && (attack.strikeWasCritical || ((rollKind === "wound") && (attack.result?.strike?.outcome === "critical")))) ? { strikeCritical: true } : {}), ...(attackRoll ? { attackRoll: true, ...(attack.foundation ? { foundation: attack.foundation } : {}) } : {}) });
     const charged = attackRoll && !attack.criticalCharged && ((Number(scored?.slots?.["attack.energyCharges"]?.add) || 0) > 0);
-    if (charged) return { criticalCharged: true, ...((rollKind === "strike") ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}) };
+    const was = (attackRoll && (rollKind === "strike")) ? { strikeWasCritical: true } : {};
+    if (charged) return { ...was, criticalCharged: true, ...((rollKind === "strike") ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}) };
+    return was;
   }
   if (attackRoll && (rollKind === "strike") && attack.criticalCharged && (before?.outcome === "critical") && (after?.outcome !== "critical")) {
     return { criticalCharged: false, energyCharges: Math.max(0, (Number(attack.energyCharges) || 0) - 1) };
@@ -9953,6 +9956,12 @@ export async function postManeuver(actor, maneuver,
   if (!noExploit && maneuver?.movement) bioBerserkerExploits(card, actor, maneuver, { not: noExploitFrom });
   // Hidden, and powering up, charging or transforming: whoever is Oblivious of them may Search for them.
   offerSearches(card, actor, maneuver);
+  await moveOffers(card, actor, maneuver);
+  return card;
+}
+
+/** What a Movement Maneuver of theirs opens for its mover, on its card - said by the player, whose Squares they are. Divine Movement's too. */
+async function moveOffers(card, actor, maneuver) {
   // High Speed Ace (2): your Normal Speed moved this Round, said by the player - Wound 1(T) till the Round ends.
   if (maneuver?.movement && card && (actor.system?.effects?.slots?.["highSpeed.wound"] === true)) {
     offerMove(card, actor, { key: `highSpeed:${actor.uuid}`, flag: "highSpeedRound", name: "High Speed Ace",
@@ -9989,7 +9998,6 @@ export async function postManeuver(actor, maneuver,
     offerMove(card, actor, { key: `ranger:${actor.uuid}`, flag: "rangerRound", name: "Ranger",
       reason: "a stack of Tension - an Ally beside you cleansed, or the Basic Attack at an Opponent beside you", ranger: true });
   }
-  return card;
 }
 
 /**
@@ -21679,6 +21687,7 @@ async function frozenTurnAfterAttack(attack, message = null, { marked = false, l
   // Glass Shards (5), (7): "After concluding that Attacking Maneuver, that Character stops being a Shard Carrier."
   if (attack?.shardEnds) await shardsSpent(attack.shardEnds);
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
+  await techniqueConcluded(message, attack);
   if (frozenTurnOf(attacker)?.closing) await endFrozenTurn(attacker);
   await mirrorEnds(attack, message);
   // With no Damage to come of it, its held Defeat now - in a Combat, where nobody was hit and no Strike again is open: a Wound Roll that dealt
@@ -23971,9 +23980,14 @@ async function settleRuleLife(message, clash) {
 
 /**
  * Employed for Speed (Afterlife Officials (4)): "You may move to any unoccupied Square within your Area of Rule. This movement does not trigger
- * the Exploit Maneuver." Offered on your latest card - the turn's; moved by hand, nothing offering the Exploit.
+ * the Exploit Maneuver." Offered on the turn's card, to come as this is asked (holdOffers) - ticked there, your latest one; moved by hand, nothing
+ * offering the Exploit.
  */
 export async function employedSpeed(actor) {
+  const { holdOffers } = await import("./effects/moments-runtime.mjs");
+  if ((actor.getFlag?.(SCOPE, "employedSpeedRound") !== roundKey()) && holdOffers([{ actorUuid: actor.uuid, actorName: actor.name, maneuverId: "",
+    maneuverName: "Employed for Speed", reason: "to any unoccupied Square within your Area of Rule - it does not trigger the Exploit Maneuver",
+    move: { key: `employedSpeed:${actor.uuid}`, flag: "employedSpeedRound" } }])) return;
   const card = (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor?.id);
   if (!card) return;
   offerMove(card, actor, { key: `employedSpeed:${actor.uuid}`, flag: "employedSpeedRound", name: "Employed for Speed",
@@ -31641,7 +31655,7 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
   for (const line of settledTargets) if (line.hit && !targetResult(attack, line.uuid)?.hit) await hitAfterMiss(message, attack, line.uuid);
   // Once it is on the card: what answers it may be asked.
   const turned = await criticalTurned(attack, attacker, side, strike, "strike");
-  if (turned.criticalCharged) {
+  if (turned.criticalCharged || turned.strikeWasCritical) {
     const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
     await requestEdit(message, { type: "attack", attack: { ...now, ...turned, result: now.result?.strike?.outcome === "critical" ? now.result : { ...now.result, ...settled } } });
   }
@@ -37472,6 +37486,14 @@ async function playIntervene(message, attack, { who, ally, effect, triggers = []
   const maneuver = getManeuver("intervene");
   if (!maneuver) return;
 
+  // Its Ki there before anything is spent for it, a once-a-Round effect that spares the Counter Action too.
+  const optionKi = interveneOptionCost(effect, actor);
+  const short = optionKi ? (await import("./use-maneuver.mjs")).priceShort(actor, getManeuver("intervene") ?? { id: "intervene" }, null, optionKi) : "";
+  if (short) {
+    ui.notifications.warn(`${actor.name}: ${option.label} - ${short}.`);
+    return;
+  }
+
   // Deflect and Distant Deflect's Might Clash: this side's roll, from its window - closed, nothing is paid.
   if (option.clashes) {
     const ready = await prepareRoll(actor, [], `${option.label}: Might Clash`, "", { formula: {
@@ -37934,7 +37956,8 @@ async function maybeShakeAttacker(attacker, attack, defence, damage, defender = 
  * formula it joins does not end up with a stray plus.
  */
 function energyChargeDice(attacker, attack) {
-  const charges = attack.energyCharges ?? 0;
+  // Fake Out: "you cannot apply more than 1 Energy Charge to this Attacking Maneuver", whatever gives it.
+  const charges = Math.min(attack.energyCharges ?? 0, (attack.technique?.features ?? []).includes("fake-out") ? 1 : Infinity);
   if (charges <= 0) return "";
 
   // One charge's dice, which past a d10 is more than one die - "1d10+1d4" - and each of them
@@ -38384,16 +38407,60 @@ export async function clearDelayed(actor) {
   if ((actor.getFlag?.(SCOPE, "imminent") ?? []).length) await actor.unsetFlag(SCOPE, "imminent");
 }
 
+const TECHNIQUE_AFTER = new Set();
 /**
- * What a Signature Technique does to its user once its card is done: Backlash, Exhaustive, Stat
- * Drain, Powerbomb's release, All Out. Called by the use flow, after the card.
+ * An attack through a Signature Technique concluded - hit or not, lost in a Duel or tied, escaped: what it does to its user, once. They came as the card
+ * was posted, before its rolls: a Stat Drain lowered its own Strike and Wound, a Backlash could Defeat its user first (found 2026-12-27). None of one
+ * cancelled, nor of what another's use paid (a Reflect, a detonation). By a client that may write its maker - else the GM's.
  */
-export async function techniqueAfterCard(actor, attack) {
+export async function techniqueConcluded(message, attack) {
+  if (!attack?.technique || !message?.id || attack.chargesTaken || attack.reflectedFrom || attack.icCancelled) return;
+  if (TECHNIQUE_AFTER.has(message.id) || message.getFlag(SCOPE, "techniqueAfter")) return;
+  const maker = fromUuidSync(attack.attackerUuid ?? "");
+  if (!maker) return;
+  if (!maker.isOwner) {
+    if (game.users?.activeGM) game.socket.emit(CHANNEL, { type: "techniqueConcluded", messageId: message.id });
+    return;
+  }
+  TECHNIQUE_AFTER.add(message.id);
+  await requestEdit(message, { type: "cardMark", key: "techniqueAfter" });
+  await techniqueAfterCard(maker, attack);
+}
+
+/**
+ * What a Signature Technique does to its user once it is concluded - "after concluding this Attacking Maneuver", "after using this Signature
+ * Technique": Backlash, Exhaustive, Stat Drain, Powerbomb's release, All Out, Hit and Run (techniqueConcluded). With its card posted (`declared`),
+ * before its rolls, Back Flip's movement alone.
+ */
+export async function techniqueAfterCard(actor, attack, { declared = false } = {}) {
   const tech = attack?.technique;
   if (!actor || !tech) return;
+  // Back Flip alone comes "before using the Signature Technique but after Attack Declaration": its movement, as the card is posted.
   const ranks = id => featureRanks(tech.features, id);
   const baseTier = Math.max(1, actor.system.baseTierOfPower ?? 1);
   const said = [];
+
+  // Hit and Run: "After using this Signature Technique, the user may move any number of Squares up to
+  // their Normal Speed in a straight line ... This movement triggers the Exploit Maneuver if you leave
+  // the Melee Range of an Opponent." High-Speed Dash: Boosted Speed, and no Exploit. Recoil: the full
+  // Normal Speed straight away from the target, and it can collide. Back Flip moves it before the rolls.
+  if (tech.features.includes("hit-and-run") && (declared === tech.features.includes("back-flip"))) {
+    const dash = tech.features.includes("high-speed-dash");
+    const recoil = tech.features.includes("recoil");
+    const flip = tech.features.includes("back-flip");
+    const speed = dash ? "Boosted Speed" : "Normal Speed";
+    const note = recoil
+      ? `Hit and Run (Recoil): you must move your full ${speed} in a straight line away from `
+        + `${attack.targetName} (the ARC picks if there were several); this can cause Collision - use the `
+        + "Collision button on your Battlefields tab if you hit something."
+      : `Hit and Run: you may move up to your ${speed} in a straight line, through ${attack.targetName}'s `
+        + "Square without colliding.";
+    const timing = flip ? " Back Flip: this movement came after the declaration, before the rolls." : "";
+    await postManeuver(actor, { id: "hit-and-run", name: `${attack.maneuverName} - Hit and Run`, type: "standard",
+      exploitable: dash ? "" : "any Opponent whose Melee Range you left", tags: [] },
+      { note: note + timing, asOutOfSequence: true });
+  }
+  if (declared) return;
 
   // Backlash: "Reduce your Life Points by 2(bT) for each rank of this Advantage after concluding" - Majin Malice's added
   // ranks with its own.
@@ -38435,27 +38502,6 @@ export async function techniqueAfterCard(actor, attack) {
     await actor.update({ "system.statDrain": now, "system.timed": kept });
     await lasting(actor, { kind: KINDS.DRAIN, key: "stat-drain", edge: EDGES.END, next: true, source: "Stat Drain" });
     said.push(`Stat Drain: Combat Rolls and Soak -${now}(bT) until the end of your next turn.`);
-  }
-
-  // Hit and Run: "After using this Signature Technique, the user may move any number of Squares up to
-  // their Normal Speed in a straight line ... This movement triggers the Exploit Maneuver if you leave
-  // the Melee Range of an Opponent." High-Speed Dash: Boosted Speed, and no Exploit. Recoil: the full
-  // Normal Speed straight away from the target, and it can collide. Back Flip moves it before the rolls.
-  if (tech.features.includes("hit-and-run")) {
-    const dash = tech.features.includes("high-speed-dash");
-    const recoil = tech.features.includes("recoil");
-    const flip = tech.features.includes("back-flip");
-    const speed = dash ? "Boosted Speed" : "Normal Speed";
-    const note = recoil
-      ? `Hit and Run (Recoil): you must move your full ${speed} in a straight line away from `
-        + `${attack.targetName} (the ARC picks if there were several); this can cause Collision - use the `
-        + "Collision button on your Battlefields tab if you hit something."
-      : `Hit and Run: you may move up to your ${speed} in a straight line, through ${attack.targetName}'s `
-        + "Square without colliding.";
-    const timing = flip ? " Back Flip: this movement came after the declaration, before the rolls." : "";
-    await postManeuver(actor, { id: "hit-and-run", name: `${attack.maneuverName} - Hit and Run`, type: "standard",
-      exploitable: dash ? "" : "any Opponent whose Melee Range you left", tags: [] },
-      { note: note + timing, asOutOfSequence: true });
   }
 
   // Powerbomb, when it was chosen: the Grapple ends, and no Grapple until the start of your next turn.
@@ -39966,6 +40012,7 @@ async function resolveAttackWork(message, attack) {
       ...(strike.blueprintCharge ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}),
       // A Critical Result's (rollSide): one more - and no second one for its Wound Roll's, "you cannot apply more than 1".
       ...(strike.criticalCharged ? { criticalCharged: true, energyCharges: (Number(attack.energyCharges) || 0) + 1 + (strike.blueprintCharge ? 1 : 0) } : {}),
+      ...((strike.outcome === "critical") ? { strikeWasCritical: true } : {}),
       result: { strike, targets: branches, wound: null, ...(critSpecialist ? { critSpecialist } : {}) } }
   });
   if (chased) await postHostileChase(attack, attacker);
@@ -40496,8 +40543,9 @@ function offerReflect(message, attack, actor, reason) {
 function reflectOf(attack) {
   return {
     maneuverName: attack.maneuverName,
-    attackerUuid: attack.attackerUuid,
-    attackerName: attack.attackerName,
+    // Whose Wound Roll it is - the first attacker's, thrown back a second time too.
+    attackerUuid: attack.woundBy || attack.attackerUuid,
+    attackerName: attack.woundByName || attack.attackerName,
     profile: attack.profile,
     foundation: attack.foundation,
     kiWager: attack.kiWager ?? 0,
@@ -42641,7 +42689,7 @@ async function rollAttackWoundWork(message, attack) {
     // Arcosian Genes' Genetic Aggressor: what was spent on its Strike Roll.
     strikeAdapted: Number(attack.result?.strike?.adapted) || 0,
     // Archetype Focus (2): once an attack, its Strike's Critical Result the first.
-    strikeCritical: attack.result?.strike?.outcome === "critical",
+    strikeCritical: Boolean(attack.strikeWasCritical) || (attack.result?.strike?.outcome === "critical"),
     // Power of the Bottle (4): the Toppling spent on its Strike.
     strikeToppled: Number(attack.result?.strike?.toppled) || 0,
     // Android Cybernetics (5): one Energy Charge's dice, for a Signature Technique's.
@@ -45659,6 +45707,7 @@ async function settleDuelEscape(message, clash) {
   await mirrorGone(attack.duel);
   await requestEdit(attackMessage, { type: "attack", attack: { ...attack,
     duel: { ...attack.duel, escape: "escaped", outcome: "escaped" } } });
+  await techniqueConcluded(attackMessage, attack);
   return releaseHeldDefeat(attacker, attackMessage);
 }
 
@@ -45808,6 +45857,7 @@ async function finishDuel(message, attack) {
     const loss = duelTieLoss(duel);
     for (const who of everyone) if (loss) await reduceLifePoints(who, loss, { reason: "The Duel tied" });
     await mirrorGone(duel);
+    await techniqueConcluded(message, attack);
     return releaseHeldDefeat(fromUuidSync(attack.attackerUuid ?? ""), message);
   }
 
@@ -45828,7 +45878,8 @@ async function finishDuel(message, attack) {
   }
 
   await requestEdit(message, { type: "attack", attack });
-  // The attack that began it is over: the Defeat it held (Lifeless Weapon (4), Final Chance).
+  // The attack that began it is over: what it does to its maker, and the Defeat it held (Lifeless Weapon (4), Final Chance).
+  await techniqueConcluded(message, attack);
   await releaseHeldDefeat(fromUuidSync(attack.attackerUuid ?? ""), message);
   return postDuelWinner(message, attack);
 }
@@ -47947,9 +47998,11 @@ export async function takeDivineMovement(actor, maneuver) {
   const cost = maneuverKiCost(maneuver, null, actor);
   if ((cost > 0) && !await spendManeuverCost(actor, maneuver, cost)) return false;
   await recordManeuverUse(actor, maneuver);
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
+  const card = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${maneuver.name}: ${actor.name} moves to a Square `
       + "within their Boosted Speed. No Exploit.")}</div>` });
+  // "Considered the Movement Maneuver for any of your effects."
+  if (card) await moveOffers(card, actor, { id: "movement", movement: true });
   await (await import("./hidden.mjs")).endFakeDeath(actor, "used the Movement Maneuver");
   return true;
 }

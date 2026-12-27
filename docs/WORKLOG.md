@@ -303,6 +303,9 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's ninth pass: the Signature Advantages and Disadvantages, the gear and the Unique Abilities left, the God Maneuvers. For whoever writes code: what
+  a Signature Technique does to its user "after" it goes in `techniqueAfterCard`, run by `techniqueConcluded` as the attack is concluded. A short fight played in the simulator
+  (clocks, a turn stepped back, refunds, a broken piece, Act Again, the Encounter's end): all as written.
 - **2026-12-27 (Ivo's Claude):** the review's eighth pass: the Aspects, the Combat Conditions, the Talents and the Minion Races left (these last two with nothing found). `actionPool` is where
   an Action is given back to; `enterAspectStates` gives God Ki's and Innate State's States to a Transformation put in use without its Maneuver. Left: the code of God Strike, God Finisher,
   the Divine Maneuvers and Holy Transformation. Not tried in Foundry.

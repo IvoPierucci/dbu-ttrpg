@@ -17,9 +17,9 @@ text: >
 # Fatigued (chat.mjs postAttack).
 allow combatMode.charges;
 
-# (1) Asked in the Power Up's window: 3(bT) Ki, a stack more - Power still at most 2, its own clock as the Power Up's (Surging Power's own).
+# (1) Asked in the Power Up's window: 3(bT) Ki, a stack more - while they may have one more, its own clock as the Power Up's (Surging Power's own).
 [triggered/power, effect 1]
-requires power.stacks < 2 && ki.value >= 3(bT);
+requires roomFor("power") && ki.value >= 3(bT);
 ki.value -= 3(bT);
 power.stacks += 1;
 expires(power, next-turn);

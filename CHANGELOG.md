@@ -95,6 +95,15 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Villainous Boast** is a Morale Clash. **Widespread Destruction** (Meteor Striker) gives its Energy Charge.
 - **Deflect** without the Ki for it gives the Counter Action back.
 
+- **Backlash, Exhaustive, Stat Drain, Powerbomb's release, All Out and Hit and Run** come once the attack is concluded. They came before its rolls: Stat Drain lowered its own Strike and
+  Wound, Backlash could Defeat you first, and Deadly Drop was not offered with Powerbomb. A Duel tied, lost or escaped concludes it too; a cancelled attack brings none.
+- **Stress Exhaustion** by the Exhausting Aspect, Blutz Wave or Completion of Ultra Instinct (1) takes you out of every other Enhancement and Form too, and **Heartbeat** enters none with it.
+- **God Finisher:** its Technique can be charged with the Energy Charge and thrown, and has Favored Technique's Charge. **Divine Movement** opens what your Movement does (Fleet of Foot, High
+  Speed Ace, Claws, Ranger).
+- **Combat Mode, Surging Power:** the additional stack of Power while you may have one more, not at 2 at the most. **Employed for Speed** is on the turn's card.
+- **Concealed** Clashes with every target. **Magical Materialization** makes no Grandmaster Scouter. **Fake Out** has 1 Energy Charge at the most, whatever gives it. **Restricted - Stance** and
+  **Untransformed** say what they require. A Reflect reflected again keeps the first attacker's Wound Roll. An Intervene with no Ki for its option spends no once-a-Round effect.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

@@ -1747,7 +1747,10 @@ export async function gainCondition(actor, name, stacks = 1) {
   // Surging was written.
   const key = String(name).toLowerCase();
   const held = Number(actor.system?.conditions?.[key]) || 0;
-  return setCondition(actor, key, held + stacks);
+  const done = await setCondition(actor, key, held + stacks);
+  // Stress Exhaustion an effect gives (Completion of Ultra Instinct (1)): "Upon gaining this Combat Condition, return to your Normal State."
+  if ((key === "stress-exhaustion") && (done !== false) && !held) await (await import("../transformations.mjs")).returnToNormal(actor);
+  return done;
 }
 
 /** The wordings a duration can be written in, and the edges they come to. */

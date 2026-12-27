@@ -49,7 +49,7 @@ check("every Advantage above", adv.every(t => T.featureTP(t, 1) > 0), true);
 check("every feature carries its summary", [...adv, ...dis].filter(t => !t.summary).map(t => t.id), []);
 check("and its printed Requirement", [...adv, ...dis].filter(t => !t.requirement).map(t => t.id), []);
 // Every requires: atom is one the reader knows - an unknown one would silently hold.
-const KNOWN = /^!?(favored-variant|aoe(:\w+)?|profile-aoe|magnitude<=\w+|profile:\w+|elemental-weather|foundation:\w+|level:(ultimate|super)|has:[\w-]+|ranks:[\w-]+>=\d|same-roll:[\w-]+|chose:[\w-]+=\w+|skill:\w+>=\d|choice-skill>=\d|maneuver:[\w-]+|alignment|threshold:\w+|charges>=\d)$/;
+const KNOWN = /^!?(favored-variant|aoe(:\w+)?|profile-aoe|magnitude<=\w+|profile:\w+|elemental-weather|foundation:\w+|level:(ultimate|super)|has:[\w-]+|ranks:[\w-]+>=\d|same-roll:[\w-]+|chose:[\w-]+=\w+|skill:\w+>=\d|choice-skill>=\d|maneuver:[\w-]+|awakening:[\w-]+|form|alignment|threshold:\w+|charges>=\d)$/;
 const atoms = [...adv, ...dis].flatMap(t => [].concat(t.requires ?? []).flatMap(term =>
   String(term).split("|").flatMap(alt => alt.split("+").map(a => a.trim()))).filter(Boolean)
   .map(atom => ({ id: t.id, atom })));

@@ -890,6 +890,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Archetype Focus (2)**: once an attack, however many of its rolls are Critical (the owner's, 2026-12-27).
 - **Telepathy**'s Passive (the owner's, 2026-12-27): while the one who has it stands in the Melee Range of a Character they are linked with, both get the 1(bT) on their Defense Values -
   the other too, with no Telepathy of their own. Each once.
+- **What a Signature Technique does to its user "after" it** (Backlash, Stat Drain... 2026-12-27) - *my reading*: an attack cancelled (Divine Counter, Time Reversion) was not concluded, so none
+  of it; one lost in a Duel, tied or escaped was.
 - **Dedicated Spotter (3)** (the owner's, 2026-12-27): the Ally ticks the Called Shot and its area in their window, and the Spectator makes it one without the Action.
 - **An attack's Clashes** (Majin See, Majin Do, Stealth Strike (2), Surprise Tactics - the owner's, 2026-12-27): made too at those its area catches later, as part of the same use.
 - **Natural Armor** loses 1 Break Value as its owner is knocked through a Health Threshold (the owner's, 2026-12-25). *My reading:* with Apparel worn over it, that piece loses it

@@ -97,7 +97,7 @@ function source(text, name) {
 // --- What a Technique leaves on its user -------------------------------------------------------------
 {
   const body = source(CHAT, "techniqueAfterCard");
-  const run = async (features, system = {}, extra = {}) => {
+  const run = async (features, system = {}, extra = {}, options = {}) => {
     const log = { reduced: [], updates: [], lasting: [], posted: [] };
     const actor = { name: "Goku", uuid: "A", system: { baseTierOfPower: 2, timed: [], statDrain: 0, usedManeuvers: [],
       threshold: { key: "injured" }, thresholdChecks: {}, capacity: { max: 30, spent: 4 }, grapple: {}, ...system },
@@ -112,7 +112,7 @@ function source(text, name) {
       () => null, async () => {}, { THRESHOLDS: { healthy: {}, bruised: {}, injured: {}, critical: {} } },
       { create: async data => log.posted.push(data.content), getSpeaker: () => ({}) }, globalThis.Handlebars);
     await fn(actor, { maneuverName: "Kamehameha", targetName: "Vegeta",
-      technique: { features, superProfile: "", ...extra } });
+      technique: { features, superProfile: "", ...extra } }, options);
     return log;
   };
 
@@ -144,6 +144,26 @@ function source(text, name) {
     [hit.posted[0][0].exploitable, hit.posted[0][1].asOutOfSequence], ["", true]);
   const run2 = await run(["hit-and-run"]);
   check("without it, leaving a Melee Range is exploitable", Boolean(run2.posted[0][0].exploitable), true);
+
+  // Once concluded, not as its card is posted: a Stat Drain lowered its own Strike and Wound (2026-12-27). Back Flip's movement alone comes before.
+  const early = await run(["backlash", "stat-drain", "hit-and-run"], {}, { superProfile: "all-out", powerbomb: true }, { declared: true });
+  const flipped = [await run(["hit-and-run", "back-flip", "backlash"], {}, {}, { declared: true }), await run(["hit-and-run", "back-flip", "backlash"])];
+  check("with the card posted: Back Flip's movement and nothing else; the rest once concluded, that movement not again",
+    [early.reduced.length, early.updates.length, early.posted.length, flipped.map(log => [log.posted.length, log.reduced.length])], [0, 0, 0, [[1, 0], [0, 1]]]);
+  {
+    const at = CHAT.indexOf("const TECHNIQUE_AFTER = new Set();"), stop = CHAT.indexOf("\n}\n", at) + 3;
+    const done = [], sent = [];
+    const maker = { uuid: "A", isOwner: true }, away = { uuid: "B", isOwner: false };
+    const concluded = new Function("fromUuidSync", "SCOPE", "game", "CHANNEL", "requestEdit", "techniqueAfterCard", `${CHAT.slice(at, stop).replace("export ", "")}; return techniqueConcluded;`)(
+      uuid => ({ A: maker, B: away })[uuid], "dbu-ttrpg", { users: { activeGM: true }, socket: { emit: (channel, request) => sent.push(request.type) } }, "c", async () => {}, async who => done.push(who.uuid));
+    const card = id => ({ id, getFlag: () => undefined });
+    const attack = more => ({ technique: { features: [] }, attackerUuid: "A", ...more });
+    await concluded(card("1"), attack()); await concluded(card("1"), attack());
+    await concluded(card("2"), attack({ reflectedFrom: "X" })); await concluded(card("3"), attack({ icCancelled: true })); await concluded(card("4"), attack({ chargesTaken: true }));
+    await concluded(card("5"), attack({ attackerUuid: "B" })); await concluded(card("6"), { attackerUuid: "A" });
+    check("once an attack; none of a Reflect, one cancelled or one another's use paid; by the GM where the client may not write its maker", [done, sent], [["A"], ["techniqueConcluded"]]);
+    check("as the attack is concluded, a Duel tied, lost or escaped", (CHAT.match(/await techniqueConcluded\((attackMessage|message), attack\);/g) ?? []).length, 4);
+  }
 
   check("Stat Drain is a program on the character",
     REGISTRY.includes("combatRolls -= ${ranks}(bT);\\nsoakValue.external -= ${ranks}(bT);"), true);

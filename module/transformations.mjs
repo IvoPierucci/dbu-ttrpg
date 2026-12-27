@@ -2292,6 +2292,8 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     const { untilNextTurnEnds } = await import("./durations.mjs");
     await untilNextTurnEnds(actor, "stress-exhaustion", "Exhausting");
     await untilNextTurnEnds(actor, "impediment", "Exhausting");
+    // "Upon gaining this Combat Condition, return to your Normal State": whatever else was in use - not one it was left for, being entered.
+    if (!into) await returnToNormal(actor);
   }
   // Power and Payment: "After leaving this Transformation, gain the Drained Combat Condition and reduce your Life Points by 1/4 (rounded up)
   // of your Maximum Life Points" - owed by its Burst Limit (`paymentOnLeave`).
@@ -2777,6 +2779,7 @@ function originalUnmet(prerequisites, on, onFile, items) {
 // - originalMastered / originalFullyMastered: [Acclimated] - "If the Original Form is Mastered (or Fully Mastered)" - the Form in use;
 // - aspectInUse: one with that Aspect in use - an Evolved Stage with its Original's ("While in a Transformation with the Super Saiyan Form
 //   Aspect").
+useTransformationQuestion("hasForm", actor => transformationItems(actor).some(item => kindOf(fileOf(item)) === "form"));
 useTransformationQuestion("originalMastered", actor => isMastered(originalFormOf(actor?.items)));
 useTransformationQuestion("originalFullyMastered", actor => isFullyMastered(originalFormOf(actor?.items)));
 // - inOriginalOf("$self"): "While in the Original Form for the Power of a God Evolved Stage" - the Original Form is the Form that Evolved Stage is applied on
@@ -3690,6 +3693,8 @@ export function heartbeatRefused(actor, item, grade = undefined) {
   const aspects = aspectsOf(item, actor?.items);
   const level = aspects.find(aspect => aspect.id === "heartbeat")?.level ?? 0;
   if (!level) return "it has no Heartbeat";
+  // Stress Exhaustion: "you cannot enter any Enhancement or Form".
+  if (actor?.system?.effects?.slots?.transformations === false) return "Stress Exhaustion - no Enhancement nor Form entered";
   if (aspects.some(aspect => aspect.id === "long-transformation")) return "Long Transformation ignores Heartbeat";
   const round = `${globalThis.game?.combat?.id ?? "none"}:${globalThis.game?.combat?.round ?? 0}`;
   const used = actor.getFlag?.("dbu-ttrpg", "heartbeatRound");
@@ -3915,6 +3920,7 @@ export function registerAspectHooks() {
     const { untilNextTurnEnds } = await import("./durations.mjs");
     await untilNextTurnEnds(actor, "stress-exhaustion", "Blutz Wave");
     await leaveTransformations(actor, tailed.map(item => item.id));
+    await returnToNormal(actor);
     ui.notifications.info(`${actor.name}: the tail lost - ${tailed.map(item => item.name).join(", ")} left (Blutz Wave), Stress Exhaustion.`);
   });
 }
