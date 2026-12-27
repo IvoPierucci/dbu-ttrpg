@@ -154,6 +154,11 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Exploits for being targeted** count towards their limit with a Signature Technique or a Grapple too; Pinpoint Combat's distance is set aside for a Signature Technique as well.
 - A **Senzu Bean** never lowers Life or Ki held past the maximum.
 
+- **Ki Point Costs while transformed:** a raised Tier of Power no longer raises what is added to one either (Breakthrough) - Boosted Speed and Rapid Movement, Giga Flare's Actions, a Super Profile
+  added or swapped, Massive Barrier, World Forging, Deeper Enhancement, Martial Artist's Guard; and Energy Control takes off 2(T) at that same Tier.
+- **Somebody gone from the Encounter** (off the tracker, their token deleted): the Conditions they had on others end with the Combat Round instead of staying for good, and whoever their God Bind,
+  Time Lag or Time Prison held is freed. A False Moon goes on counting without its maker.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

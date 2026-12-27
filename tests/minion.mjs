@@ -312,7 +312,7 @@ check("Follower: a Minion not Commanded skips its Act Phase - its turn's start h
      COMBAT.includes('...(recovered.length ? { detail: recovered.join(" ") } : {})')], [true, true, true, true]);
   check("Duplicates cease to exist - deleted - at the Encounter's end, and as their Master leaves it",
     [/await dismissDuplicates\(\[\.\.\.here\.filter\(actor => actor\.system\?\.duplicate\)/.test(COMBAT),
-     /Hooks\.on\("deleteCombatant"[\s\S]{0,400}?dismissDuplicates\(duplicatesOf\(actor\)\)/.test(COMBAT),
+     /Hooks\.on\("deleteCombatant"[\s\S]{0,500}?dismissDuplicates\(duplicatesOf\(actor\)\)/.test(COMBAT),
      COMBAT.includes("await world.delete();")], [true, true, true]);
 
   const USE = read("module", "use-maneuver.mjs");

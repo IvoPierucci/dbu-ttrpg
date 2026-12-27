@@ -118,6 +118,11 @@ const someone = (tier = 3, normal = 6, boosted = 12) => ({
   // "You may increase the KP Cost of this Maneuver to 3(T) to instead move up to your
   // Boosted Speed." To, not by: it is what the Maneuver costs once you have decided.
   check("Boosted Speed is 3(T)", movementKiCost(tizi, { speed: "boosted" }), 9);
+  // "When you temporarily increase your Tier of Power, you do not increase your Ki Point Costs" (Breakthrough): at the Tier as it is, never above the base.
+  const raised = someone(4);
+  raised.system.kiCostTier = 2;
+  check("a Transformation's Tier of Power raises neither the Boosted Speed's price nor Rapid Movement's",
+    [movementKiCost(raised, { speed: "boosted" }), movementKiCost(raised, { speed: "boosted", rapid: true })], [6, 10]);
   check("which grows with the Tier of Power",
     [1, 2, 5].map(tier => movementKiCost(someone(tier), { speed: "boosted" })), [3, 6, 15]);
 
@@ -158,9 +163,9 @@ const someone = (tier = 3, normal = 6, boosted = 12) => ({
   check("the dialog is where it is expected", from > 0 && to > from, true);
 
   const askMovement = new Function(
-    "MOVEMENT_SPEEDS", "RAPID_MOVEMENT_PER_TIER", "movementKiCost", "movementSquares",
+    "MOVEMENT_SPEEDS", "RAPID_MOVEMENT_PER_TIER", "movementKiCost", "movementSquares", "kiCostTier",
     `${USE.slice(from, to)}\nreturn askMovement;`
-  )(MOVEMENT_SPEEDS, RAPID_MOVEMENT_PER_TIER, movementKiCost, movementSquares);
+  )(MOVEMENT_SPEEDS, RAPID_MOVEMENT_PER_TIER, movementKiCost, movementSquares, who => who.system.tierOfPower);
 
   shown = null;
   answer = { speed: "boosted", rapid: true };

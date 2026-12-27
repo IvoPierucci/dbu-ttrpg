@@ -217,6 +217,26 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
   await (await import(modUrl("combat.mjs"))).stopCharging(charging);
   check("a clock's end leaves the charge's Guard Down; the charge's takes it", [kept, has(charging, "guard-down")], [1, 0]);
 
+  // Somebody gone from the Encounter: what others have on their clock runs out with the Round, whom they held is let go.
+  {
+    const COMBAT = await import(modUrl("combat.mjs"));
+    for (const deleted of [false, true]) {
+      const enemy = who("enemy"), hero = flagged(who("hero"), { godBoundBy: { by: "Actor.enemy" } });
+      flagged(enemy, { godBind: { targetUuid: hero.uuid } });
+      globalThis.ChatMessage ??= { create: async () => null, getSpeaker: () => ({}) };
+      await setCondition(hero, "impediment", 1);
+      await lasting(enemy, { kind: KINDS.CONDITION, key: "impediment", edge: EDGES.END, next: true, on: hero.uuid });
+      await setCondition(hero, "pinned", 1);
+      await COMBAT.leavesEncounter(enemy, { deleted });
+      // Gone from the map with its token.
+      if (deleted) globalThis.canvas.tokens.placeables = globalThis.canvas.tokens.placeables.filter(token => token.actor !== enemy);
+      const now = [has(hero, "impediment"), has(hero, "pinned"), hero.system.timed.map(entry => `${entry.key}:${entry.edge}:${entry.on ?? ""}`), enemy.system.timed.length];
+      await edgeReached(hero, EDGES.ROUND);
+      check(`gone from the Encounter${deleted ? ", their token deleted" : ""}: their clock on another ends with the Round, their God Bind now`, [now, has(hero, "impediment")],
+        [[1, 0, [`impediment:${EDGES.ROUND}:`], deleted ? 1 : 0], 0]);
+    }
+  }
+
   // A Resource's stacks gone take the soonest clocks with them, however they went.
   const clock = (key, edges, more = {}) => ({ kind: KINDS.RESOURCE, key, edge: EDGES.END, edges, ...more });
   const running = [clock("power", 2), clock("power", 1), clock("other", 1), clock("power", 1, { on: "Actor.x" })];
@@ -262,6 +282,14 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
     check("a Pilot and a Passenger caught: their Vehicle, once", caught, ["Actor.car", "Actor.foe"]);
     const steadfast = part("export async function rollSteadfastCheck(");
     check("a Steadfast Check written before what failing it does", steadfast.lastIndexOf("await actor.update(updates);") < steadfast.lastIndexOf("await steadfastFailed("), true);
+  }
+
+  // What is put on a Ki Point Cost, in (T): at the cost's own Tier, never the one a Transformation gives (2026-12-27).
+  {
+    const files = ["chat.mjs", "use-maneuver.mjs"].map(name => fs.readFileSync(path.join(ROOT, "module", name), "utf8"));
+    check("no Super Profile, Giga Flare, Massive Barrier or Energy Control priced at the Tier of Power as it is", [
+      files.some(text => /superProfileKiPerTier\([^)]*\)(?: - was\))? \* tier\b/.test(text)), files.some(text => /gigaFlare \* tier\b|2 \* extra \* tier\b/.test(text)),
+      /massiveKiPerTier\) \|\| 0\) \* tier\b/.test(files[0]), /Math\.min\(2 \* tier, Number\(price\)\)/.test(files[0])], [false, false, false, false]);
   }
 
   // Deeper Enhancement bought twice: a clock for each stack, and cast again it is what was bought, not added.

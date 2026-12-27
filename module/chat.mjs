@@ -9324,9 +9324,11 @@ function chargedAsFirst(first, second) {
   const charge = first?.rules?.chargedRoll;
   if (!charge?.value || !second || second.rules?.chargedRoll) return;
   second.total += charge.value;
-  second.lines = [...(second.lines ?? []), ...(charge.line ? [charge.line] : [])];
+  // Part of the roll, not of a Critical Result of its own: there still where its Base Die is replaced, whatever that one comes to.
+  if (Number.isFinite(second.beforeOutcome)) second.beforeOutcome += charge.value;
+  second.lines = [...(second.lines ?? []), ...(charge.line ? [{ ...charge.line, outcome: false }] : [])];
   second.breakdown = breakdownText(second.lines, second.total);
-  second.rules = { ...(second.rules ?? {}), chargedRoll: charge };
+  second.rules = { ...(second.rules ?? {}), chargedRoll: { value: 0, line: null } };
   second.criticalCharged = true;
 }
 
@@ -12172,7 +12174,7 @@ export function defendPrice(actor, attack, key, ticked = []) {
   const slots = collectReactive(entries, "defending", scope).slots ?? {};
   const free = slots["defend.free"] === true;
   const byTension = free && (slots["defend.byTension"] === true) && (key === "guard");
-  const tier = Math.max(1, Number(actor.system?.tierOfPower) || 1);
+  const tier = kiCostTier(actor);
   const noSurcharge = slots["defend.noSurcharge"] === true;
   const ki = defendOptionCost(key, actor, attack, { ...(byTension ? { base: 2 * tier } : {}), noSurcharge });
   const written = byTension ? "2(T)" : definition.kiCostPerBaseTier ? `${definition.kiCostPerBaseTier}(bT)` : String(definition.kiCost ?? 0);
@@ -13216,7 +13218,6 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
 export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {}) {
   const { actor } = entry;
   const esc = text => Handlebars.escapeExpression(text ?? "");
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const options = [`<option value="" data-ki="0" data-note="${esc(entry.isHit ? "No Maneuver, no Action - you take the hit as it is."
     : "Nothing - the one hit takes it as it is.")}">${entry.isHit ? "None (take the hit)" : "None"}</option>`,
   ...entry.counters.map(choice => `<option value="${esc(choice.value)}" data-ki="${Number(choice.ki) || 0}" data-written="${esc(choice.written ?? "")}"
@@ -13233,7 +13234,7 @@ export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {
     const foundations = ["physical", "energy", "magic"].filter(key => key in wounds);
     const best = foundations.reduce((top, key) => ((wounds[key] ?? 0) > (wounds[top] ?? -Infinity) ? key : top), foundations[0]);
     const hitCount = targetResults(attack).filter(({ own }) => reachedBy(attack, own)).length;
-    const massiveKi = (massive && attackArea(attack) && (hitCount > 1)) ? (Number(massive.massiveKiPerTier) || 0) * tier : 0;
+    const massiveKi = (massive && attackArea(attack) && (hitCount > 1)) ? (Number(massive.massiveKiPerTier) || 0) * kiCostTier(user) : 0;
     bodies.push(`<div data-hw-body="barrier" hidden>${((covers.length > 1) || (covers[0]?.uuid !== user.uuid)) ? `<label class="dbu-hw-field"><span>On</span>
         <select name="hit-barrier-on">${covers.map(each => `<option value="${esc(each.uuid)}"${(each.uuid === user.uuid) ? " selected" : ""}>${
           esc(fromUuidSync(each.uuid)?.name ?? each.name ?? "")}</option>`).join("")}</select></label>` : ""}
@@ -18124,6 +18125,17 @@ export async function falseMoonGone(actor, item, how = "disappears") {
       + "Golden Oozaru Transformations suffers Stress Exhaustion until the end of their next turn.</div>" });
 }
 
+/** The False Moons of whoever is not in this Combat - its maker taken off the tracker: "lasts for 5 Combat Rounds", and no longer than the Encounter. */
+export async function strayMoons(combat, { over = false } = {}) {
+  const here = new Set(Array.from(combat?.combatants ?? []).map(each => each.actor?.uuid));
+  const makers = new Map([...Array.from(game.actors ?? []), ...(canvas?.tokens?.placeables ?? []).map(token => token.actor)].filter(Boolean).map(actor => [actor.uuid, actor]));
+  for (const maker of makers.values()) {
+    if (here.has(maker.uuid)) continue;
+    if (!over) await tickFalseMoons(maker);
+    else for (const item of Array.from(maker.items ?? []).filter(each => each.system?.unique?.fakeMoon)) await falseMoonGone(maker, item);
+  }
+}
+
 /** A new Combat Round: one fewer for each False Moon counted - gone at none. */
 export async function tickFalseMoons(actor) {
   for (const item of Array.from(actor.items ?? [])) {
@@ -22892,20 +22904,20 @@ export async function spectatorTurnStart(actor) {
 export function energyControlDiscount(actor, maneuver, price, answers = {}) {
   const slots = actor?.system?.effects?.slots ?? {};
   if ((slots["energyControl.cost"] !== true) || !(Number(price) > 0)) return 0;
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const costTier = kiCostTier(actor);
   const signature = Boolean(maneuver?.signature) && !maneuver.signatureTechnique;
   const technical = (maneuver?.tags ?? []).includes("uniqueAbility") && (maneuver.uniqueType === "technical");
   const free = slots["techniqueMaster.freeControl"] === true;
   if (!(signature || technical) || (!free && (actor.getFlag?.(SCOPE, "energyControlCostRound") === roundKey()))) return 0;
   const auto = free && triggersFor(actor, ["energy-control-cost"]).some(entry => automaticIds(actor).has(entry.blockId));
-  return (auto || (answers?.energyControlCost === true)) ? Math.min(2 * tier, Number(price)) : 0;
+  return (auto || (answers?.energyControlCost === true)) ? Math.min(2 * costTier, Number(price)) : 0;
 }
 
 export async function energyControlAsk(actor, maneuver, declared, price) {
   const none = { discount: 0, homing: false };
   const slots = actor?.system?.effects?.slots ?? {};
   if ((slots["energyControl.cost"] !== true) && (slots["energyControl.homing"] !== true)) return none;
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1), costTier = kiCostTier(actor);
   const signature = Boolean(maneuver?.signature) && !maneuver.signatureTechnique;
   const technical = (maneuver?.tags ?? []).includes("uniqueAbility") && (maneuver.uniqueType === "technical");
   // Technique Master (2): "The first effect of Energy Control loses its [1/Round] Keyword."
@@ -22932,7 +22944,7 @@ export async function energyControlAsk(actor, maneuver, declared, price) {
   };
   if ((!costOpen || costAuto) && !homingOpen) {
     const homing = await payHoming(homingAsked && declared.energyHomingWanted);
-    const discount = costAuto ? Math.min(2 * tier, Number(price)) : 0;
+    const discount = costAuto ? Math.min(2 * costTier, Number(price)) : 0;
     if (discount && !(slots["techniqueMaster.freeControl"] === true)) await actor.setFlag(SCOPE, "energyControlCostRound", roundKey());
     return { discount, homing };
   }
@@ -22945,9 +22957,9 @@ export async function energyControlAsk(actor, maneuver, declared, price) {
     const { declareQuestion } = await import("./maneuvers.mjs");
     const cost = await declareQuestion(actor, declared, { key: "energyControlCost", slot: "energyControl.cost", title: `${actor.name}: Energy Control`,
       tip: `Its Ki Point Cost 2(T) lower.${(slots["techniqueMaster.freeControl"] === true) ? "" : " 1/Round."}`,
-      text: `-${Math.min(2 * tier, Number(price))} Ki off its Ki Point Cost` });
+      text: `-${Math.min(2 * costTier, Number(price))} Ki off its Ki Point Cost` });
     if (Array.isArray(declared?.probe)) return none;
-    const discount = cost ? Math.min(2 * tier, Number(price)) : 0;
+    const discount = cost ? Math.min(2 * costTier, Number(price)) : 0;
     const homing = await payHoming(homingAsked && declared.energyHomingWanted);
     if (discount) await actor.setFlag(SCOPE, "energyControlCostRound", roundKey());
     return { discount, homing: Boolean(homing) };
@@ -22959,7 +22971,7 @@ export async function energyControlAsk(actor, maneuver, declared, price) {
     window: { title: `${actor.name}: Energy Control` },
     content: `<p class="dbu-respond-hint">${escape(maneuver.name)}</p>
       ${(costOpen && !costAuto) ? `<label class="dbu-wager" data-tooltip="Its Ki Point Cost 2(T) lower.${(slots["techniqueMaster.freeControl"] === true) ? "" : " 1/Round."}">
-        <input type="checkbox" name="cost" checked/> <span>-${Math.min(2 * tier, Number(price))} Ki</span></label>` : ""}
+        <input type="checkbox" name="cost" checked/> <span>-${Math.min(2 * costTier, Number(price))} Ki</span></label>` : ""}
       ${homingOpen ? `<label class="dbu-wager" data-tooltip="Spend 2(T) Ki Points: a rank of Homing on this attack. 1/Round.">
         <input type="checkbox" name="homing"/> <span>Homing (${2 * tier} Ki)</span></label>` : ""}`,
     buttons: [
@@ -22970,7 +22982,7 @@ export async function energyControlAsk(actor, maneuver, declared, price) {
     ],
     rejectClose: false
   });
-  const discount = (costOpen && (costAuto || picked?.cost)) ? Math.min(2 * tier, Number(price)) : 0;
+  const discount = (costOpen && (costAuto || picked?.cost)) ? Math.min(2 * costTier, Number(price)) : 0;
   const homing = await payHoming(homingOpen ? Boolean(picked?.homing) : (homingAsked && declared.energyHomingWanted));
   if (discount) await actor.setFlag(SCOPE, "energyControlCostRound", roundKey());
   return { discount, homing: Boolean(homing) };
@@ -25942,7 +25954,7 @@ export async function askWorldForging(actor, maneuver) {
   const slots = actor.system.effects?.slots ?? {};
   const own = { more: Math.max(0, Number(slots["worldForging.categories"]?.add) || 0), most: applySlot(slots, "worldForging.hardnessMost", 0) };
   if (!many) return { count: 1, extraKi: 0, advanced, ...own };
-  const tier = Math.max(1, actor.system.tierOfPower ?? 1);
+  const tier = kiCostTier(actor);
   const chosen = await pick(maneuver.name, "How many Features?", [1, 2, 3, 4, 5].map(n =>
     ({ action: String(n), label: (n === 1) ? "1" : `${n} (+${(n - 1) * tier} KP)` })));
   if (!chosen) return null;
@@ -44459,9 +44471,8 @@ function barrierParts(user, foundation) {
  */
 async function barrierStage(message, attack, { user, item, covers, massive }, preset = null) {
   const escape = Handlebars.escapeExpression;
-  const tier = Math.max(1, user.system.tierOfPower ?? 1);
   const hitCount = targetResults(attack).filter(({ own }) => reachedBy(attack, own)).length;
-  const massiveKi = (massive && attackArea(attack) && (hitCount > 1)) ? (Number(massive.massiveKiPerTier) || 0) * tier : 0;
+  const massiveKi = (massive && attackArea(attack) && (hitCount > 1)) ? (Number(massive.massiveKiPerTier) || 0) * kiCostTier(user) : 0;
   const wounds = user.system.combat?.wound ?? {};
   const foundations = ["physical", "energy", "magic"].filter(key => key in wounds);
   const best = foundations.reduce((top, key) => ((wounds[key] ?? 0) > (wounds[top] ?? -Infinity) ? key : top), foundations[0]);
@@ -52806,7 +52817,7 @@ export async function escapeTimeHolds(prisoner) {
 }
 
 /** What a hold gave, taken off - a stack of each - and said. */
-async function endTimeHold(actor, hold, target) {
+export async function endTimeHold(actor, hold, target) {
   if (!target) return;
   const { setCondition, stillHeldBy } = await import("./conditions.mjs");
   for (const key of hold.conditions ?? []) {

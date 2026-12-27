@@ -330,6 +330,8 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's eighteenth pass. For whoever writes code: a (T) that is, or is added to, a Ki Point Cost is `kiCostTier(actor)`, not `tierOfPower`; what is "spent"
+  in Ki Points without being a Cost ("spend 2(T) Ki Points", an upkeep) stays at the Tier as it is.
 - **2026-12-27 (Ivo's Claude):** the review's seventeenth pass. Storm Weather's lightning takes 6(WT), the Weather Tier alone ("the number is multiplied by the Weather Tier"): it was multiplied by the
   base Tier of Power too, with no ruling behind it.
 - **2026-12-27 (Ivo's Claude):** the review's sixteenth pass. For whoever writes code: what a Critical Result adds to a roll goes in rollSide's `criticalParts`, never onto the total after it

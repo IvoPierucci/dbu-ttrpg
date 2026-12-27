@@ -2829,12 +2829,11 @@ export const RAPID_MOVEMENT_PER_TIER = 2;
 /**
  * What a Movement costs, given what was chosen.
  *
- * Both halves are written in (T), so both grow with the Tier of Power rather than the
- * Base Tier - a Transformation makes crossing the field dearer, which is what the
- * notation says.
+ * Both halves are written in (T) and are a Ki Point Cost: "When you temporarily increase your
+ * Tier of Power, you do not increase your Ki Point Costs" (Breakthrough) - kiCostTier.
  */
 export function movementKiCost(actor, { speed = "normal", rapid = false, free = false } = {}) {
-  const tier = Math.max(1, actor?.system?.tierOfPower ?? 1);
+  const tier = kiCostTier(actor);
   // Speedster (4): the Boosted Speed with no Ki Point Cost increase - the Normal Speed's.
   const chosen = free ? MOVEMENT_SPEEDS.normal : (MOVEMENT_SPEEDS[speed] ?? MOVEMENT_SPEEDS.normal);
 

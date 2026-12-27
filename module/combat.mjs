@@ -15,7 +15,7 @@ import { actsFreely, areAllies, areOpponents, masterOf, minionsOf, opponentsCoun
 import { commandedNow, isAdversary, isCharacter, isMinion } from "./actor-types.mjs";
 import { adversaryEncounterEnd, adversaryEncounterStart } from "./adversary.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
-import { EDGES, allTimedEnded, edgeReached, encounterEnded, endedBy } from "./durations.mjs";
+import { EDGES, allTimedEnded, clocksHandedOver, edgeReached, encounterEnded, endedBy } from "./durations.mjs";
 import { fireMoment } from "./effects/moments-runtime.mjs";
 import { replaceObject, setCondition } from "./conditions.mjs";
 import { encounterZonesEnd } from "./zones.mjs";
@@ -75,6 +75,7 @@ export const NOT_GRAPPLING = Object.freeze({
 async function startRound(combat) {
   const { EDGES, edgeReached } = await import("./durations.mjs");
   await (await import("./vehicles.mjs")).vehicleCapacityBack();
+  if ((combat.round ?? 0) > 1) await (await import("./chat.mjs")).strayMoons(combat);
   // The attacks the Round ending counted, for what reads them as the next begins - Experienced Fighter's.
   const lastAttacks = new Map();
   // What each one's start-of-round said, for the Round's card.
@@ -284,6 +285,7 @@ export async function dismissDuplicates(duplicates) {
   for (const duplicate of new Set(duplicates)) {
     const world = game.actors?.get(duplicate?.id ?? "");
     if (!world?.system?.duplicate) continue;
+    if (game.combat?.started) await leavesEncounter(world);
     const master = game.actors.get(masterOf(world));
     if (master && (master.system?.minions ?? []).includes(world.id)) {
       await master.update({ "system.minions": master.system.minions.filter(id => id !== world.id) });
@@ -1084,13 +1086,21 @@ export function registerCombatHooks() {
     if (followerSkips(arriving)) return combat.nextTurn();
   });
 
+  // A token deleted takes its character along before its Combatant goes: read first, on the client deleting it.
+  Hooks.on("preDeleteToken", token => {
+    if (!game.user.isGM || token.actorLink || !token.actor || !game.combat?.started || !token.combatant) return;
+    leavesEncounter(token.actor, { deleted: true });
+  });
+
   // A Master leaving a Combat Encounter "for any reason": their Duplicates cease to exist.
   Hooks.on("deleteCombatant", async combatant => {
     if (!game.users.activeGM || (game.users.activeGM !== game.user)) return;
     const actor = combatant.actor;
-    if (!combatant.parent?.started || !isCharacter(actor) || isMinion(actor)) return;
+    if (!combatant.parent?.started || !isCharacter(actor)) return;
     // Act Again's turn taken off is not its Adversary leaving: it is still in the Encounter.
     if (combatant.getFlag?.("dbu-ttrpg", "actAgain")) return;
+    await leavesEncounter(actor);
+    if (isMinion(actor)) return;
     await dismissDuplicates(duplicatesOf(actor));
   });
 
@@ -1132,6 +1142,7 @@ export function registerCombatHooks() {
     // Leaving an Encounter clears what only lasted for it.
     for (const actor of combatants(combat)) await endEncounterFor(actor);
     await (await import("./vehicles.mjs")).vehicleCapacityBack();
+    await (await import("./chat.mjs")).strayMoons(combat, { over: true });
     // What a Talent gave that is repaired upon leaving one, if it was destroyed (3D Scan Mode's Scouter).
     const { repairGrantedGear } = await import("./talents.mjs");
     for (const actor of combatants(combat)) {
@@ -1170,6 +1181,36 @@ function followerSkips(actor) {
   if (!isMinion(actor) || commandedNow(actor) || actsFreely(actor)) return false;
   ui.notifications?.info(`${actor.name} is a Minion not Commanded this Round: its Act Phase is skipped.`);
   return true;
+}
+
+/**
+ * Somebody gone from a running Combat Encounter - off the tracker, their token deleted, a Duplicate that ceases to exist: no turn of theirs comes any
+ * more, so what others have on their clock is theirs to run out (durations.mjs clocksHandedOver), and whom they held by paying at the start of each
+ * turn is let go (God Bind; Time Lag, Time Prison).
+ */
+export async function leavesEncounter(actor, { deleted = false } = {}) {
+  if (!actor) return;
+  // All read before the first wait: the one leaving may be no more after it.
+  const handed = clocksHandedOver(actor);
+  const bind = actor.getFlag?.("dbu-ttrpg", "godBind") ?? null;
+  const holds = Array.from(actor.getFlag?.("dbu-ttrpg", "timeHolds") ?? []);
+  if (!handed.size && !bind && !holds.length) return;
+  if (!deleted) {
+    await actor.update({ "system.timed": (actor.system.timed ?? []).filter(entry => !entry.on || (entry.on === actor.uuid)),
+      "flags.dbu-ttrpg.godBind": null, "flags.dbu-ttrpg.timeHolds": [] });
+  }
+  for (const [uuid, clocks] of handed) {
+    const other = fromUuidSync(uuid);
+    if (other) await other.update({ "system.timed": [...(other.system.timed ?? []), ...clocks] });
+  }
+  const { stillHeldBy } = await import("./conditions.mjs");
+  const bound = fromUuidSync(bind?.targetUuid ?? "");
+  if (bound && (bound.getFlag?.("dbu-ttrpg", "godBoundBy")?.by === actor.uuid)) {
+    await bound.update({ "flags.dbu-ttrpg.godBoundBy": null });
+    if (!await stillHeldBy(bound, "pinned", "godBind")) await setCondition(bound, "pinned", 0);
+  }
+  const { endTimeHold } = await import("./chat.mjs");
+  for (const hold of holds) await endTimeHold(actor, hold, fromUuidSync(hold.uuid ?? ""));
 }
 
 /** The Majin-Dama Will of Nine Lives (2) put aside, Active again. */

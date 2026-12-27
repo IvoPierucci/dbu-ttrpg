@@ -15,7 +15,7 @@ import { favoredChoiceOf } from "./data/item-maneuver.mjs";
 import { countsAsFavored as favoredOf } from "./favored.mjs";
 import { effectThreshold } from "./custom-buffs.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
-import {
+import { kiCostTier,
   MANEUVER_TYPES,
   PROFILES,
   allManeuvers,
@@ -1775,7 +1775,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   if (extraActions) {
     answers.extraActions = extraActions;
     // Giga Flare's own price: "2(T) per Action spent through its effects".
-    if (answers.gigaFlare) answers.kiSurcharge = 2 * answers.gigaFlare * tier;
+    if (answers.gigaFlare) answers.kiSurcharge = 2 * answers.gigaFlare * kiCostTier(actor);
   }
   // Technique Armory (2): "Each time you use a Super Signature Technique for the first time in a Combat Encounter, gain 1
   // Armory Point."
@@ -3360,7 +3360,6 @@ async function markSeen(actor, target) {
  * @returns {Promise<?{speed: string, rapid: boolean}>} null if it was backed out of
  */
 export async function askMovement(actor, { rapid: rapidAllowed = true, pilot = null } = {}) {
-  const tier = Math.max(1, actor.system.tierOfPower ?? 1);
 
   const options = Object.entries(MOVEMENT_SPEEDS).map(([key, speed], index) => {
     const cost = movementKiCost(actor, { speed: key });
@@ -3388,7 +3387,7 @@ export async function askMovement(actor, { rapid: rapidAllowed = true, pilot = n
       ${rapidAllowed ? `<label class="dbu-wager">
         <span>Rapid Movement</span>
         <input type="checkbox" name="rapid"/>
-        <em>+${RAPID_MOVEMENT_PER_TIER * tier} KP &middot; increase your Strike Rolls by
+        <em>+${RAPID_MOVEMENT_PER_TIER * kiCostTier(actor)} KP &middot; increase your Strike Rolls by
           1(T) until the end of your turn</em>
       </label>` : ""}
       <p class="dbu-respond-hint">${pilot
@@ -3873,11 +3872,10 @@ export async function mimicryMultiProfile(actor, maneuver, declared, answer = un
   });
   if (picked === null || picked === "cancel") return null;
   if (!picked || !PROFILES[picked] || !offered.includes(picked)) return unchanged;
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const was = had ? superProfileKiPerTier(had, maneuver.secondProfile ?? "") : 0;
   const next = { ...maneuver, superProfile: "multi-profile", secondProfile: picked };
   const out = { ...declared,
-    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", picked) - was) * tier),
+    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", picked) - was) * kiCostTier(actor)),
     advantages: withGranted(declared.advantages ?? [], PROFILES[picked].grantsAdvantage) };
   await actor.setFlag("dbu-ttrpg", "mimicryMultiEncounter", game.combat?.id ?? "none");
   return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, picked, { quiet: answer !== undefined }) };
@@ -3927,11 +3925,10 @@ export async function uniqueTechniqueMulti(actor, maneuver, declared, answer = u
   });
   if (!picked || (picked === "cancel")) return null;
   if (picked !== "apply") return unchanged;
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const was = had ? superProfileKiPerTier(had, maneuver.secondProfile ?? "") : 0;
   const next = { ...maneuver, superProfile: "multi-profile", secondProfile: unique };
   const out = { ...declared,
-    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", unique) - was) * tier),
+    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", unique) - was) * kiCostTier(actor)),
     advantages: withGranted(declared.advantages ?? [], PROFILES[unique].grantsAdvantage) };
   await actor.setFlag("dbu-ttrpg", "uniqueTechniqueRound", round);
   return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, unique, { quiet: answer !== undefined }) };
@@ -3977,13 +3974,12 @@ export async function glassFocusMulti(actor, maneuver, declared, answer = undefi
   });
   if (!picked || (picked === "cancel")) return null;
   if (picked !== "apply") return unchanged;
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const was = had ? superProfileKiPerTier(had, maneuver.secondProfile ?? "") : 0;
   const next = { ...maneuver, superProfile: "multi-profile", secondProfile: "glass" };
   const forced = held >= 2;
   if (forced) await (await import("./chat.mjs")).setResource(actor, "adaptation", held - 2);
   const out = { ...declared,
-    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", "glass") - was) * tier),
+    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", "glass") - was) * kiCostTier(actor)),
     advantages: withGranted(declared.advantages ?? [], PROFILES.glass.grantsAdvantage),
     ...(forced ? { glassForced: true } : {}) };
   await actor.setFlag("dbu-ttrpg", "focusGlassRound", round);
@@ -4002,7 +3998,6 @@ export async function glassFocusMulti(actor, maneuver, declared, answer = undefi
  */
 export async function superProfileRows(actor, maneuver, draft, { maybeUltimate = false } = {}) {
   const esc = Handlebars.escapeExpression;
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const rows = [];
   const seconds = [];
   const karmicOptions = [];
@@ -4075,7 +4070,7 @@ export async function superProfileRows(actor, maneuver, draft, { maybeUltimate =
   const granted = grantedSuperProfiles(actor, maneuver, draft);
   if (granted.length) {
     row(`${box("awGrantedOn")}${name("A Super Profile on it")}<select name="awGranted">${granted.map((entry, at) =>
-      `<option value="${at}">${esc(SUPER_PROFILES[entry.id]?.label ?? entry.id)} (${superProfileKiPerTier(entry.id, "") * tier} Ki, ${
+      `<option value="${at}">${esc(SUPER_PROFILES[entry.id]?.label ?? entry.id)} (${superProfileKiPerTier(entry.id, "") * kiCostTier(actor)} Ki, ${
         esc(entry.said)})</option>`).join("")}</select>${source("its Prerequisite still needed")}`);
     readers.granted = root => checked(root, "awGrantedOn") ? value(root, "awGranted") : "";
   }
@@ -4245,8 +4240,7 @@ export async function karmicAssault(actor, maneuver, declared, answer = undefine
   // Paid once the attack is made, not now (the user's ruling): an attack put away after this costs
   // no Karma. `payKarmicAssault` settles it when the card exists.
   const second = (picked.id === "multi-profile") ? (picked.second ?? "") : (maneuver.secondProfile ?? "");
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const ki = superProfileKiPerTier(picked.id, second) * tier;
+  const ki = superProfileKiPerTier(picked.id, second) * kiCostTier(actor);
   const next = { ...maneuver, superProfile: picked.id, secondProfile: second };
   const out = { ...declared, superProfileKi: (Number(declared.superProfileKi) || 0) + ki, karmicAssault: picked.id,
     // "Considered to be of that Profile": Multi-Profile's second hands out what it hands out.
@@ -4405,12 +4399,11 @@ export async function elementalBlade(actor, maneuver, declared, answer = undefin
       take = keep === "blade";
     }
     if (take) {
-      const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
       const was = own ? superProfileKiPerTier(own, maneuver.secondProfile ?? "") : 0;
       next = { ...maneuver, superProfile: "multi-profile", secondProfile: blade };
       const before = out;
       out = { ...out,
-        multiProfileKi: (superProfileKiPerTier("multi-profile", blade) - was) * tier,
+        multiProfileKi: (superProfileKiPerTier("multi-profile", blade) - was) * kiCostTier(actor),
         // "Considered to be of that Profile": what it hands out comes with it.
         advantages: withGranted(out.advantages ?? [], PROFILES[blade].grantsAdvantage) };
       out = await wagerAgain(actor, next, before, out, blade, { quiet });
@@ -5309,7 +5302,6 @@ async function askEnhance(actor, maneuver) {
   const why = !unleash ? "" : (unleashes >= 2) ? "twice this Combat Encounter already"
     : used.includes(`encounter:unleash.${ally.uuid}`) ? `already used on ${ally.name} this Encounter` : "";
   const escape = Handlebars.escapeExpression;
-  const tier = Math.max(1, actor.system.tierOfPower ?? 1);
   let chosen = { extra: 0, unleash: "" };
   if (deeper || unleash) {
     const picked = await foundry.applications.api.DialogV2.wait({
@@ -5317,7 +5309,7 @@ async function askEnhance(actor, maneuver) {
       window: { title: `${actor.name} - ${maneuver.name}` },
       content: `<p class="dbu-respond-hint">${escape(ally.name)}</p>
         ${deeper ? `<label class="dbu-wager"><span>Actions more</span><select name="extra">${[0, 1, 2].slice(0, deeper + 1)
-          .map(n => `<option value="${n}">${n}${n ? ` (+${n * tier} KP)` : ""}</option>`).join("")}</select></label>` : ""}
+          .map(n => `<option value="${n}">${n}${n ? ` (+${n * kiCostTier(actor)} KP)` : ""}</option>`).join("")}</select></label>` : ""}
         ${unleash ? `<label class="dbu-wager" ${why ? `data-tooltip="${escape(why)}"` : ""}><span>${escape(unleash.name)}</span>
           <select name="unleash" ${why ? "disabled" : ""}><option value="">None</option>${Object.entries(UNLEASH_EFFECTS).map(([key, label]) =>
             `<option value="${key}">${escape(label)}</option>`).join("")}</select></label>
@@ -5337,7 +5329,7 @@ async function askEnhance(actor, maneuver) {
   // What it all comes to: the Actions beside its own, the Ki beside its own - Unleash's half of the Maximum off the Ki
   // alone, "this does not affect your Capacity".
   const moreActions = chosen.extra + (chosen.unleash ? 2 : 0);
-  const moreKi = chosen.extra * tier;
+  const moreKi = chosen.extra * kiCostTier(actor);
   const unleashKi = chosen.unleash ? Math.floor((Number(actor.system.ki?.max) || 0) / 2) : 0;
   if (game.combat?.started && (actionsLeft(actor, "standard") < ((maneuver.actionCost ?? 1) + moreActions))) {
     ui.notifications.warn(`${actor.name} has not the Actions for that.`);
@@ -7959,10 +7951,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
           most, giga ? "Extra Actions - each 2(T) KP and 2 Energy Charges"
             : "Extra Actions - each a rank of Alotta Lotta Attacks and Peppering Blows, and an Energy Charge")) || 0)) : 0;
         if (extra) {
-          const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
           declared = { ...declared, [giga ? "gigaFlare" : "superCombination"]: extra,
             extraActions: (Number(declared.extraActions) || 0) + extra,
-            ...(giga ? { kiSurcharge: (Number(declared.kiSurcharge) || 0) + (2 * extra * tier) } : {}) };
+            ...(giga ? { kiSurcharge: (Number(declared.kiSurcharge) || 0) + (2 * extra * kiCostTier(actor)) } : {}) };
         }
       }
       // Flexible Technique (1)'s Efficiency: "-4(T) per rank" off the Technique's own Ki, never below the Profile's.
@@ -10481,7 +10472,6 @@ async function magicSuperProfile(actor, maneuver, declared) {
   const elemental = ids.some(id => /elemental/i.test(PROFILES[id]?.label ?? ""));
   const { techniqueAttack } = await import("./technique-attack.mjs");
   const area = declared.area ?? (technique ? techniqueAttack(actor, maneuver, declared).area : null) ?? PROFILES[declared.profile]?.area ?? null;
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const offers = [
     ...((slots["warlock.cataclysmic"] === true) && area && !elemental && !area.wholeBattlefield
       && (actor.getFlag?.("dbu-ttrpg", "mightyCataclysmEncounter") !== encounter)
@@ -10497,7 +10487,7 @@ async function magicSuperProfile(actor, maneuver, declared) {
   const picked = await declareQuestion(actor, declared, { key: "mightyMagic", slot: "warlock.annihilation", kind: "choice", none: "no", title: `${actor.name}: Mighty Magic`,
     options: [...offers.map((offer, at) => ({ value: String(at),
       label: `${SUPER_PROFILES[offer.id]?.label ?? offer.id}${had ? ` in place of ${SUPER_PROFILES[had]?.label ?? had}` : ""} - ${offer.why} `
-        + `(${superProfileKiPerTier(offer.id, "") * tier} Ki, its Prerequisite still needed; once an Encounter)` })), { value: "no", label: "No" }] });
+        + `(${superProfileKiPerTier(offer.id, "") * kiCostTier(actor)} Ki, its Prerequisite still needed; once an Encounter)` })), { value: "no", label: "No" }] });
   const offer = offers[Number(picked)];
   if (!offer || (picked === "no")) return unchanged;
   await actor.setFlag("dbu-ttrpg", offer.flag, encounter);
@@ -10505,7 +10495,7 @@ async function magicSuperProfile(actor, maneuver, declared) {
   // Signature Technique's own Super Profile stays then, and its Ki with it.
   const asArea = (offer.id === "cataclysmic-attack") && (Boolean(declared.area) || !technique);
   const was = (had && !asArea) ? superProfileKiPerTier(had, "") : 0;
-  const out = { ...declared, superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier(offer.id, "") - was) * tier) };
+  const out = { ...declared, superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier(offer.id, "") - was) * kiCostTier(actor)) };
   // Cataclysmic's whole effect is its AoE: an AoE put on it as it was declared (Baneful Black Magic, Mighty Magic (2)) or its Profile's - the
   // whole Battlefield; a Signature Technique's own, its Super Profile.
   if (offer.id === "cataclysmic-attack") {
@@ -10561,14 +10551,13 @@ export async function grantedSuperProfile(actor, maneuver, declared, answer = un
   const sources = grantedSuperProfiles(actor, maneuver, declared);
   if (!sources.length) return unchanged;
   const { askPlayerChoice } = await import("./chat.mjs");
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const picked = (answer !== undefined) ? String(answer) : await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [...sources.map((source, at) => ({ value: String(at),
-    label: `${SUPER_PROFILES[source.id]?.label ?? source.id} on it (${superProfileKiPerTier(source.id, "") * tier} Ki, its Prerequisite still `
+    label: `${SUPER_PROFILES[source.id]?.label ?? source.id} on it (${superProfileKiPerTier(source.id, "") * kiCostTier(actor)} Ki, its Prerequisite still `
       + `needed; ${source.said})` })), { value: "no", label: "No" }]);
   const source = (picked === "") ? null : sources[Number(picked)];
   if (!source || (picked === "no")) return unchanged;
   await actor.setFlag("dbu-ttrpg", source.flag, source.when);
-  const ki = superProfileKiPerTier(source.id, "") * tier;
+  const ki = superProfileKiPerTier(source.id, "") * kiCostTier(actor);
   return { maneuver: { ...maneuver, superProfile: source.id },
     declared: { ...declared, superProfileKi: (Number(declared.superProfileKi) || 0) + ki } };
 }
@@ -10605,11 +10594,10 @@ export async function timeProfileMulti(actor, maneuver, declared, answer = undef
     { value: "yes", label: `Multi-Profile with the ${PROFILES[given].label} Profile${had ? ` (in place of ${SUPER_PROFILES[had]?.label ?? had})` : ""} - `
       + `${more ? "once a Round, twice an Encounter" : "once an Encounter"}` }, { value: "no", label: "No" }]);
   if (said !== "yes") return unchanged;
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const was = had ? superProfileKiPerTier(had, maneuver.secondProfile ?? "") : 0;
   const next = { ...maneuver, superProfile: "multi-profile", secondProfile: given };
   const out = { ...declared,
-    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", given) - was) * tier),
+    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", given) - was) * kiCostTier(actor)),
     advantages: withGranted(declared.advantages ?? [], PROFILES[given].grantsAdvantage) };
   await actor.setFlag("dbu-ttrpg", `${given}Multi`, { encounter, round, count: count + 1 });
   return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, given, { quiet: answer !== undefined }) };

@@ -253,7 +253,7 @@ const basic = M.getManeuver("basic-attack");
     [Boolean(rows?.effects.includes('name="awTime"')), rows?.options, rows?.read({ querySelector: () => ({ checked: true }) })],
     [true, "", { time: true }]);
   // Barrier Focus (6): the same with the Barrier Blow Profile - once an Encounter, each its own use.
-  const blow = Object.assign(Object.create(time), { system: Object.assign(Object.create(model), { effects: { slots: { "multiProfile.barrierBlow": true } }, tierOfPower: 2 }) });
+  const blow = Object.assign(Object.create(time), { system: Object.assign(Object.create(model), { effects: { slots: { "multiProfile.barrierBlow": true } }, tierOfPower: 4, kiCostTier: 2 }) });
   const blowRows = await U.superProfileRows(blow, technique, draft);
   const blown = await U.timeProfileMulti(blow, technique, draft, true, "barrierBlow");
   check("Multi-Profile with Barrier Blow: a box of its own; taken, that Profile its second and 1(T) Ki, used for the Encounter - Time's left as it was",
@@ -1370,7 +1370,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
 {
   const CH = await import(modUrl("chat.mjs"));
   const controller = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
-    effects: { slots: { "energyControl.cost": true } }, tierOfPower: 2 }), getFlag: () => undefined });
+    effects: { slots: { "energyControl.cost": true } }, tierOfPower: 4, kiCostTier: 2 }), getFlag: () => undefined });
   const technique = { signature: true, attacking: true };
   check("Energy Control's 2(T) off as the window has it: ticked, at most the price; not ticked, or not a Technique, none",
     [CH.energyControlDiscount(controller, technique, 13, { energyControlCost: true }), CH.energyControlDiscount(controller, technique, 3, { energyControlCost: true }),

@@ -87,8 +87,8 @@ const USE = read("module", "use-maneuver.mjs");
   const askSquareMark = (who, declared, marking) => globalThis.foundry.applications.api.DialogV2.wait({
     buttons: [...marking.map(id => ({ action: id })), { action: "cancel" }] });
   const blade = new Function("PROFILES", "SUPER_PROFILES", "superProfileKiPerTier", "signatureFeature", "requirementHolds",
-    "withGranted", "wagerAgain", "askSquareMark", `${source(USE, "elementalBlade")}; return elementalBlade;`)(
-    PROFILES, SUPER_PROFILES, T.superProfileKiPerTier, T.featureDef, T.requirementHolds, withGranted, wagerAgain, askSquareMark);
+    "withGranted", "wagerAgain", "askSquareMark", "kiCostTier", `${source(USE, "elementalBlade")}; return elementalBlade;`)(
+    PROFILES, SUPER_PROFILES, T.superProfileKiPerTier, T.featureDef, T.requirementHolds, withGranted, wagerAgain, askSquareMark, who => who.system.tierOfPower);
   const actor = { system: { tierOfPower: 3 } };
   const weapon = profile => ({ name: "Sword", elementalBlade: profile });
 
@@ -160,9 +160,9 @@ const USE = read("module", "use-maneuver.mjs");
   const body = [source(USE, "karmicAssaultOffer"), source(USE, "karmicAssault")].join("\n").replaceAll('await import("./karma.mjs")', "karmaModule");
   const again = [];
   const assault = new Function("PROFILES", "SUPER_PROFILES", "superProfileKiPerTier", "withGranted", "karmaModule", "wagerAgain", "karmaAvailable",
-    "profileOpen", `${body}; return karmicAssault;`)(PROFILES, SUPER_PROFILES, T.superProfileKiPerTier, withGranted, karma,
+    "profileOpen", "kiCostTier", `${body}; return karmicAssault;`)(PROFILES, SUPER_PROFILES, T.superProfileKiPerTier, withGranted, karma,
     async (who, maneuver, before, declared, second) => { again.push(second); return declared; }, who => Number(who?.system?.karma) || 0,
-    M.profileOpen);
+    M.profileOpen, who => who.system.tierOfPower);
   const actor = (points = 5) => {
     const who = { name: "Goku", system: { karma: points, tierOfPower: 2 } };
     who.update = async data => { who.system.karma = data["system.karma"]; };
