@@ -25,7 +25,7 @@ import { actionPool, actionsLeft, actionsWithin, convertActions, convertibleActi
   from "./combat.mjs";
 import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, buddyHeader, craftedReading, damageWeapon, soarElsewhere, weaponAttack,
   recordedLabel, weaponHit, wieldedWeapons } from "./gear.mjs";
-import { EDGES, KINDS, clockOff, endedBy, lasting, untilNextTurnEnds } from "./durations.mjs";
+import { clocksAbout, EDGES, KINDS, clockOff, endedBy, lasting, untilNextTurnEnds } from "./durations.mjs";
 import { actorsIn, applyZone, mayApplyZone, middleSquare, openZone, pickSquare, sphereSquares, squaresFrom, tokenSquares, zonesOpen, magnitudeStep } from "./zones.mjs";
 import { adjacent, areAllies, areOpponents, masterOf, minionsOf, opponentsOnScene, withinSquares } from "./allies.mjs";
 import { belowInjured, optionalRule, overkills } from "./optional-rules.mjs";
@@ -428,10 +428,12 @@ function applyRequest(request) {
         ((entry.uuid === request.uuid) ? spentOnLine(attack, entry, request.values) : entry)) } });
     }
     // United Attack joined on an attack's Declaration (the user's, 2026-12-05): kept there, joined as it is made.
+    case "unitedJoined": return applyUnitedJoined(request.messageId, request.entry, request.duel);
     case "declarationJoined": {
       const card = game.messages.get(request.messageId);
       const declaration = card?.getFlag(SCOPE, DECLARATION_FLAG);
-      if (!declaration || declaration.made) return;
+      // Made while their window was open: on the attack it became.
+      if (!declaration || declaration.made) return applyUnitedJoined(request.messageId, request.entry);
       return card.setFlag(SCOPE, DECLARATION_FLAG, { ...declaration, united: [...(declaration.united ?? []), request.entry],
         attack: { ...declaration.attack, united: [...(declaration.attack?.united ?? []), { uuid: request.entry.uuid, name: request.entry.name }] } });
     }
@@ -5500,7 +5502,7 @@ export async function endGrapple(grappler, grappled) {
   // Heel (2)'s Suffocating, "until they escape the Grapple" - however it ends.
   for (const actor of [grappler, grappled]) {
     if (!actor?.getFlag?.(SCOPE, "heelChoked")) continue;
-    await setCondition(actor, "suffocating", 0);
+    if (!await stillHeldBy(actor, "suffocating", "heel")) await setCondition(actor, "suffocating", 0);
     await requestActorUpdate(actor, { [`flags.${SCOPE}.heelChoked`]: false });
   }
 }
@@ -18957,9 +18959,12 @@ export async function endDebilitation(caster, item, { said = true } = {}) {
   if (item?.system?.unique?.applied) await requestItemUpdate(item, { "system.unique.applied": false, "system.unique.boundUuid": "" });
   if (!target || !debilitatedBy(target, caster, item?.id)) return;
   await requestActorUpdate(target, { ...unset(`flags.${SCOPE}.debilitatedBy`) });
-  const { setCondition } = await import("./conditions.mjs");
+  const { setCondition, stillHeldBy } = await import("./conditions.mjs");
   for (const key of ["debilitated", "impediment", "staggered"]) {
-    if ((Number(target.system.conditions?.[key]) || 0) > 0) await setCondition(target, key, 0);
+    // Only what it gave: what another effect's clock keeps stays till that ends (Stress Exhaustion's Impediment).
+    const now = Number(target.system.conditions?.[key]) || 0;
+    const left = Math.min(now, clocksAbout(target, KINDS.CONDITION, key));
+    if ((left < now) && (left || !await stillHeldBy(target, key, "debilitate"))) await setCondition(target, key, left);
   }
   if (said) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: caster }),
@@ -19979,7 +19984,7 @@ function dimensionalHoleButtons(message, html, attack) {
 
 /** "Target an Opponent, they become the target of the Attacking Maneuver instead of you. The Combat Rolls ... Urgent." */
 async function dimensionalHole(message, holder) {
-  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  let attack = message.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack || attack.result) return;
   const into = Array.from(game.user.targets ?? []).map(token => token.actor)
     .find(other => other && (other.uuid !== holder.uuid) && !(attack.targets ?? []).some(entry => entry.uuid === other.uuid));
@@ -19988,6 +19993,8 @@ async function dimensionalHole(message, holder) {
   if (!await spendActions(holder, 1, "counter")) return;
   await recordManeuverType(holder, "counter");
   await requestActorUpdate(holder, { "system.usedManeuvers": [...(holder.system.usedManeuvers ?? []), "encounter:dimensional-hole"] });
+  // Read again, past what paying asked: another's Defense declared meanwhile stands.
+  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const swap = entry => (entry.uuid === holder.uuid) ? { uuid: into.uuid, name: into.name } : entry;
   requestEdit(message, { type: "attack", attack: { ...attack,
     targets: (attack.targets ?? []).map(swap),
@@ -20243,7 +20250,7 @@ async function sacrificePlay(message, actor, item) {
   }
   await recordManeuverType(actor, "counter");
   await recordManeuverUse(actor, maneuver);
-  requestEdit(message, { type: "attack", attack: { ...attack,
+  requestEdit(message, { type: "attack", attack: { ...(message.getFlag(SCOPE, ATTACK_FLAG) ?? attack),
     sacrifice: { pending: true, casterUuid: actor.uuid, casterName: actor.name, targetUuid: target.uuid } } });
   await postPositionChange(actor, maneuver, { mode: "sacrifice", uuids: [target.uuid], attackMessageId: message.id });
 }
@@ -27253,7 +27260,7 @@ async function disarmingSwap(message, attacker) {
     // The Defend it was answered with, for the attack that takes its place.
     [`flags.${SCOPE}.counterCarried`]: { targetUuid: attack.disarmingSwap.uuid, entry: attack.disarmingSwap.entry }
   });
-  await requestEdit(message, { type: "attack", attack: { ...attack,
+  await requestEdit(message, { type: "attack", attack: { ...(message.getFlag(SCOPE, ATTACK_FLAG) ?? attack),
     disarmingSwap: { ...attack.disarmingSwap, pending: false }, disarmingSwapped: true } });
   const offer = (choice === "technique")
     ? { actorUuid: attacker.uuid, actorName: attacker.name, maneuverId: "signature-technique",
@@ -31818,13 +31825,15 @@ async function settleAngelicOffense(message, clash) {
 }
 
 /** The Guard Down Angelic Offense (2) left on them, gone with the Attacking Maneuver it was for. */
-async function endAngelicGuardDown(target) {
+export async function endAngelicGuardDown(target) {
   if (!target?.getFlag?.(SCOPE, "angelicGuardDown")) return;
-  // Its clock with it, or it would take off one gained since as the Round ends.
-  await requestActorUpdate(target, { [`flags.${SCOPE}.angelicGuardDown`]: null,
-    "system.timed": (target.system.timed ?? []).filter(entry => !((entry.key === "guard-down") && (entry.source === "Angelic Offense"))) });
+  // Its clock with it, or it would take off one gained since as the Round ends. The others counted before: relayed, its own reads as there still.
+  const held = target.system.timed ?? [];
+  const others = held.filter(entry => !((entry.key === "guard-down") && (entry.source === "Angelic Offense")));
+  const clocked = clocksAbout(target, KINDS.CONDITION, "guard-down") > (held.length - others.length);
+  await requestActorUpdate(target, { [`flags.${SCOPE}.angelicGuardDown`]: null, "system.timed": others });
   const { setCondition, stillHeldBy } = await import("./conditions.mjs");
-  if (!await stillHeldBy(target, "guard-down")) await setCondition(target, "guard-down", 0);
+  if (!clocked && !await stillHeldBy(target, "guard-down", "clock")) await setCondition(target, "guard-down", 0);
 }
 
 /**
@@ -42574,6 +42583,8 @@ async function homingRetry(message, attack, uuid) {
   // A Botch on any Strike Roll of it sets Hostile Chase off, once.
   const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase")
     && !attack.hostileChased;
+  // Read again, past the roll's window: what others put on the card meanwhile stands.
+  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { homingTries: misses - before,
       ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
@@ -42585,7 +42596,7 @@ async function homingRetry(message, attack, uuid) {
 
 // `paid`: for stacks of a Resource instead (`strike.rerollFor.<resource>`), a use of its own.
 async function focusedRetry(message, attacker, uuid, paid = null) {
-  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  let attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const own = targetResult(attack, uuid);
   if (!attack?.result || attack.result.wound || !own || own.hit || !own.answer || (paid ? own.paidStrike : own.focused)) return;
   const flag = paid ? "paidStrikeRound" : "focusedRound";
@@ -42607,6 +42618,7 @@ async function focusedRetry(message, attacker, uuid, paid = null) {
   const landed = target ? await becomesHit(attack, own, target) : {};
   // A Botch on any Strike Roll of it sets Hostile Chase off, once.
   const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase") && !attack.hostileChased;
+  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { [paid ? "paidStrike" : "focused"]: { total: roll.total, outcome: roll.outcome },
       ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
@@ -45747,13 +45759,8 @@ async function uniteDuelSide(message, attack, joiner) {
     duel: true });
   if (!entry) return;
   await recordManeuverType(joiner, "instant", { messageId: message.id });
-  const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-  const next = { ...fresh.duel, united: [...(fresh.duel.united ?? []), entry],
-    initiating: { ...fresh.duel.initiating, advantages: [...(fresh.duel.initiating.advantages ?? []), ...entry.advantages],
-      powerShotRanks: Math.min(featureRanks([...(fresh.duel.initiating.advantages ?? []), ...entry.advantages],
-        "power-shot"), POWER_SHOT_MAX_RANKS) } };
   await settledNote(message, `${joiner.name} joins ${duel.initiatorName}'s Duel with United Attack: ${entry.cost} Ki.`);
-  return requestEdit(message, { type: "attack", attack: { ...fresh, duel: next } });
+  return requestEdit(message, { type: "unitedJoined", entry, duel: true });
 }
 
 /** The attacker's answer to a Duel, written on its card. */
@@ -46319,7 +46326,9 @@ async function uniteOnCard(message, attack, joiner) {
   const { joinUnitedAttack } = await import("./united-attack.mjs");
   const { signatureTechniquesOf } = await import("./use-maneuver.mjs");
   const attacker = fromUuidSync(attack.attackerUuid);
-  const entry = await joinUnitedAttack(attack, joiner, { attacker, techniques: signatureTechniquesOf(joiner) });
+  // Rolled while their window was open: too late to join, nothing paid.
+  const late = () => Boolean(message.getFlag(SCOPE, ATTACK_FLAG)?.result && !attack?.result);
+  const entry = await joinUnitedAttack(attack, joiner, { attacker, techniques: signatureTechniquesOf(joiner), late });
   if (!entry) return;
   await recordManeuverType(joiner, "instant", { messageId: message.id });
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: joiner }),
@@ -46331,9 +46340,27 @@ async function uniteOnCard(message, attack, joiner) {
     await requestEdit(message, { type: "declarationJoined", entry });
     return true;
   }
-  await requestEdit(message, { type: "attack", attack: withJoiner(attack, entry, attacker,
-    { ceiling: maxEnergyCharges(attack.profile, DBUCharacterData.MAX_ENERGY_CHARGES, attacker) }) });
+  await requestEdit(message, { type: "unitedJoined", entry });
   return true;
+}
+
+/**
+ * One who joined, put into the attack - or the Duel - as its card is now: only they are sent, not the attack as it was when their window opened,
+ * which would undo another's joining, a Defense declared or the Strike rolled meanwhile (found 2026-12-27).
+ */
+function applyUnitedJoined(messageId, entry, duel = false) {
+  const card = game.messages.get(messageId);
+  const attack = attackOn(card);
+  if (!attack || !entry) return;
+  if (duel) {
+    if (!attack.duel) return;
+    const advantages = [...(attack.duel.initiating.advantages ?? []), ...entry.advantages];
+    return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, duel: { ...attack.duel, united: [...(attack.duel.united ?? []), entry],
+      initiating: { ...attack.duel.initiating, advantages, powerShotRanks: Math.min(featureRanks(advantages, "power-shot"), POWER_SHOT_MAX_RANKS) } } });
+  }
+  const attacker = fromUuidSync(attack.attackerUuid);
+  return card.setFlag(SCOPE, ATTACK_FLAG, withJoiner(attack, entry, attacker,
+    { ceiling: maxEnergyCharges(attack.profile, DBUCharacterData.MAX_ENERGY_CHARGES, attacker) }));
 }
 
 /**

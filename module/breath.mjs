@@ -21,7 +21,7 @@ import { shelteredBy } from "./vehicle-crew.mjs";
 import { getTrait, traitsOfKind } from "./effects/traits.mjs";
 import { environmentIdOf, highTraitOf } from "./environments.mjs";
 import { airless } from "./planets.mjs";
-import { setCondition } from "./conditions.mjs";
+import { setCondition, stillHeldBy } from "./conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
 
@@ -105,6 +105,8 @@ export async function settleBreath(actor) {
   // The flag first. `setCondition` refuses to take off a Condition that is held in place,
   // and this is what holds it - so it has to stop being true before the Condition can go.
   await actor.update({ "system.battlefield.drowning": drowning });
+  // Out of it with somebody's hold still choking them (Heel's): theirs still.
+  if (!drowning && await stillHeldBy(actor, "suffocating", "air")) return;
   await setCondition(actor, "suffocating", drowning ? 1 : 0);
 }
 

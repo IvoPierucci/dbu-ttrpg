@@ -1539,13 +1539,13 @@ function standingOn(environment) {
     let conditionSet = null;
     let written = null;
     const settleBreath = new Function("isUnbreathable", "canSuffocate", "heldBreath",
-      "setCondition",
+      "setCondition", "stillHeldBy",
       `${BREATH.slice(from, to + 2).replace("export async function", "async function")}
        return settleBreath;`)(
         actor => actor.unbreathable,
         actor => actor.able !== false,
         actor => actor.held ?? 0,
-        async (actor, key, stacks) => { conditionSet = [key, stacks]; return true; });
+        async (actor, key, stacks) => { conditionSet = [key, stacks]; return true; }, async () => false);
 
     const who = ({ unbreathable = false, held = 0, able = true, drowning = false } = {}) => ({
       unbreathable, held, able,

@@ -124,6 +124,11 @@ What each version brought, in broad strokes. Every change is described in its co
 - **The first Combat Round** no longer counts as one that ended: Held Breath, a False Moon and a Timed Item placed before the fight lose nothing as it begins.
 - **Deeper Enhancement** with 2 additional Actions: both stacks end with the Ally's turn; one stayed for good.
 
+- **United Attack** joined by two Allies at once keeps both: the last to confirm took the other off, Action and Ki paid. It no longer undoes a Defense declared while its window was open, and an
+  attack rolled meanwhile costs the late one nothing. The same for Sacrifice Play, Dimensional Hole, Homing and a Strike rerolled.
+- **Internal Assault:** another effect's Impediment or Staggered running out no longer ends it, and its end leaves theirs. A **Net**'s Pinned outlasts a Grapple. Heel's Suffocating outlasts coming
+  back to the air.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

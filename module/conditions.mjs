@@ -386,7 +386,7 @@ export function conditionGainedLast(actor, key) {
  * Whether something else than `but` still gives them this Combat Condition: a clock of its own, a held Energy Charge ("Until you use the chosen
  * Attacking Maneuver"), a Grapple and its Pin, a Binding, a God Bind, a hold through time. What ends takes off only what it gave - a Grapple
  * escaped freed them of a Binding's Pinned, and a held Charge of its Guard Down (found 2026-12-27). `but`: "clock", "charge", "grapple",
- * "binding", "godBind", "time".
+ * "binding", "godBind", "time", "debilitate", "heel", "air" - what is ending. A Net's Pinned ends only with the Condition itself.
  */
 export async function stillHeldBy(actor, key, but = "") {
   const { clocksAbout, KINDS } = await import("./durations.mjs");
@@ -401,6 +401,12 @@ export async function stillHeldBy(actor, key, but = "") {
     grapple: () => Boolean(actor.system?.grapple?.partner) && ((key === "guard-down") || ((key === "pinned") && Boolean(flag("grapplePinned")))),
     binding: () => Boolean(bound) && ((bound.condition === key) || ((key === "guard-down") && Boolean(bound.web))),
     godBind: () => (key === "pinned") && Boolean(flag("godBoundBy")),
+    net: () => flag("snaredBy")?.condition === key,
+    // Internal Assault's Debilitated "suffers from the Impediment and Staggered Combat Conditions".
+    debilitate: () => ["impediment", "staggered"].includes(key) && Boolean(flag("debilitatedBy")),
+    // Heel (2)'s "until they escape the Grapple", and no air to breathe.
+    heel: () => (key === "suffocating") && Boolean(flag("heelChoked")) && Boolean(actor.system?.grapple?.partner),
+    air: () => (key === "suffocating") && Boolean(actor.system?.battlefield?.drowning),
     time: () => holders.some(each => Array.from(each.getFlag?.("dbu-ttrpg", "timeHolds") ?? [])
       .some(hold => (hold.uuid === actor.uuid) && (hold.conditions ?? []).includes(key)))
   };
@@ -635,6 +641,17 @@ export function registerConditionHooks() {
     if (sealed && !((Number(actor.system.conditions?.sealed) || 0) > 0)) {
       const { unsealed } = await import("./chat.mjs");
       await unsealed(actor, sealed);
+    }
+
+    // Pinned no more, however: what a God Bind and a Grapple's Pin left on them said so goes, or it would keep the next one on them for good.
+    if (!((Number(actor.system.conditions?.pinned) || 0) > 0)) {
+      const godBound = actor.getFlag("dbu-ttrpg", "godBoundBy");
+      if (godBound) {
+        await actor.unsetFlag("dbu-ttrpg", "godBoundBy");
+        const binder = fromUuidSync(godBound.by);
+        if (binder?.getFlag?.("dbu-ttrpg", "godBind")?.targetUuid === actor.uuid) await binder.setFlag("dbu-ttrpg", "godBind", null);
+      }
+      if (actor.getFlag("dbu-ttrpg", "grapplePinned")) await actor.setFlag("dbu-ttrpg", "grapplePinned", false);
     }
 
     // And Binding's: the Condition it put on them gone - Clashed off, taken off the sheet - lets the Binding go.

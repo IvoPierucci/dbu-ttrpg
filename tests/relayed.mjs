@@ -102,6 +102,22 @@ check("nobody listed as an Opponent for not being an Ally", CHAT.split("\n").fil
   check("a piece broken goes that way", GEAR.includes("if ((actor.isOwner === false) || Array.isArray(changes.items)) {"), true);
 }
 
+// Two joining one attack with United Attack, their windows open at once, and a Defense declared meanwhile (2026-12-27): none undoes the other.
+{
+  const at = CHAT.indexOf("function applyUnitedJoined("), stop = CHAT.indexOf("\n}\n", at) + 3;
+  let flag = { attackerUuid: "A", united: [], ready: ["D"] };
+  const card = { setFlag: async (scope, key, value) => { flag = value; } };
+  const apply = new Function("game", "attackOn", "fromUuidSync", "featureRanks", "POWER_SHOT_MAX_RANKS", "SCOPE", "ATTACK_FLAG", "withJoiner", "maxEnergyCharges", "DBUCharacterData",
+    `${CHAT.slice(at, stop)}; return applyUnitedJoined;`)({ messages: { get: () => card } }, () => flag, () => null, () => 0, 3, "s", "attack",
+    (attack, entry) => ({ ...attack, united: [...attack.united, entry] }), () => 3, {});
+  await apply("M", { uuid: "B", advantages: [] });
+  flag = { ...flag, ready: ["D", "E"] };
+  await apply("M", { uuid: "C", advantages: [] });
+  check("both in it, the Defense there still", [flag.united.map(each => each.uuid), flag.ready], [["B", "C"], ["D", "E"]]);
+  check("only who joined is sent, on the attack, the Declaration and the Duel", [CHAT.includes('await requestEdit(message, { type: "unitedJoined", entry });'),
+    CHAT.includes("if (!declaration || declaration.made) return applyUnitedJoined(request.messageId, request.entry);"), CHAT.includes('{ type: "unitedJoined", entry, duel: true }')], [true, true, true]);
+}
+
 // Two clocks set on another's character one after another (2026-12-27): each sent as itself, not as the list it saw - the second undid the first.
 {
   const at = CHAT.indexOf("export function clocksChanged("), stop = CHAT.indexOf("\n}\n", CHAT.indexOf("async function applyClocks(")) + 3;

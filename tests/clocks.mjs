@@ -176,6 +176,35 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
   check("another's character: the Guard Down is asked off though its Grapple reads as on still",
     (await ended({ conditions: { "guard-down": 1 }, away: true })).some(key => key.includes("guard-down")), true);
 
+  check("a Net's Pinned stays too", await ended({ conditions: { "guard-down": 1, pinned: 1 }, flags: { grapplePinned: true, snaredBy: { condition: "pinned" } } }), [0, 1, "", 0]);
+
+  // Angelic Offense's own clock does not keep it on another's character: relayed, it reads as there still.
+  {
+    const target = flagged(who("angelic", { "guard-down": 1 }), { angelicGuardDown: "c:1" });
+    target.system.timed = [{ kind: KINDS.CONDITION, key: "guard-down", edge: EDGES.ROUND, edges: 1, source: "Angelic Offense" }];
+    target.isOwner = false;
+    const sent = [], users = globalThis.game.users;
+    globalThis.game.users = { activeGM: {} };
+    globalThis.game.socket = { emit: (channel, request) => sent.push(...Object.keys(request.changes ?? {})) };
+    await CHAT.endAngelicGuardDown(target);
+    globalThis.game.users = users;
+    check("Angelic Offense's Guard Down goes with its attack, whoever settles it", sent.some(key => key.includes("system.conditions")), true);
+  }
+
+  // Internal Assault: another effect's Impediment outlasts it, and its clock's end does not end it.
+  {
+    const target = flagged(who("debilitated", { debilitated: 1, impediment: 1, staggered: 1 }), { debilitatedBy: { by: "Actor.assaulter", itemId: "i" } });
+    const assaulter = who("assaulter");
+    const item = { id: "i", system: { unique: { applied: false, boundUuid: target.uuid } } };
+    target.system.timed = [{ kind: KINDS.CONDITION, key: "impediment", edge: EDGES.END, edges: 1 }];
+    const clocked = target.system.timed;
+    await edgeReached(target, EDGES.END);
+    const kept = has(target, "impediment");
+    target.system.timed = clocked;
+    await CHAT.endDebilitation(assaulter, item, { said: false });
+    check("a clock's end leaves Internal Assault's Impediment; its own end leaves the clock's", [kept, has(target, "impediment"), has(target, "staggered"), has(target, "debilitated")], [1, 1, 0, 0]);
+  }
+
   // A clock run out while a charge gives it too.
   const charging = who("charging");
   charging.system.charging = { maneuverId: "" };

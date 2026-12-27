@@ -215,7 +215,7 @@ export function whyNotUnite(joiner, attack, attacker, { actionsLeft = () => 1 } 
  *
  * @returns {Promise<?object>} the joiner's entry for the card, or null if nothing happened
  */
-export async function joinUnitedAttack(attack, joiner, { attacker = null, techniques = [], duel = false } = {}) {
+export async function joinUnitedAttack(attack, joiner, { attacker = null, techniques = [], duel = false, late = () => false } = {}) {
   // Imported here: the combat module brings the data models with it, which a harness has not got.
   const { actionsLeft, refundActions, spendActions } = await import("./combat.mjs");
   // Neko Mimicry (5): the Ally whose Copied Technique it is joins "without spending an Action" - still adjacent.
@@ -300,6 +300,11 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
     const { askJoinedDeclaration } = await import("./use-maneuver.mjs");
     answers = await askJoinedDeclaration(joiner, attack, added);
     if (!answers) return null;
+  }
+
+  if (late()) {
+    ui.notifications.warn(`${attack.maneuverName} was rolled already: ${joiner.name} does not join it.`);
+    return null;
   }
 
   // Paid: 1 Action, then the Ki and the wager together - both come out of Capacity.
