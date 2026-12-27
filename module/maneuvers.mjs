@@ -1,5 +1,6 @@
 import { actsFreely, areAllies, masterOf, minionsOf } from "./allies.mjs";
 import { commandedNow, isMinion } from "./actor-types.mjs";
+import { useLongRange } from "./aside.mjs";
 import { guidanceRangeGap } from "./guidance.mjs";
 import { applySlot, granted, permits } from "./effects/interpreter.mjs";
 import { getTrait, printedLines, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
@@ -1381,6 +1382,8 @@ export function atLongRange(actor, target) {
   return (away === null) ? false : (away >= (LONG_RANGE_SQUARES + (2 * sizesAboveLarge(actor))
     + (Number(actor?.system?.effects?.slots?.["longRange.squares"]?.add) || 0)));
 }
+
+useLongRange(atLongRange);
 
 /** Whether this character watches that one through Second Sight: its mark, on their own clock. */
 export function secondSightOn(actor, target) {
@@ -3055,6 +3058,18 @@ export const ACTION_TYPES = Object.freeze(["standard", "counter"]);
  * @returns {Promise<boolean>} Whether the Maneuver may proceed.
  */
 export async function spendManeuverCost(actor, maneuver, costOverride = null) {
+  // What paid for the one before it, in mind still where this one is not paid (a Blockade stopping the first gives that back).
+  const paidKey = `${actor?.uuid}:${maneuver?.id ?? maneuver?.name}`;
+  const { rememberVehiclePaid, vehiclePaidOf } = await import("./vehicles.mjs");
+  const before = [DIVINE_PAID, STAMINA_PAID, KI_PAID].flatMap(map => [paidKey, `${paidKey}.wager`].map(key => [map, key, map.get(key)]));
+  const vehicleBefore = vehiclePaidOf(paidKey);
+  if (await payManeuverCost(actor, maneuver, costOverride)) return true;
+  for (const [map, key, was] of before) if (was === undefined) map.delete(key); else map.set(key, was);
+  if (vehicleBefore) rememberVehiclePaid(paidKey, vehicleBefore);
+  return false;
+}
+
+async function payManeuverCost(actor, maneuver, costOverride) {
   // A Vehicle's Pilot: "When using the Movement Maneuver or an Attacking Maneuver as a Pilot, use the Vehicle's Ki Points instead of
   // your own" - and its Capacity, the Ki Wager with them (the user's). Paid by it (vehicles.mjs), through the GM where it is not theirs.
   // The Energy Charge Maneuver too (the user's): it feeds the Vehicle's attack.
@@ -3223,20 +3238,25 @@ export function paidSince(actor, before) {
     divine: Math.max(0, before.divine - now.divine), stamina: Math.max(0, (Number(before.stamina) || 0) - now.stamina) };
 }
 
-/** What paid for a Maneuver of theirs last, beside their Ki: its Vehicle, Divine Ki, the Narrative Stamina - or null. */
+/** What paid for a Maneuver of theirs last: its Vehicle, Divine Ki, the Narrative Stamina, their Ki Points and Capacity - or null. */
 export async function paidForLast(actor, maneuver) {
   const key = `${actor?.uuid}:${maneuver?.id ?? maneuver?.name}`;
-  const paid = { vehicle: (await import("./vehicles.mjs")).vehiclePaidOf(key), divine: DIVINE_PAID.get(key) ?? null, stamina: STAMINA_PAID.get(key) ?? 0 };
-  return (paid.vehicle || paid.divine || paid.stamina) ? paid : null;
+  const paid = { vehicle: (await import("./vehicles.mjs")).vehiclePaidOf(key), divine: DIVINE_PAID.get(key) ?? null, stamina: STAMINA_PAID.get(key) ?? 0,
+    ki: KI_PAID.get(key) ?? null };
+  return (paid.vehicle || paid.divine || paid.stamina || paid.ki?.cost) ? paid : null;
 }
 
 export async function refundManeuverCost(actor, maneuver) {
   // What paid it said by its card (`paidBy`, paidForLast): paid on another client.
   if (maneuver?.paidBy) {
     const key = `${actor.uuid}:${maneuver.id ?? maneuver.name}`;
-    if (maneuver.paidBy.vehicle) (await import("./vehicles.mjs")).rememberVehiclePaid(key, maneuver.paidBy.vehicle);
-    if (maneuver.paidBy.divine) DIVINE_PAID.set(key, maneuver.paidBy.divine);
-    if (maneuver.paidBy.stamina) STAMINA_PAID.set(key, maneuver.paidBy.stamina);
+    // That and nothing else: another of them paid since, on this client, is not what is given back.
+    const vehicles = await import("./vehicles.mjs");
+    if (maneuver.paidBy.vehicle) vehicles.rememberVehiclePaid(key, maneuver.paidBy.vehicle);
+    else vehicles.forgetVehiclePaid(key);
+    for (const [map, what] of [[DIVINE_PAID, maneuver.paidBy.divine], [STAMINA_PAID, maneuver.paidBy.stamina], [KI_PAID, maneuver.paidBy.ki]]) {
+      if (what) map.set(key, what); else map.delete(key);
+    }
   }
   // Its Ki Wager paid apart: back to what paid that.
   const wagerKey = `${actor.uuid}:${maneuver.id ?? maneuver.name}.wager`;
@@ -3642,7 +3662,8 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
   const allIn = await askEntrustedAllIn(actor, maneuver);
   if (allIn === null) return null;
   maneuver = await askPowerOfMovement(actor, allIn);
-  if (first && (JSON.stringify(first) !== JSON.stringify(declarationSnapshot(actor)))) limits.took(first);
+  const after = first ? declarationSnapshot(actor) : null;
+  if (first && (JSON.stringify(first) !== JSON.stringify(after))) limits.took(first, after);
   const picked = await pickProfile(maneuver, foundations, actor, limits);
   // Another Attacking Maneuver or Signature picked in the window: nothing declared, the use made again with it (use-maneuver.mjs).
   if (picked?.switchTo) return { switchTo: picked.switchTo };

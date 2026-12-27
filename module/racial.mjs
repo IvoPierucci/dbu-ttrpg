@@ -1348,6 +1348,8 @@ async function changeTalentChoice(item, file, value) {
   if (!talent) return false;
   const gone = Array.from(actor.items).filter(each => (each.type === "talent") && old && (each.flags?.["dbu-ttrpg"]?.sourceId === old)
     && (each.flags?.["dbu-ttrpg"]?.fromTrait === file.id)).map(each => each.id);
+  // The Options the old one added to another Talent (Dynamic Hype's), before it goes.
+  if (gone.length && getTrait(old)?.grantsOptions) await dropGrantedOptions(actor, getTrait(old));
   if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone);
   const { talentItemFrom } = await import("./talents.mjs");
   const data = await answeredTalent(talentItemFrom(talent), talent, actor);
@@ -1355,6 +1357,7 @@ async function changeTalentChoice(item, file, value) {
   data.flags["dbu-ttrpg"].fromTrait = file.id;
   const [made] = (await actor.createEmbeddedDocuments("Item", [data])) ?? [];
   if (made) await automateAll(actor, made);
+  if (made) await talentGives(actor, made, talent);
   await item.update({ "system.chosen": [...(item.system.chosen ?? []).filter(entry => entry.key !== key),
     { key, value, label: `${file.name}: ${talent.name}` }] });
   return true;
@@ -2992,8 +2995,17 @@ async function giveGrants(actor, item, grants, name, answers = undefined) {
   if (!created.length) return;
   // Its Triggered effects start Automatic, each in turn - the list is one flag.
   for (const made of (await actor.createEmbeddedDocuments("Item", created)) ?? []) {
-    if (made.type === "talent") await automateAll(actor, made);
+    if (made.type !== "talent") continue;
+    await automateAll(actor, made);
+    await talentGives(actor, made, getTrait(made.flags?.["dbu-ttrpg"]?.sourceId ?? ""));
   }
+}
+
+/** What a Talent gives as it is gained, whatever gave the Talent: its gear (3D Scan Mode's Scouter), its Options on another (Dynamic Hype's). */
+async function talentGives(actor, made, file) {
+  if (!file) return;
+  if (file.grantsGear) await (await import("./talents.mjs")).grantTalentGear(actor, made, file);
+  if (file.grantsOptions) await addGrantedOptions(actor, file);
 }
 
 /** The script a Racial Trait Item acts by: its own - a Transformation Trait's, its file's (transformations.mjs). */
@@ -3221,6 +3233,12 @@ export async function changeRacialOption(item, optionId, replacing = "", prepare
   // And what the old one put on Natural Armor - Combat Plating's Armed.
   const was = old ? getTrait(old) : null;
   if (was?.platingQuality) await platingQuality(actor, item, String(was.platingQuality), false);
+  // And its Character Perk, by the name it was given - Clever's Skill Improvement.
+  if (was?.grantsPerk) {
+    const perks = Array.from(actor._source?.system?.characterPerks ?? []);
+    const left = perks.filter(perk => perk.source !== perkSource(was, item));
+    if (left.length !== perks.length) await actor.update({ "system.characterPerks": left });
+  }
   // `grants`: what it gives by choice, answered already (Set Racial Options' pages) - an Other Trait, Installed Weapons.
   await madeByOption(actor, item, option, grants);
   await giveGrants(actor, item, {

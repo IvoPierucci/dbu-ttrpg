@@ -23,7 +23,7 @@
  * from keeping every buff on them for the rest of the Encounter.
  */
 
-import { lowerState, setCondition, replaceObject, stateSumOf, writeOn } from "./conditions.mjs";
+import { conditionClocked, conditionGainedLast, lowerState, noteConditionGained, setCondition, replaceObject, stateSumOf, writeOn } from "./conditions.mjs";
 
 /** The edges a duration can end on. */
 export const EDGES = Object.freeze({
@@ -95,6 +95,14 @@ export function edgesToWait(edge, { next = false, theirTurn = false } = {}) {
 export async function lasting(actor, { kind, key, edge, next = false, source = "",
                                        on = "", until = "", extra = 0, levels = 0, transformation = "" }) {
   if (!actor || !kind || !key) return false;
+
+  // A Condition the effect added nothing to, some of it on no clock - ticked by the table, or had for good: not put on this one.
+  if (kind === KINDS.CONDITION) {
+    const about = (on && (on !== actor.uuid)) ? fromUuidSync(on) : actor;
+    const added = about ? conditionGainedLast(about, key) : undefined;
+    if (added > 0) conditionClocked(about, key);
+    else if ((added === 0) && ((Number(about.system?.conditions?.[key]) || 0) > clocksAbout(about, kind, key))) return false;
+  }
 
   const entry = {
     kind,
@@ -402,17 +410,9 @@ export async function clockOff(subject, kind, keys = []) {
   if (!subject || !kind || !keys.length) return 0;
 
   const wanted = new Set(keys);
-  const others = (globalThis.canvas?.tokens?.placeables ?? [])
-    .map(token => token.actor)
-    .filter(other => other && (other.uuid !== subject.uuid));
-
   let dropped = 0;
-  const seen = new Set();
 
-  for (const owner of [subject, ...others]) {
-    if (seen.has(owner.uuid)) continue;
-    seen.add(owner.uuid);
-
+  for (const owner of clockKeepers(subject)) {
     const held = owner.system.timed ?? [];
     const kept = held.filter(entry => !(
       (entry.kind === kind)
@@ -425,7 +425,21 @@ export async function clockOff(subject, kind, keys = []) {
     await writeOn(owner, { "system.timed": kept });
   }
 
+  // Taken off to be set anew (untilNextTurnEnds, a Doff Bonus): what was on those clocks is what the next is for.
+  if (dropped && (kind === KINDS.CONDITION)) for (const key of wanted) noteConditionGained(subject, key, dropped, { released: true });
   return dropped;
+}
+
+/** Whoever may keep a clock about this character: themselves, and everyone on the scene - each once. */
+function clockKeepers(subject) {
+  const others = (globalThis.canvas?.tokens?.placeables ?? []).map(token => token.actor).filter(Boolean);
+  return [...new Map([subject, ...others].map(owner => [owner.uuid, owner])).values()];
+}
+
+/** How many clocks still run on this thing of theirs, whoever keeps them. */
+function clocksAbout(subject, kind, key) {
+  return clockKeepers(subject).reduce((sum, owner) => sum + (owner.system?.timed ?? [])
+    .filter(entry => (entry.kind === kind) && (entry.key === key) && ((entry.on || owner.uuid) === subject.uuid)).length, 0);
 }
 
 /** Everything on a clock that ends with the Encounter, taken off as it ends. */
@@ -433,19 +447,10 @@ export async function encounterEnded(actor) {
   const held = actor.system.timed ?? [];
   if (!held.length) return [];
 
-  // A zone with them, one opened before the Encounter too: left on the map, nothing would ever take it off.
-  const done = held.filter(entry => (entry.edge === EDGES.ENCOUNTER) || (entry.kind === KINDS.ZONE));
-
-  // Every clock stops with the Encounter, not only the ones counting it: a turn edge
-  // that never arrives is a duration that never ends, and there are no more turns.
-  await actor.update({ "system.timed": [] });
-
-  const ran = [];
-  for (const entry of done) {
-    await takeOff(actor, entry);
-    ran.push(entry.source || entry.key);
-  }
-  return ran;
+  // Every clock stops with the Encounter, not only the ones counting it: a turn edge that never arrives is a duration that never ends, and there
+  // are no more turns. What was on them goes with them (found 2026-12-27: the clock went, and the State or Condition stayed for good) - a zone
+  // opened before the Encounter too: left on the map, nothing would ever take it off.
+  return allTimedEnded(actor);
 }
 
 /**
@@ -494,7 +499,10 @@ async function takeOff(owner, entry) {
     // But one whose stacks are an amount - the Tier of whoever gave it, a quarter of a Modifier - not so many of it (`stacksAnAmount: true`): all of it.
     // Ruler (3)'s 3 left 2 behind for good (found 2026-12-23).
     const { getTrait } = await import("./effects/traits.mjs");
-    return setCondition(actor, entry.key, (getTrait(entry.key)?.stacksAnAmount === true) ? 0 : held - 1, { ended: true });
+    if (getTrait(entry.key)?.stacksAnAmount === true) return setCondition(actor, entry.key, 0, { ended: true });
+    // Each duration lasts its own time: one held to its most by two effects stays while the other's clock runs.
+    const left = Math.max(held - 1, Math.min(held, clocksAbout(actor, KINDS.CONDITION, entry.key)));
+    return (left < held) ? setCondition(actor, entry.key, left, { ended: true }) : false;
   }
 
   if (entry.kind === KINDS.RESOURCE) {

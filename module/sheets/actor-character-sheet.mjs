@@ -4008,7 +4008,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       parts: [{ label: "Initiative", value: this.actor.system.initiativeBonus }],
       flavor: "Initiative",
       criticalDice: this.actor.system.dice.critical.formula,
-      urgent: true
+      urgent: true,
+      // Improved Initiative: as the window says it is rolled, and as in a Combat.
+      twice: this.actor.system.effects?.slots?.["initiative.baseDieTwice"] === true
     });
   }
 
@@ -8386,6 +8388,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       if (!topic || (topic === "cancel")) return;
     }
 
+    // The Rice Cooker's: an Ingredient, or it is not begun.
+    if ((definition.spendsIngredient === true) && !await this.#payIngredient(definition.name)) return;
     await this.actor.update({ "system.adventureUses": [...uses, entry.id] });
     const { postAdventuring } = await import("../chat.mjs");
     return postAdventuring(this.actor, definition, { topic, patient,
@@ -8509,11 +8513,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       ui.notifications.warn(`${this.actor.name} needs ${scrap} Scrap for ${name}.`);
       return;
     }
+    // The Ingredient picked before anything is paid, and taken once it is.
+    const ingredient = food ? await this.#pickIngredient(name) : null;
+    if (food && !ingredient) return;
     if (quick) {
       const { spendManeuverCost } = await import("../maneuvers.mjs");
       if (!await spendManeuverCost(this.actor, uniqueDefinitionOf(materializer), materializeKi)) return;
     }
-    if (food && !(await this.#payIngredient(name))) return;
+    if (ingredient) await this.#takeIngredient(ingredient);
     for (const { id, count } of scrapTaken) {
       const item = this.actor.items.get(id);
       const left = (Number(item.system.charges) || 0) - count;
@@ -8535,7 +8542,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     return [...owned, ...activeBuddies(this.actor.items.contents)
       .flatMap(buddy => grantedUniques(buddy, this.actor.items, (item, key) => buddyHeader(item, getTrait, key))),
       // An Adventuring Maneuver it gives access to (`grantsAdventuring:` - the Smart Buddy's Research), by its id.
-      ...activeBuddies(this.actor.items.contents).map(buddy => String(buddyHeader(buddy, getTrait, "grantsAdventuring") ?? "")).filter(Boolean)];
+      ...activeBuddies(this.actor.items.contents).map(buddy => String(buddyHeader(buddy, getTrait, "grantsAdventuring") ?? "")).filter(Boolean),
+      // And a Basic Item carried - the Rice Cooker's, not while somebody is sealed in it.
+      ...this.actor.items.filter(item => (item.type === "gear") && !item.getFlag("dbu-ttrpg", "sealedInside"))
+        .map(item => String(getTrait(item.system.gearId)?.grantsAdventuring ?? "")).filter(Boolean)];
   }
 
   /**
@@ -8543,10 +8553,25 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
    * From which, where they carry more than one kind. False if they have none, or cancel.
    */
   async #payIngredient(forWhat) {
+    const item = await this.#pickIngredient(forWhat);
+    if (!item) return false;
+    await this.#takeIngredient(item);
+    return true;
+  }
+
+  /** One Ingredient gone from the kind picked. */
+  async #takeIngredient(item) {
+    const left = (Number(item.system.charges) || 0) - 1;
+    if (left > 0) await item.update({ "system.charges": left });
+    else await item.delete();
+  }
+
+  /** Which kind of Ingredient is spent - asked where they carry more than one. Null if they have none, or cancel. */
+  async #pickIngredient(forWhat) {
     const pools = this.actor.items.filter(item => (item.system.gearId === "ingredients") && ((Number(item.system.charges) || 0) > 0));
     if (!pools.length) {
       ui.notifications.warn(`${this.actor.name} needs an Ingredient for ${forWhat}.`);
-      return false;
+      return null;
     }
     let item = pools[0];
     if (pools.length > 1) {
@@ -8563,13 +8588,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         ],
         rejectClose: false
       });
-      item = pools.find(pool => pool.id === picked);
-      if (!item) return false;
+      item = pools.find(pool => pool.id === picked) ?? null;
     }
-    const left = (Number(item.system.charges) || 0) - 1;
-    if (left > 0) await item.update({ "system.charges": left });
-    else await item.delete();
-    return true;
+    return item;
   }
 
   /** Create's Try again with a [Food] Basic Item: another Ingredient, this attempt's. */

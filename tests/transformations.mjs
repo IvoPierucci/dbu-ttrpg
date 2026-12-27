@@ -5791,6 +5791,18 @@ allow counter.free;`).program.blocks[0].requires;
       const of = key => partsOf(parent, key).filter(([source]) => source === getTrait(id).name).reduce((total, [, value]) => total + value, 0) / model.tierOfPower;
       return [...keys.map(of), model.threshold.penalty > 0];
     };
+    // "Ignore any Health Threshold Penalties": the 1 each takes off the Stress Bonus is one of them (2026-12-27).
+    const stressAt = (raging, failed) => {
+      const parent = new ActorStub({}, { strict: false });
+      Object.assign(parent, { items: [], uuid: "Actor.s", type: "character", name: "X", getFlag: () => undefined });
+      const model = new DBUCharacterData({ powerLevel: 20, progression: progressionTo(20), life: { value: failed ? 1 : 99999 }, states: { raging },
+        thresholdChecks: failed ? { bruised: "fail", injured: "fail", critical: "fail" } : {} }, { parent, strict: false });
+      parent.system = model;
+      for (let pass = 0; pass < 3; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+      return model.stressBonus;
+    };
+    check("the Stress Bonus: 1 lower for each Threshold failed; not at the Raging State's 3rd Level, which ignores their Penalties",
+      [[0, true], [1, true], [3, true]].map(([raging, failed]) => stressAt(raging, failed) - stressAt(raging, false)), [-3, -3, 0]);
     // Asked while the character is prepared, one answer for all: the Defense and the Soak Value (folded before the Thresholds were known) had it
     // whatever was suffered.
     check("Instinctual Movement (2): Defense and Soak Value - neither while penalized; both with the Raging State's 3rd Level ignoring it",

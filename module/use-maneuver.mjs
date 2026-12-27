@@ -6892,9 +6892,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       return false;
     }
     // As it stood, for one whose price is put away.
-    const chargingBefore = foundry.utils.deepClone(actor.system.charging?.toObject?.() ?? actor.system.charging ?? {});
-    const openBefore = Number(actor.system.conditions?.["guard-down"]) || 0;
-    const casterBefore = actor.getFlag?.("dbu-ttrpg", "magicCasterEncounter") ?? "";
+    const chargeBack = chargeAsItStood(actor);
     const declared = await declareCharge(actor);
     if (!declared) return false;
     // Through another Maneuver that marks what it charges (chat.mjs markedEnergyCharge): its mark, and the Energy Charges it adds besides -
@@ -6908,8 +6906,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (!await spendManeuverCost(actor, maneuver, chargePrice)) {
       if (!outOfSequence) await refundActions(actor, actionCostOf(maneuver).amount, actionCostOf(maneuver).kind);
       // Not paid, no Energy Charge: what it had declared taken back, its Guard Down with it.
-      await actor.update({ "system.charging": chargingBefore, "flags.dbu-ttrpg.magicCasterEncounter": casterBefore });
-      if ((Number(actor.system.conditions?.["guard-down"]) || 0) !== openBefore) await (await import("./conditions.mjs")).setCondition(actor, "guard-down", openBefore);
+      await chargeBack();
       return false;
     }
     // God Class Up's Berserker: paid in Divine Ki Points, an additional Energy Charge - Triggered, so asked; it counts as a use for
@@ -7141,7 +7138,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Another picked there, or more Actions: held to what it would have been held to - asked as the window closes, before askTransformation
     // spends anything (Enhanced Transformation's Actions, counted in `actions`).
     const original = maneuver;
-    const vet = async (picked, actions, longLevel = 0) => {
+    const vet = async (picked, actions, longLevel = 0, enhanced = 0) => {
       if ((picked.itemId ?? "") !== (original.itemId ?? "")) {
         if (maneuverUsesLeft(actor, picked) <= 0) {
           ui.notifications.warn(`${actor.name} has no uses of ${picked.name} left.`);
@@ -7154,8 +7151,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         }
         if (!permitted(actor, picked)) return false;
       }
-      // Long Transformation's Actions with its own - and alone out of sequence, which spares the Maneuver's and not those.
-      const needed = (outOfSequence ? 0 : actions) + longLevel;
+      // Long Transformation's Actions with its own, and Enhanced Transformation's (in `actions`) - those alone out of sequence, which spares the
+      // Maneuver's and neither of them.
+      const needed = (outOfSequence ? enhanced : actions) + longLevel;
       return !needed || canAffordActions(actor, { ...picked, actionCost: needed });
     };
     // Granted for one thing only (`maneuver.into`): that Maneuver, none other at the window's foot.
@@ -7704,11 +7702,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // What answering it takes - Greed's stacks, an effect's once a Round -, given back with the rest should the attack not be made (`undo`).
     // Read as its window closes (`answered`), so that what another changed while it was open is left alone.
     let beforeWindow = null;
+    let tookFirst = null;
+    // As they stood before those first questions, but for what another changed while the window was open.
+    const sinceAsked = () => tookFirst ? snapshotSince(tookFirst[0], [[tookFirst[1], declarationSnapshot(actor)]]) : declarationSnapshot(actor);
     declared = await declareAttack(locked, foundationsOffered, actor,
       { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}), window: attackWindow,
-        ...(declareOnly ? { declareOnly: true } : {}), answered: () => { if (undo && !declareOnly) beforeWindow ??= declarationSnapshot(actor); },
+        ...(declareOnly ? { declareOnly: true } : {}), answered: () => { if (undo && !declareOnly) beforeWindow ??= sinceAsked(); },
         // What is asked and taken before the window itself (Entrusted (4)'s Capacity, Power of Movement's): back should it be closed, too.
-        took: before => { if (undo && !declareOnly) undo.snapshot = beforeWindow = before; } });
+        took: (before, after) => { if (undo && !declareOnly) tookFirst = [before, after]; } });
+    if (tookFirst) undo.snapshot = beforeWindow ?? sinceAsked();
     if (!declared) return false;
     // Another Attacking Maneuver or Signature picked in the window: the use made again with it - nothing was paid yet.
     // The window kept open and drawn again with it (maneuvers.mjs attackWindowWait) - closed if that use never draws it.
@@ -7716,6 +7718,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const to = String(declared.switchTo);
       const door = actor.items.find(item => (item.type === "maneuver") && item.system.signatureTechnique);
       const item = to.startsWith("maneuver:") ? actor.items.get(to.slice("maneuver:".length)) : null;
+      // What those first questions took for the one put aside, back: the other asks its own.
+      if (undo?.snapshot) {
+        await undoDeclaration(actor, undo.snapshot);
+        undo.snapshot = null;
+      }
       try {
         if (to === "door") return door ? await useManeuver(actor, definitionOf(door), { targetUuid }) : false;
         if (to.startsWith("throwAs:")) return await useTechnique(actor, to.slice("throwAs:".length), { via: "throw", presetThrown: thrown, targetUuid });
@@ -9839,6 +9846,17 @@ export function chargeOfFoundation(item, profile, foundation) {
   if (!item) return false;
   const pinned = item.system?.signature?.foundation ?? "";
   return pinned ? (pinned === foundation) : (PROFILES[profile]?.foundations ?? []).includes(foundation);
+}
+
+/** The Energy Charge as it stood before one is declared: what puts it back, its Guard Down with it, should the price not be paid. */
+export function chargeAsItStood(actor) {
+  const charging = foundry.utils.deepClone(actor.system.charging?.toObject?.() ?? actor.system.charging ?? {});
+  const open = Number(actor.system.conditions?.["guard-down"]) || 0;
+  const caster = actor.getFlag?.("dbu-ttrpg", "magicCasterEncounter") ?? "";
+  return async () => {
+    await actor.update({ "system.charging": charging, "flags.dbu-ttrpg.magicCasterEncounter": caster });
+    if ((Number(actor.system.conditions?.["guard-down"]) || 0) !== open) await (await import("./conditions.mjs")).setCondition(actor, "guard-down", open);
+  };
 }
 
 export async function declareCharge(actor, { foundation = "" } = {}) {

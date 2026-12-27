@@ -13,7 +13,7 @@ import { alliesNear, withinAreaOfRule, SPHERE_RADIUS } from "../guidance.mjs";
 import { resolveAmount, stacksCounted, useConditionEvaluator } from "./amounts.mjs";
 import { lightLevelOf } from "../light.mjs";
 import { isCharacter } from "../actor-types.mjs";
-import { traitAside, transformationQuestion, useTransformationQuestion } from "../aside.mjs";
+import { longRangeBetween, traitAside, transformationQuestion, useTransformationQuestion } from "../aside.mjs";
 import { compile } from "./parser.mjs";
 import { customBuffBasicIsSignature, customBuffMarked, customBuffThresholdFor } from "../custom-buffs.mjs";
 
@@ -65,11 +65,8 @@ function encounterOthers(self) {
 function opponentNear(self, other) {
   if (!self || !other || (self.uuid === other.uuid)) return false;
   if (!self.getActiveTokens?.(false, true)?.[0] || !areOpponents(self, other)) return false;
-  const mine = self.getActiveTokens?.(false, true)?.[0];
-  const theirs = other.getActiveTokens?.(false, true)?.[0];
-  const grid = globalThis.canvas?.grid;
-  if (!mine || !theirs || !grid?.measurePath) return true;
-  return Math.round(grid.measurePath([mine.center, theirs.center]).distance / (grid.distance || 1)) < 9;
+  // As every "at Long Range" is read: their Size, what moves it, Second Sight (maneuvers.mjs atLongRange).
+  return !longRangeBetween(self, other);
 }
 
 /**
@@ -1007,13 +1004,7 @@ const PREDICATES = {
     if (!self || !uuid) return false;
     if (uuid === self.uuid) return true;
     const other = globalThis.fromUuidSync?.(uuid);
-    if (!other || !self.getActiveTokens?.(false, true)?.[0] || !areOpponents(self, other)) return false;
-    const mine = self.getActiveTokens?.(false, true)?.[0];
-    const theirs = other.getActiveTokens?.(false, true)?.[0];
-    const grid = globalThis.canvas?.grid;
-    if (!mine || !theirs || !grid?.measurePath) return true;
-    const squares = Math.round(grid.measurePath([mine.center, theirs.center]).distance / (grid.distance || 1));
-    return squares < 9;
+    return Boolean(other) && opponentNear(self, other);
   },
 
   fallenEnemy: scope => {

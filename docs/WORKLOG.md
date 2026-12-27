@@ -303,6 +303,10 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's fourth pass: the engine (actor-character.mjs, combat.mjs, durations.mjs, effects/) and what is done from the sheet. For whoever writes
+  code: set a Condition with `setCondition`, then its clock with `lasting`, in that order - the clock counts only what that gain added (`conditionGainedLast`); `encounterEnded` takes
+  off everything on a clock; `chargeAsItStood` puts an Energy Charge back; `grantsAdventuring:` works on a Basic Item, `spendsIngredient:` and `gives:` on an Adventuring Maneuver.
+  tests/clocks.mjs runs the clocks and the turn stepped back. Not tried in Foundry.
 - **2026-12-27 (Ivo's Claude):** the review's third pass: the code behind the special effects read whole (chat.mjs, use-maneuver.mjs, maneuvers.mjs, transformations.mjs). For whoever writes
   code: `refundManeuverCost` gives back what was paid, by the Maneuver's id - pass the definition it was paid with; an "Opponent" is `areOpponents`, never `!allies.has` (tests/relayed.mjs
   holds it); a question of the attack window's (`declareQuestion`) writes nothing on another document while `declared.dry`; ask what may be closed before paying. Not tried in Foundry.

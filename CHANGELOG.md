@@ -47,6 +47,18 @@ What each version brought, in broad strokes. Every change is described in its co
 - Radiant God (4) stops a Ki Surge's Ki on its card too. Direct Hit's 1/4 of the Capacity is rounded down. Time Lag and Time Prison take no Actions where the Ki is not there. The Ultra
   Divine Water's Check turned round gives or takes the Awakening once. Power Channeler's Energy Charge adds to another's. Genes of a Dragon Clan spends once rolled.
 
+- **As the Encounter ends**, everything on a clock ends with it. What waited for a turn that never came (Superior "until the end of your next turn", Guard Down, Damage Over
+  Time, Stat Drain) stayed on the character for good.
+- **Each duration its own time:** a Combat Condition held by two effects stays till the later one ends, and one the table ticked is not taken off by an effect that added nothing.
+- **Previous turn** in the tracker ends and begins no turn, nor does coming back to where it was. It took Damage Over Time again and ran the clocks down twice.
+- **Savagery, Recolored Saibaman, Copyman** give no Life Points in Combat ("this does not retroactively increase your Life Points"). A Minion's are as many as its Maximum moves.
+- **Raging, Mindful** and whatever ignores Health Threshold Penalties ignore the one to the Stress Bonus too, and leave **Muscular Warrior (2)** its bonus.
+- **"Not at Long Range"** (Wrath of the Dragon, Karmic Reflection) follows the Size and Second Sight, as everywhere else.
+- **A Talent from a Racial Trait** brings what it gives (3D Scan Mode's Scouter, Dynamic Hype's Options). Another Option chosen takes the old one's Character Perk away (Clever).
+- **Rice Cooker:** its Snack, an hour and an Ingredient, on the Adventure tab. **Magical Materialization** made quickly asks its Ingredient before taking the Ki.
+- **Improved Initiative** out of a Combat rolls twice as well. Cyclone Energy's and Magic Blaster's Energy Charge is not had if it is not paid. **Majin See, Majin Do**, **Stealth
+  Strike**, **Surprise Tactics** and **Yoink** reach those added to the area. Another Maneuver picked in the attack window gives back what Entrusted (4) took for the first.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

@@ -909,6 +909,19 @@ export function registerCombatHooks() {
     // awaiting its Encounter and Round when this arrives - and that handler begins the first turn itself,
     // after them. Answered here too, it came before both and then a second time.
     if (!(Number(previous?.round) > 0)) return;
+    // Stepped back by the table: no turn ends or begins by it - nor again on the way back to where it was, what those edges did done already
+    // (found 2026-12-27: Damage Over Time taken twice, the clocks of a turn counted again).
+    const place = state => ((Number(state?.round) || 0) * 1000) + (Number(state?.turn) || 0);
+    const reached = Number(combat.getFlag?.("dbu-ttrpg", "steppedBackFrom")) || 0;
+    if ((place(current) < place(previous)) && (current.combatantId !== previous.combatantId) && !combat.getFlag?.("dbu-ttrpg", "turnHandedOn")
+      && !combat.getFlag?.("dbu-ttrpg", "turnResumed")) {
+      if (!reached) await combat.setFlag("dbu-ttrpg", "steppedBackFrom", place(previous));
+      return;
+    }
+    if (reached) {
+      if (place(current) >= reached) await combat.unsetFlag("dbu-ttrpg", "steppedBackFrom");
+      if (place(current) <= reached) return;
+    }
     // Battle Goo (3): a Goop that used the Intervene Maneuver is "destroyed after using the Maneuver even if they have any Life
     // Points remaining" - its attack over by the time the turn moves on.
     const spent = combatants(combat).filter(actor => actor.getFlag?.("dbu-ttrpg", "goopIntervened"));
@@ -1500,7 +1513,9 @@ export function registerWornBreathHooks() {
  * Modifier is read before and after, and the GM's client settles the difference.
  */
 export function registerRacialLifeHooks() {
-  const before = actor => ((isCharacter(actor)) ? Number(actor.system?.racialLifeModifier) || 0 : null);
+  // Without what is gained "not retroactively" (Savagery's, Recolored Saibaman's): it moves no Maximum, and gives no Life Points.
+  const modifierOf = actor => (Number(actor.system?.racialLifeModifier) || 0) - (Number(actor.system?.lifeModifierGained) || 0);
+  const before = actor => ((isCharacter(actor)) ? modifierOf(actor) : null);
   Hooks.on("preUpdateActor", (actor, changes, options) => { options.dbuRacialLife = before(actor); });
   for (const kind of ["Create", "Update", "Delete"]) {
     Hooks.on(`pre${kind}Item`, (item, ...rest) => {
@@ -1511,10 +1526,11 @@ export function registerRacialLifeHooks() {
   const settle = async (actor, options) => {
     if ((options?.dbuRacialLife === null) || (options?.dbuRacialLife === undefined)) return;
     if (!game.combat?.started || !game.users.activeGM || (game.users.activeGM !== game.user)) return;
-    const change = (Number(actor.system.racialLifeModifier) || 0) - options.dbuRacialLife;
+    const change = modifierOf(actor) - options.dbuRacialLife;
     if (!change) return;
     const life = Number(actor.system.life?.value) || 0;
-    const delta = change * Math.max(1, Number(actor.system.powerLevel) || 1);
+    // As much as the Maximum moved: a Minion's is a half or a quarter of what it would be.
+    const delta = Math.trunc((change * Math.max(1, Number(actor.system.powerLevel) || 1)) / Math.max(1, Number(actor.system.lifeDivisor) || 1));
     // "1 above" the least they can be - nothing, or Survivor's below it.
     const above = (Math.min(0, Number(actor.system.life?.min) || 0)) + 1;
     const next = (delta > 0) ? life + delta : Math.max(life + delta, Math.min(life, above));

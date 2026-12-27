@@ -875,12 +875,13 @@ function standingOn(environment) {
 
   const { KINDS } = await import(modUrl("durations.mjs"));
   let asked = null;
+  // No other clock on it here (two of them: tests/clocks.mjs).
   const takeOff = new Function("KINDS", "setState", "setCondition", "replaceObject",
-    "fromUuidSync", "console", "getTrait",
+    "fromUuidSync", "console", "getTrait", "clocksAbout",
     `${DURATIONS.slice(from, to).replace('const { getTrait } = await import("./effects/traits.mjs");', "")}\nreturn takeOff;`)(
       KINDS, async () => true,
       async (actor, key, stacks) => { asked = [key, stacks]; return true; },
-      v => v, () => null, { warn: () => {} }, getTrait);
+      v => v, () => null, { warn: () => {} }, getTrait, () => 0);
 
   // One whose stacks are an amount goes whole (found 2026-12-23: Ruler (3)'s left all but one of its Tier behind).
   await takeOff({ system: { conditions: { ruled: 3 } } }, { kind: KINDS.CONDITION, key: "ruled" });

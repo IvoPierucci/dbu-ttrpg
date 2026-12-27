@@ -2962,6 +2962,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     if (this.minion) this.life.max = Math.ceil(this.life.max / (isMinionRace(this.race) ? 2 : 4));
     // Super Ghost Kamikaze Attack: "The Kamikaze Ghosts are Duplicate Minions with their Life Points reduced by 1/2" - down.
     if (this.minion && (this.parent?.getFlag?.("dbu-ttrpg", "minionKind") === "kamikaze")) this.life.max = Math.floor(this.life.max / 2);
+    // What a Life Point of its Racial Life Modifier comes to, for one changed during an Encounter (combat.mjs registerRacialLifeHooks).
+    this.lifeDivisor = !this.minion ? 1 : (isMinionRace(this.race) ? 2 : 4) * ((this.parent?.getFlag?.("dbu-ttrpg", "minionKind") === "kamikaze") ? 2 : 1);
     // A Master's to their Minions, "after all other calculations": Leader's, and so many for each Power Level reached.
     if (this.minionGifts) this.life.max += this.minionGifts.lifeMax + (this.minionGifts.lifePerLevel * (Number(this.powerLevel) || 0));
     // Minion Creation, Step 11: "this bonus to your Life Points is applied after all calculation".
@@ -3517,13 +3519,6 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       pending: reached.filter(key => !passes(key) && !this.thresholdChecks[key])
     };
 
-    // Muscular Warrior (2): "While you are not suffering from any Health Threshold Penalties, reduce your Muscle Penalty by
-    // 1(bT)" - read now the Thresholds are settled.
-    const relief = slot(this, "superStack.muscleRelief");
-    if (relief && this.superStack?.musclePenalty && !this.threshold.penalty) {
-      this.superStack.musclePenalty = Math.max(0, this.superStack.musclePenalty - relief);
-    }
-
     // The last phase. It waits for the Thresholds, because Stress Bonus counts their
     // failures and an effect can change what one costs.
     runPhase(this, "late");
@@ -3576,6 +3571,14 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       withEffects(this, "threshold.penalty", this.threshold.penalty));
     this.thresholdSettling = false;
 
+    // Muscular Warrior (2): "While you are not suffering from any Health Threshold Penalties, reduce your Muscle Penalty by
+    // 1(bT)" - read now the Thresholds are settled, and
+    // what ignores their Penalties with them (Raging, Mindful, Determined).
+    const relief = slot(this, "superStack.muscleRelief");
+    if (relief && this.superStack?.musclePenalty && !this.threshold.penalty) {
+      this.superStack.musclePenalty = Math.max(0, this.superStack.musclePenalty - relief);
+    }
+
     // Steady Momentum (1): "while your Life Points are below the Bruised Health Threshold and you are not suffering from any Health
     // Threshold Penalties" - now both are known: the Soak Value raised here, its line on the hover; the Wound below.
     this.steadyMomentum = ((this.effects?.slots?.["steadyMomentum.bonus"] === true)
@@ -3593,7 +3596,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // measured against - it is the Test, above the die. Each Steadfast failure takes 1
     // off it, Determination adds to it, and Vile Weather takes 1(WT).
     // Under Pressure (1): "Do not reduce your Stress Bonus from any Health Threshold Penalties" (`stressBonus.noThresholdPenalty`).
-    const stressFailures = (this.effects?.slots?.["stressBonus.noThresholdPenalty"] === true) ? 0 : failures;
+    // One of those Penalties, so ignored where they all are - "Ignore any Health Threshold Penalties" (Raging, Mindful...).
+    const stressFailures = ((this.effects?.slots?.["stressBonus.noThresholdPenalty"] === true) || !this.threshold.penalty) ? 0 : failures;
     // Tension (an Optional Rule): -4, and +2 for each Health Threshold below.
     const tension = optionalRule("tension") ? tensionStress(this.threshold.key) : null;
     this.stressBonus = withEffects(this, "stressBonus",

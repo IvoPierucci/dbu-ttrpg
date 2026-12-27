@@ -572,6 +572,19 @@ check("Flight Ranks read off the character",
   check("Scrap paid once - the retry's card carries none; a [Food] Ingredient every attempt",
     [CHAT.includes("return postCreate(maker, { ...create, scrap: 0 });"),
      CHAT.includes("if (create.food && !(await maker.sheet?.payIngredientFor?.(create.name))) return;")], [true, true]);
+  check("Materialized quickly: the Ingredient picked before the Ki is paid, taken after",
+    [SHEET.indexOf("const ingredient = food ? await this.#pickIngredient(name) : null;") > 0,
+     SHEET.indexOf("const ingredient = food ? await this.#pickIngredient(name) : null;") < SHEET.indexOf("uniqueDefinitionOf(materializer), materializeKi)) return;"),
+     SHEET.indexOf("uniqueDefinitionOf(materializer), materializeKi)) return;") < SHEET.indexOf("if (ingredient) await this.#takeIngredient(ingredient);")], [true, true, true]);
+  {
+    const rice = { ...parseTraitFile(read("traits", "adventuring", "cook-rice.dbu"), "adventuring/cook-rice.dbu") };
+    const cooker = { ...parseTraitFile(read("traits", "gear", "basic", "rice-cooker.dbu"), "gear/basic/rice-cooker.dbu") };
+    check("the Rice Cooker's Adventuring Maneuver: had by whoever carries one, once a Session, an Ingredient for a Snack",
+      [cooker.grantsAdventuring, adventuringManeuvers([rice], [], { skills: {} }).length, adventuringManeuvers([rice], [], { skills: {} }, ["cook-rice"]).length,
+       adventuringManeuvers([rice], ["cook-rice"], { skills: {} }, ["cook-rice"])[0].left, rice.spendsIngredient, rice.gives,
+       SHEET.includes("if ((definition.spendsIngredient === true) && !await this.#payIngredient(definition.name)) return;"),
+       CHAT.includes("const made = adventuring.gives ? getTrait(adventuring.gives) : null;")], ["cook-rice", 0, 1, 0, true, "snack", true, true]);
+  }
   check("made: a Basic Item given as the Gear tab gives one, its maker's Ingenuity, no Gear Kit asked",
     [CHAT.includes("await maker.sheet?.giveGear?.(definition, { made: true, craftDC: create.difficulty });"),
      SHEET.includes("if ((data.system.records === \"ingenuity\") && !made) {"),

@@ -336,6 +336,20 @@ const ADV = await import(modUrl("adversary.mjs"));
   await MAN.refundManeuverCost(apart, { id: "blast", name: "Blast", kiCost: 0 });
   check("taken back: what was paid, whatever its file lists; a Ki Wager paid apart, too", [state(tiered), between, state(apart)], [[50, 0, 0], [40, 0, 10], [50, 6, 0]]);
 
+  // One not paid leaves the one before it as it was paid; what a card says paid (paidForLast) is what comes back, whatever was paid since.
+  const twice = foe({ stamina: 0, ki: 50 });
+  await MAN.spendManeuverCost(twice, { id: "movement", name: "Movement" }, 6);
+  const said = await MAN.paidForLast(twice, { id: "movement" });
+  const refused = await MAN.spendManeuverCost(twice, { id: "movement", name: "Movement" }, 500);
+  await MAN.spendManeuverCost(twice, { id: "movement", name: "Movement" }, 10);
+  await MAN.refundManeuverCost(twice, { id: "movement", name: "Movement", kiCost: 6, paidBy: said });
+  const kept = foe({ stamina: 0, ki: 50 });
+  await MAN.spendManeuverCost(kept, { id: "movement", name: "Movement" }, 6);
+  await MAN.spendManeuverCost(kept, { id: "movement", name: "Movement" }, 500);
+  await MAN.refundManeuverCost(kept, { id: "movement", name: "Movement" });
+  check("two of one Maneuver paid: the first taken back is the first's price; one refused forgets nothing", [refused, state(twice), state(kept)],
+    [false, [40, 0, 10], [50, 0, 0]]);
+
   const short = foe({ ki: 5, stamina: 10 });
   check("counted with the Ki Points: enough between them is enough, not more", [await MAN.spendManeuverCost(short, { name: "A" }, 15), state(short),
     await MAN.spendManeuverCost(foe({ ki: 5, stamina: 10 }), { name: "B" }, 16)], // the 5 the Ki Points paid counted against the Capacity, the 10 of Stamina not

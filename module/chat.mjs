@@ -6429,6 +6429,8 @@ export async function postAdventuring(actor, definition, { repair = null, topic 
       share: Number(definition.regainShare) || 0,
       // A mark it leaves - Stretch's Stretched.
       gains: String(definition.gains ?? "").trim().toLowerCase(),
+      // A Basic Item it makes - Cook Rice's Snack.
+      gives: String(definition.gives ?? "").trim().toLowerCase(),
       // What it does that the system cannot, said once it is done - Tune Up's Vehicle.
       note: String(definition.effectNote ?? "").trim(),
       // Research's topic.
@@ -6480,6 +6482,12 @@ async function settleAdventuring(message, adventuring) {
     const { gainCondition } = await import("./effects/moments-runtime.mjs");
     await gainCondition(actor, adventuring.gains, 1);
     said.push(getTrait(adventuring.gains)?.name ?? adventuring.gains);
+  }
+  const made = adventuring.gives ? getTrait(adventuring.gives) : null;
+  if (made) {
+    const { gearItemFrom } = await import("./gear.mjs");
+    await actor.createEmbeddedDocuments("Item", [gearItemFrom(made, actor)]);
+    said.push(`a ${made.name}`);
   }
   if (adventuring.note) said.push(`${actor.name} ${adventuring.note.replaceAll("{knowledge}", adventuring.knowledge || "Knowledge")}${
     adventuring.topic ? ` - the topic: ${adventuring.topic}` : ""}`);
@@ -7156,12 +7164,16 @@ async function cycloneStage(message, actor, item) {
     return;
   }
   if (!await spendManeuverCost(actor, maneuver, cost)) return;
-  const { declareCharge } = await import("./use-maneuver.mjs");
-  if (!await declareCharge(actor)) {
+  const { chargeAsItStood, declareCharge, priceShort } = await import("./use-maneuver.mjs");
+  const short = priceShort(actor, charge, null, chargeCost);
+  if (short) ui.notifications.warn(`${actor.name}: ${charge.name} - ${short}.`);
+  const chargeBack = chargeAsItStood(actor);
+  const declared = !short && await declareCharge(actor);
+  if (!declared || !await spendManeuverCost(actor, charge, chargeCost)) {
+    if (declared) await chargeBack();
     await refundManeuverCost(actor, { ...maneuver, kiCost: cost });
     return;
   }
-  await spendManeuverCost(actor, charge, chargeCost);
   await recordManeuverUse(actor, maneuver);
   await recordManeuverUse(actor, charge);
   await (await import("./maneuvers.mjs")).noteEnergyCharge(actor);
@@ -23600,28 +23612,44 @@ async function silentFootstepsAttacked(attack) {
   }
 }
 
+/** A Morale Clash at each, the attack held till they are settled: won, Guard Down against it (trapGuard). `mark`: kept on the attack. */
+async function postGuardClashes(card, actor, clashes, mark = {}) {
+  const attack = card.getFlag(SCOPE, ATTACK_FLAG);
+  const held = attack?.trapHold?.pending ? (Number(attack.trapHold.left) || 0) : 0;
+  await requestEdit(card, { type: "attack", attack: { ...attack, ...mark, trapHold: { pending: true, left: held + clashes.length,
+    name: held ? attack.trapHold.name : clashes[0].name } } });
+  for (const { other, name } of clashes) {
+    await postSaveClash(actor, other, { maneuverName: name,
+      reason: `Win and ${other.name} is Guard Down against this Attacking Maneuver.`,
+      saves: ["morale"], defenderSaves: ["morale"], trapGuard: { applied: false, attackMessageId: card.id } });
+  }
+}
+
 /**
  * Stealth Strike (2): "When making an Attacking Maneuver against an Opponent, make a Skill Clash (Stealth vs Perception). If you
  * win, you become Hidden to them for the duration of this Attacking Maneuver." Asked as it is made, once a Round: a Clash at
  * each Opponent it is aimed at you are not Hidden from already, the attack held till they are settled (settleStealthStrike).
  */
-async function stealthStrikeClashes(card, actor, ask) {
+async function stealthStrikeClashes(card, actor, ask, also = null) {
   const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack || (actor?.system?.effects?.slots?.["stealthStrike.clash"] !== true)) return;
   // Once a Round - more with Master Assassin (2): how many this Round, kept with the Round.
   const used = actor.getFlag?.(SCOPE, "stealthStrikeRound");
   const times = (used?.round === roundKey()) ? (Number(used.n) || 0) : ((used === roundKey()) ? 1 : 0);
   const most = 1 + Math.max(0, Math.floor(Number(actor.system.effects?.slots?.["stealthStrike.extraUses"]?.add) || 0));
-  if (times >= most) return;
+  // `also`: caught by its area after it was made (Add targets) - at them too where it was used for this attack, no use more.
+  if (also ? !attack.stealthStruck : (times >= most)) return;
   const { isHiddenFrom } = await import("./hidden.mjs");
-  const aimed = attackTargets(attack).map(entry => fromUuidSync(entry.uuid))
+  const aimed = (also ?? attackTargets(attack).map(entry => fromUuidSync(entry.uuid)))
     .filter(other => other && (other.uuid !== actor.uuid) && areOpponents(actor, other) && !isHiddenFrom(actor, other));
   if (!aimed.length) return;
   // Ticked in the attack window's Effects (postAttackOffers) - its own window only where it was not there.
-  if (!await ask("stealthStrike")) return;
-  await actor.setFlag(SCOPE, "stealthStrikeRound", { round: roundKey(), n: times + 1 });
+  if (!also && !await ask("stealthStrike")) return;
+  if (!also) await actor.setFlag(SCOPE, "stealthStrikeRound", { round: roundKey(), n: times + 1 });
   const now = card.getFlag(SCOPE, ATTACK_FLAG);
-  await requestEdit(card, { type: "attack", attack: { ...now, stealthHold: { pending: true, left: aimed.length, name: "Stealth Strike" } } });
+  const held = now?.stealthHold?.pending ? (Number(now.stealthHold.left) || 0) : 0;
+  await requestEdit(card, { type: "attack", attack: { ...now, stealthStruck: true,
+    stealthHold: { pending: true, left: held + aimed.length, name: held ? now.stealthHold.name : "Stealth Strike" } } });
   for (const other of aimed) {
     await postSkillClash(actor, other, { name: "Stealth Strike", type: "outOfSequence",
       clash: { skill: "stealth", defenderSkills: ["perception"] } }, { stealthStrike: { applied: false, attackMessageId: card.id } });
@@ -23635,18 +23663,19 @@ async function stealthStrikeClashes(card, actor, ask) {
  * at, the attack held till they are settled - with Stealth Strike's, if both (`stealthHold`); won, the two on its rolls against them
  * (surpriseParts).
  */
-async function surpriseClashes(card, actor, ask) {
+async function surpriseClashes(card, actor, ask, also = null) {
   const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
-  if (!attack || (actor?.system?.effects?.slots?.["surprise.clash"] !== true) || (actor.getFlag?.(SCOPE, "surpriseRound") === roundKey())) return;
-  const aimed = attackTargets(attack).map(entry => fromUuidSync(entry.uuid))
+  if (!attack || (actor?.system?.effects?.slots?.["surprise.clash"] !== true)
+    || (also ? !attack.surpriseStruck : (actor.getFlag?.(SCOPE, "surpriseRound") === roundKey()))) return;
+  const aimed = (also ?? attackTargets(attack).map(entry => fromUuidSync(entry.uuid)))
     .filter(other => other && (other.uuid !== actor.uuid) && areOpponents(other, actor));
   if (!aimed.length) return;
   // Ticked in the attack window's Effects (postAttackOffers) - its own window only where it was not there.
-  if (!await ask("surpriseTactics")) return;
-  await actor.setFlag(SCOPE, "surpriseRound", roundKey());
+  if (!also && !await ask("surpriseTactics")) return;
+  if (!also) await actor.setFlag(SCOPE, "surpriseRound", roundKey());
   const now = card.getFlag(SCOPE, ATTACK_FLAG);
   const held = now?.stealthHold?.pending ? (Number(now.stealthHold.left) || 0) : 0;
-  await requestEdit(card, { type: "attack", attack: { ...now,
+  await requestEdit(card, { type: "attack", attack: { ...now, surpriseStruck: true,
     stealthHold: { pending: true, left: held + aimed.length, name: held ? now.stealthHold.name : "Surprise Tactics" } } });
   for (const other of aimed) {
     await postSkillClash(actor, other, { name: "Surprise Tactics", type: "outOfSequence",
@@ -37014,13 +37043,7 @@ export async function postAttack(actor, target, maneuver,
   if (mimicked && card) guardClashes.push({ other: mimicked, name: "Neko Mimicry" });
   const madeForGuard = card?.getFlag(SCOPE, ATTACK_FLAG);
   if (madeForGuard && guardClashes.length) {
-    await requestEdit(card, { type: "attack", attack: { ...madeForGuard, trapHold: { pending: true, left: guardClashes.length,
-      name: guardClashes[0].name } } });
-    for (const { other, name } of guardClashes) {
-      await postSaveClash(actor, other, { maneuverName: name,
-        reason: `Win and ${other.name} is Guard Down against this Attacking Maneuver.`,
-        saves: ["morale"], defenderSaves: ["morale"], trapGuard: { applied: false, attackMessageId: card.id } });
-    }
+    await postGuardClashes(card, actor, guardClashes, { ...(moraleGuard ? { moraleGuard: true } : {}) });
   }
   // Stealth Strike (2): its Clash at each it is aimed at, the attack held till they are settled.
   if (card && !reflecting) await stealthStrikeClashes(card, actor, postAsk);
@@ -40134,13 +40157,19 @@ async function takeMagicCharge(message, actor) {
   const charge = getManeuver("energy-charge");
   if (!charge) return null;
   const cost = maneuverKiCost(charge, null, actor);
-  if ((Number(actor.system.ki?.value) || 0) < cost) {
-    ui.notifications.warn(`${actor.name} needs ${cost} Ki Points for ${charge.name}.`);
+  const { chargeAsItStood, declareCharge, priceShort } = await import("./use-maneuver.mjs");
+  const short = priceShort(actor, charge, null, cost);
+  if (short) {
+    ui.notifications.warn(`${actor.name}: ${charge.name} - ${short}.`);
     return null;
   }
-  const { declareCharge } = await import("./use-maneuver.mjs");
+  const chargeBack = chargeAsItStood(actor);
   if (!await declareCharge(actor, { foundation: "magic" })) return null;
-  await spendManeuverCost(actor, charge, cost);
+  // Not paid, no Energy Charge.
+  if (!await spendManeuverCost(actor, charge, cost)) {
+    await chargeBack();
+    return null;
+  }
   await recordManeuverUse(actor, charge);
   await actor.setFlag(SCOPE, "magicBlasterRound", roundKey());
   await (await import("./maneuvers.mjs")).noteEnergyCharge(actor);
@@ -40924,6 +40953,12 @@ async function addAreaTargets(message, attack, attacker) {
   }
   offerTargetedExploits(message, attacker, caughtNow);
   await guardianOffers(message, attacker, caughtNow);
+  // And the Clashes made at whoever it is aimed at, those used for this attack: Majin See, Majin Do, Stealth Strike (2), Surprise Tactics; Yoink's Guard Down.
+  if (attack.reflected || !caughtNow.length) return;
+  if (madeAttack.moraleGuard) await postGuardClashes(message, attacker, caughtNow.map(other => ({ other, name: "Majin See, Majin Do" })));
+  await stealthStrikeClashes(message, attacker, null, caughtNow);
+  await surpriseClashes(message, attacker, null, caughtNow);
+  await yoinkGuardAttack(message, attacker);
 }
 
 async function attackerStage(message, attack, attacker) {
@@ -47866,7 +47901,8 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
   const longAsked = longOf ? T.longForStacks(longOf, actor.items) : null;
   const longActions = (longOf && game.combat?.started) ? T.longTransformationLevel(actor, longOf)
     + (longAsked ? Math.max(0, Math.min(longAsked.most, Number(asked.long) || 0)) : 0) : 0;
-  if (vet && !await vet(maneuver, actionsSpent + ((asked.enhanced && enhancedOpen) ? 2 : 0), longActions)) return null;
+  const enhancedActions = (asked.enhanced && enhancedOpen) ? 2 : 0;
+  if (vet && !await vet(maneuver, actionsSpent + enhancedActions, longActions, enhancedActions)) return null;
   const chosenManeuver = { maneuverItemId: picked?.itemId ?? (maneuver.itemId ?? ""), actionsSpent };
   const item = asked.itemId ? actor.items.get(asked.itemId) : null;
   const row = rows.find(each => each.item.id === item?.id);

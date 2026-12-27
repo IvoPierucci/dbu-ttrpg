@@ -1,0 +1,22 @@
+id: cook-rice
+name: Cook Rice
+prerequisite: a Rice Cooker
+# Had by whoever carries a Rice Cooker sealing nobody (its `grantsAdventuring:`).
+sessionLimit: 1
+timeCost: 1 Hour
+# "1 Ingredient": picked and paid as it begins.
+spendsIngredient: true
+# "to produce a Snack Basic Item": theirs once the hour is spent.
+gives: snack
+source: Core Rule
+description: >
+  An hour and an Ingredient in the Rice Cooker: a Snack.
+text: >
+  Rice Cooker: This item can cook rice. While Adventuring, you can spend 1 Hour and 1 Ingredient to
+  produce a Snack Basic Item (this is considered an Adventuring Maneuver with a Session Limit of
+  1).
+
+---
+
+# Offered on the Adventure tab while a Rice Cooker is carried. The Ingredient is paid as it begins, the Snack given by the card once the
+# hour is spent.

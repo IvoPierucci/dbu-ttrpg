@@ -878,6 +878,11 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   by their clock, spent on an effect, or taken off by one (durations.mjs edgeReached and registerPowerLossHooks). Initial Power's own
   exception - Overflowing Power (2)'s spending - stays.
 
+- **Durations** (2026-12-27) - *my readings*: a Combat Encounter ending ends every duration, those waiting for a turn too - Undying Determination (3)'s "Life Points are reduced to
+  their lowest value" with its own; a Combat Condition had from two effects stays till the later duration ends.
+- **Health Threshold Penalties** (2026-12-27) - *my reading*: what a failed Steadfast Check takes off the Stress Bonus is one of them, so whatever ignores them all ignores it too (Under
+  Pressure and Fused Transformation (3) name it so).
+- **An attack's Clashes** (Majin See, Majin Do, Stealth Strike (2), Surprise Tactics - 2026-12-27) - *my reading*: made too at those its area catches later, as part of the same use.
 - **Natural Armor** loses 1 Break Value as its owner is knocked through a Health Threshold (the owner's, 2026-12-25). *My reading:* with Apparel worn over it, that piece loses it
   instead - "it only applies to the Top Layer".
 - **Need for Revenge (1)**: the first time in the Encounter that you are knocked through any Health Threshold, and the first time each Ally is Defeated (the owner's, 2026-12-25).

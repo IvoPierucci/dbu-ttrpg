@@ -371,6 +371,29 @@ function keptThere(actor, key, name) {
 }
 
 // `ended`: its own end - the clock it was put on by - or the GM's hand: what an Opponent keeps on them (keptByOpponent) goes too.
+/**
+ * How many stacks the last gain of a Condition really added, by `<actor uuid>:<key>` - what its clock is set for (durations.mjs lasting): one had
+ * already, with no clock of its own, is not put on one by an effect that added nothing.
+ */
+const GAINED_LAST = new Map();
+
+export function conditionGainedLast(actor, key) {
+  return GAINED_LAST.get(`${actor?.uuid}:${key}`)?.stacks;
+}
+
+/** `released`: taken off its clock to be set on another (durations.mjs clockOff) - kept through a gain of it that adds nothing (a Doff Bonus's). */
+export function noteConditionGained(actor, key, stacks, { released = false } = {}) {
+  const added = Math.max(0, Number(stacks) || 0);
+  if (!added && GAINED_LAST.get(`${actor?.uuid}:${key}`)?.released) return;
+  GAINED_LAST.set(`${actor?.uuid}:${key}`, { stacks: added, released });
+}
+
+/** One of those stacks put on its clock. */
+export function conditionClocked(actor, key) {
+  const left = (conditionGainedLast(actor, key) ?? 0) - 1;
+  if (left >= 0) GAINED_LAST.set(`${actor?.uuid}:${key}`, { stacks: left, released: false });
+}
+
 export async function setCondition(actor, key, stacks, { ended = false } = {}) {
   const definition = allConditions().find(c => c.key === key);
   if (!definition) {
@@ -413,6 +436,8 @@ export async function setCondition(actor, key, stacks, { ended = false } = {}) {
 
   if (wanted <= 0) delete conditions[key];
   else conditions[key] = wanted;
+  if (wanted < current) GAINED_LAST.delete(`${actor.uuid}:${key}`);
+  else noteConditionGained(actor, key, wanted - current);
 
   // Relayed when the character is not yours. A Condition is often put on somebody by
   // somebody else - Direct Hit rattles the attacker, and it is the attacker's own

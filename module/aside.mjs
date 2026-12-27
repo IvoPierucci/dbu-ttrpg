@@ -30,6 +30,15 @@ export function transformationQuestion(name, ...args) {
   return answer ? answer(...args) : false;
 }
 
+/** Whether one is at Long Range from the other, asked by the effects language - maneuvers.mjs atLongRange, which registers itself. */
+let longRange = null;
+export function useLongRange(answer) {
+  longRange = answer;
+}
+export function longRangeBetween(actor, target) {
+  return longRange ? longRange(actor, target) : false;
+}
+
 export function useTransformationGate(gate) {
   transformationGate = gate;
 }
