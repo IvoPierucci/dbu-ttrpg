@@ -4460,10 +4460,14 @@ export function maxKiWager(actor, advantages = [], { divine = false } = {}) {
   return Math.max(0, Math.min(half, room, held, wagerShareCap(vehicle ?? actor)));
 }
 
-/** Discarded Divinity's: no Ki Wager past a share of the Max Capacity (rounded down) - Infinity where nothing says so. */
-function wagerShareCap(actor) {
-  const share = Number(actor?.system?.effects?.slots?.["kiWager.capacityShare"]?.set);
-  return (share > 0) ? Math.floor((Number(actor.system.capacity?.max) || 0) * share) : Number.POSITIVE_INFINITY;
+/**
+ * No Ki Wager past a share (rounded down) of the Max Capacity - Discarded Divinity's -, or of the Maximum Ki Points - Unending Power (5)'s; the lower of
+ * the two where both hold. Infinity where nothing says so.
+ */
+export function wagerShareCap(actor) {
+  const slots = actor?.system?.effects?.slots ?? {};
+  const cap = (key, most) => (Number(slots[key]?.set) > 0) ? Math.floor((Number(most) || 0) * Number(slots[key].set)) : Number.POSITIVE_INFINITY;
+  return Math.min(cap("kiWager.capacityShare", actor?.system?.capacity?.max), cap("kiWager.kiShare", actor?.system?.ki?.max));
 }
 
 /**

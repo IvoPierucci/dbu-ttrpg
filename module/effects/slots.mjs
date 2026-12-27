@@ -163,6 +163,9 @@ const TABLE = [
        + "by 1/4\". Added rather than multiplied, so two of them are a half and not a "
        + "quarter twice over." },
   // Discarded Divinity's "you cannot Ki Wager a number of Ki Points that exceed 1/4 of your Max Capacity".
+  // Unending Power (5)'s "You cannot Ki Wager more than 1/10th of your Maximum Ki Points".
+  { key: "kiWager.kiShare", phase: PHASES.CORE, kind: N, ops: ["set"],
+    doc: "The same as a share of the Maximum Ki Points: 0.1 is a tenth (maneuvers.mjs wagerShareCap)." },
   { key: "kiWager.capacityShare", phase: PHASES.CORE, kind: N, ops: ["set"],
     doc: "The most that may be Ki Wagered - in Ki or in Life - as a share of the Max Capacity: 0.25 is a quarter. "
        + "A ceiling beside the others, Full Wager's lifted half included (maneuvers.mjs maxKiWager)." },

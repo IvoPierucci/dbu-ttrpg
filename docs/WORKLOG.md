@@ -44,6 +44,7 @@ The code follows the first reading of each; none is to be changed without an ans
 20. **Free Flowing Stance (2)**, "increase the Ki Point Cost of Attacking Maneuvers that target you by 1(T)": at the Stance's user's Tier of Power as it is, a Transformation's with it - or never
     above their base.
 21. **Like the Dead**, "spend 4(T) Ki Points": counted as a Ki Point Cost, which a Transformation does not raise - or at the Tier of Power as it is.
+22. **Injury Transfer**, "cannot allow your targeted Ally's Life Points to exceed their Maximum Life Points": up to what that Ally's own rules let them hold (Monstrous Vitality) - or the Maximum.
 
 My own readings to confirm: what somebody gone from the Encounter had on others till a turn of theirs ends with the Combat Round; God Bind, Time Lag and Time Prison end with the Encounter; a cancelled attack brings none of its "after using" effects; the initiator of a Duel has their
 Technique's after-effects only by winning it.
@@ -333,6 +334,8 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's twentieth pass: the 524 caps and floors written in the Transformations, Unique Abilities, Signatures and gear read against their scripts (two wrong,
+  fixed), and what is spent before a window that may be closed. For whoever writes code: a Slot two effects may `set` at once is read by its `parts`, not its last value (battleBornRows).
 - **2026-12-27 (Ivo's Claude):** the review's nineteenth pass. A sweep of the 2,225 effects whose text has a limit or a cap found none missing (those kept in `module/` matched by their flag,
   not each traced; the caps of Transformations, Signatures and gear hardly looked at).
 - **2026-12-27 (Ivo's Claude):** the review's eighteenth pass. For whoever writes code: a (T) that is, or is added to, a Ki Point Cost is `kiCostTier(actor)`, not `tierOfPower`; what is "spent"

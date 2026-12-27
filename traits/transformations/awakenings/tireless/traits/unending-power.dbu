@@ -45,7 +45,7 @@ narrativeStamina.multiplier *= 0.5;
 
 # (5) No Ki Wager over 1/10th of your Maximum Ki Points.
 [passive, effect 5]
-kiWager.capacityShare = 0.1;
+kiWager.kiShare = 0.1;
 
 # (6) A Ki Wager of exactly 1/10th of your Maximum Ki Points: an Energy Charge - ticked as it is declared.
 [triggered/declare-maneuver, toggle, effect 6]

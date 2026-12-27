@@ -159,6 +159,12 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Somebody gone from the Encounter** (off the tracker, their token deleted): the Conditions they had on others end with the Combat Round instead of staying for good, and whoever their God Bind,
   Time Lag or Time Prison held is freed. A False Moon goes on counting without its maker.
 
+- **Backing out gives everything back:** an out-of-sequence attack refused after its window (out of Melee Range) returns the Greed or Overwhelm stacks and the uses its answers took; closing the
+  Stress Test's window no longer costs Enhanced Transformation's 2 Actions and its use; Chosen Rival's and Superior Synchronization's Transformation put away is not used up; Mystic Power stays
+  readied where its Unique Ability is not used.
+- **Unending Power (5)** holds a Ki Wager to 1/10 of the Maximum Ki Points, not of the Max Capacity.
+- **Saiyans Are a True Warrior Race (7)** and **Back to Basics (4)** ticked on the same attack give their Energy Charges each, up to 3 and up to 2 more; only one of the two counted.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

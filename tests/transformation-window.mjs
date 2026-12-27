@@ -312,8 +312,10 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
   // Held before anything is spent: the vet asked as the window closes, ahead of Enhanced Transformation's 2 Actions and its once an Encounter.
   const askAt = chat.indexOf("export async function askTransformation(");
   const vetAt = chat.indexOf("if (vet && !await vet(maneuver, actionsSpent + enhancedActions, longActions, enhancedActions)) return null;", askAt);
-  const spendAt = chat.indexOf("if (await spendActions(actor, 2) === false) return null;", askAt);
+  const spendAt = chat.indexOf("if (await spendActions(actor, 2) === false) return false;", askAt);
   check("the Maneuver picked and its Actions held to its limits before Enhanced Transformation spends anything", [vetAt > askAt, vetAt < spendAt], [true, true]);
+  check("and nothing spent before the Stress Test's window is answered", chat.indexOf("if (!ready || !await payEnhanced()) return null;", askAt)
+    > chat.indexOf("const ready = await prepareRoll(actor, [], `${name}: Stress Test`", askAt), true);
   check("askTransformation goes on with the Maneuver and Actions picked - what is rolled, said and paid",
     [chat.includes("if (picked && (picked.itemId !== (maneuver.itemId ?? \"\"))) maneuver = picked.maneuver;"),
      chat.includes("rolls = !maneuver.noStressTest;"), chat.includes("return { name, roll: true, requirement: asked.requirement, parts, automatic, ...entering, ...chosenManeuver };")],

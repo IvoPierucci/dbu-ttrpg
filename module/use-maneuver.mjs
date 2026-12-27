@@ -6004,7 +6004,7 @@ export async function useManeuver(actor, maneuver, options = {}) {
     return false;
   }
   // Mystic Power (2): readied this Round - the Unique Ability now used, Might and Saving Throws 1(T) for it. As it is made.
-  if ((maneuver?.tags ?? []).includes("uniqueAbility") && !declaring) await (await import("./chat.mjs")).mysticPowerOn(actor);
+  const mystic = ((maneuver?.tags ?? []).includes("uniqueAbility") && !declaring) ? await (await import("./chat.mjs")).mysticPowerOn(actor) : null;
   // A targeted Maneuver's use (the user's): what it cost, kept on its cards for the GM's Targets - Instantaneous Control.
   const { beginManeuverUse, endManeuverUse } = await import("./chat.mjs");
   // Only a Maneuver that aims at someone - a target needed, a Clash opened - not whatever token happens to be targeted.
@@ -6030,6 +6030,7 @@ export async function useManeuver(actor, maneuver, options = {}) {
   }
   if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0, vehiclePaid: undo.vehiclePaid?.() ?? null });
   if (ferocious && !used) await ferociousUndo(actor);
+  if (mystic && !used) await (await import("./chat.mjs")).mysticPowerBack(actor, mystic);
   if (used && geneticFlag && game.combat?.started) await actor.setFlag("dbu-ttrpg", geneticFlag, round);
   return used;
 }
@@ -6471,7 +6472,7 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
     ? await (await import("./chat.mjs")).bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon) : 0;
   // Saiyans Are a True Warrior Race (7): ticked - how many Energy Charges for stacks of Battle Born, asked (chat.mjs battleBornCharges).
   const bornCharges = (declared && declaring?.slots?.["battleBornCharges.per"])
-    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn,
+    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked,
       declared.windowPicks?.asked?.battleBornPays) : 0;
   // Energy Charges for Counter Actions, up to so many (`counterCharges.max`): ticked - how many, asked (chat.mjs counterCharges).
   const counterPaid = (declared && declaring?.slots?.["counterCharges.max"])

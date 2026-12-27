@@ -2478,28 +2478,50 @@ export async function bioWeaponCharges(actor, answer = undefined) {
 }
 
 /**
- * Energy Charges for stacks of Battle Born (`battleBornCharges.per` each, `.max` at most), ticked as the attack is declared: how many, asked
- * of the player - up to what their stacks allow - and so many stacks owed once it is over (oweBattleBorn). Saiyans Are a True Warrior Race
- * (7)'s "for every 2 stacks of Battle Born you possess, you may apply an Energy Charge (max. 3)". None picked, none applied.
+ * What gives Energy Charges for stacks of Battle Born on this attack, an entry each: `{ id, source, per, max }` - Saiyans Are a True Warrior Race (7)'s 2 for
+ * one, 3 at most, and Back to Basics (4)'s 1 for one, 2 at most, are two effects with a price and a maximum of their own.
  */
-export async function battleBornCharges(actor, slots, answer = undefined, pay = undefined) {
+export function battleBornRows(slots) {
+  const sets = key => (slots?.[key]?.parts ?? []).filter(part => (part.op === "set") && part.sourceId);
+  const most = sets("battleBornCharges.max");
+  const each = sets("battleBornCharges.per").map(part => ({ id: part.sourceId, source: part.source ?? "", per: Number(part.value) || 0,
+    max: Number(most.find(other => other.sourceId === part.sourceId)?.value ?? 7) || 0 }));
+  if (each.length) return each.filter(row => row.per > 0);
   const per = Math.max(0, applySlot(slots, "battleBornCharges.per", 0));
-  if (!actor || !per) return 0;
+  return per ? [{ id: "", source: "", per, max: Math.max(0, applySlot(slots, "battleBornCharges.max", 7)) }] : [];
+}
+
+/** As many of one's as were typed for it in the attack window (`battleBorn-<whose>`), or `battleBorn` alone. */
+const battleBornTyped = (answers, row) => ((answers !== null) && (typeof answers === "object")) ? answers[`battleBorn-${row.id}`] ?? answers.battleBorn : answers;
+
+/**
+ * Energy Charges for stacks of Battle Born (battleBornRows), ticked as the attack is declared: how many, asked of the player for each - up to
+ * what their stacks allow - and so many stacks owed once it is over (oweBattleBorn). None picked, none applied. `answers`: the attack window's.
+ */
+export async function battleBornCharges(actor, slots, answers = undefined, pay = undefined) {
+  if (!actor) return 0;
   const held = battleBornTotal(actor);
-  const most = Math.min(Math.max(0, applySlot(slots, "battleBornCharges.max", 7)), Math.floor(held / per));
-  if (most <= 0) return 0;
-  // `answer`: typed in the attack window - else asked.
-  const charges = Math.min(most, Math.max(0, Number((answer !== undefined) ? answer
-    : await askPlayerAmount(actor, `${actor.name}: Energy Charges for Battle Born`, most,
-      `Energy Charges - ${per} stacks of Battle Born lost for each once the attack is over`, { note: `${held} stacks of Battle Born held` })) || 0));
-  if (charges > 0) {
+  let total = 0, owed = 0, asked = false;
+  for (const row of battleBornRows(slots)) {
+    const most = Math.min(row.max, Math.floor(held / row.per));
+    if (most <= 0) continue;
+    // Typed in the attack window - else asked.
+    const typed = battleBornTyped(answers, row);
+    if (typed === undefined) asked = true;
+    const charges = Math.min(most, Math.max(0, Number((typed !== undefined) ? typed
+      : await askPlayerAmount(actor, `${actor.name}: Energy Charges for Battle Born${row.source ? ` (${row.source})` : ""}`, most,
+        `Energy Charges - ${row.per} stacks of Battle Born lost for each once the attack is over`, { note: `${held} stacks of Battle Born held` })) || 0));
+    total += charges;
+    owed += charges * row.per;
+  }
+  if (total > 0) {
     // What they are paid with first, the rest from whichever has the most: picked in the attack window, or asked with the number.
     const pays = battleBornPays(actor);
-    const first = (pay !== undefined) ? pay : ((answer === undefined) && (pays.length > 1))
+    const first = (pay !== undefined) ? pay : (asked && (pays.length > 1))
       ? await askPlayerChoice(actor, `${actor.name}: Battle Born lost after the attack - which first?`, pays.map(({ value, label }) => ({ value, label }))) : "";
-    await oweBattleBorn(actor, charges * per, first ?? "");
+    await oweBattleBorn(actor, Math.min(owed, held), first ?? "");
   }
-  return charges;
+  return total;
 }
 
 /** The Resource a `<slot>.<resource>` Slot names, how many, and whose effect it is - the first there is; null for none. */
@@ -11136,11 +11158,11 @@ export async function answerDeclare(actor, context) {
       if (written.includes("battleBornCharges.per")) {
         // As many Charges as they may be (battleBornCharges) - not the stacks held: 6 are 3 of Saiyans Are a True Warrior Race (7)'s.
         const said = slot => Number(entry.program.blocks?.flatMap(block => block.statements ?? []).find(each => each?.slot === slot)?.amount?.value) || 0;
-        amount("battleBorn", "Battle Born", Math.min(said("battleBornCharges.max") || 7,
+        amount(`battleBorn-${entry.sourceId}`, "Battle Born", Math.min(said("battleBornCharges.max") || 7,
           Math.floor(battleBornTotal(actor) / Math.max(1, said("battleBornCharges.per")))));
         // What they are paid with first, where more than one kind could pay.
         const pays = battleBornPays(actor);
-        if (pays.length > 1) {
+        if ((pays.length > 1) && !context.probe.some(each => each.key === "battleBornPays")) {
           context.probe.push({ key: "battleBornPays", kind: "choice", name: "Paid first with", when: `ask-${key}`, none: "", text: "",
             options: pays.map(({ value, label }) => ({ value, label })) });
         }
@@ -34366,8 +34388,17 @@ export async function mysticPowerOn(actor) {
   if ((readied?.kind !== "mystic") || (readied.round !== roundKey())) return;
   await requestActorUpdate(actor, { [`flags.${SCOPE}.readied`]: null });
   const { setCondition } = await import("./conditions.mjs");
-  if (!await setCondition(actor, "mystic-power-mark", 1)) return;
+  if (!await setCondition(actor, "mystic-power-mark", 1)) return readied;
   await lasting(actor, { kind: KINDS.CONDITION, key: "mystic-power-mark", edge: EDGES.ROUND, source: "Mystic Power" });
+  return readied;
+}
+
+/** That Unique Ability not used after all: readied still, for the next. */
+export async function mysticPowerBack(actor, readied) {
+  if (!readied) return;
+  await mysticPowerEnds(actor);
+  await clockOff(actor, KINDS.CONDITION, ["mystic-power-mark"]);
+  await requestActorUpdate(actor, { [`flags.${SCOPE}.readied`]: readied });
 }
 
 /** Mystic Power's mark off: its Unique Ability's attack done, or its Clash settled. */
@@ -35542,6 +35573,16 @@ async function takeOffer(message, actor, offer, undo = {}) {
   if (offer.elasticLaunch) return takeElasticLaunch(message, actor, offer);
   if (offer.healingSurge) return takeHealingSurge(message, actor);
   // Perfect Mimicry (2) with a copied Unique Ability: it, out of sequence, once an Encounter.
+  // The once a Round and once an Encounter marked above, back as they were where the way taken from here comes to nothing: each of those gives back what
+  // it took itself, not what was marked before it.
+  const marked = declarationSnapshot(actor).flags;
+  const marksBack = async used => {
+    if (used) return used;
+    const same = key => JSON.stringify(asPressed.flags[key] ?? null) === JSON.stringify(marked[key] ?? null);
+    const back = Object.keys(marked).filter(key => !same(key)).map(key => [`flags.${SCOPE}.${key}`, asPressed.flags[key] ?? null]);
+    if (back.length) await requestActorUpdate(actor, Object.fromEntries(back));
+    return used;
+  };
   if (offer.perfectMimicryItem) {
     if (actor.getFlag?.(SCOPE, "perfectMimicryEncounter") === (game.combat?.id ?? "none")) {
       ui.notifications.warn(`${actor.name}: Perfect Mimicry - already used this Combat Encounter.`);
@@ -35555,7 +35596,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
       await actor.setFlag(SCOPE, "perfectMimicryEncounter", game.combat?.id ?? "none");
       requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
     }
-    return used;
+    return marksBack(used);
   }
   if (offer.bagOfTricks) return takeBagOfTricks(message, actor);
   if (offer.genieSurge) return takeGenieSurge(message, actor);
@@ -35565,20 +35606,20 @@ async function takeOffer(message, actor, offer, undo = {}) {
   // Stress Test - here it was only a card, nothing entered.
   // Not one that carries what granted it (`ownOutOfSequence` - Unleash Your Power (1)'s `enteringThrough`): below, its own way.
   if (offer.oneOf || (!offer.ownOutOfSequence && getManeuver(offer.maneuverId ?? "")?.transforms)) {
-    return takeOneOf(message, actor, offer.oneOf ?? { id: offer.maneuverId }, offer.grants, offerMark(offer));
+    return marksBack(await takeOneOf(message, actor, offer.oneOf ?? { id: offer.maneuverId }, offer.grants, offerMark(offer)));
   }
   // The Empower at whoever called for it, as if so many Actions were spent (allyEmpowers).
   if (offer.empowerAs) {
     const { empowerAs } = await import("./use-maneuver.mjs");
     const given = await empowerAs(actor, fromUuidSync(offer.empowerAs.to), Number(offer.empowerAs.actions) || 1);
     if (given) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
-    return given;
+    return marksBack(given);
   }
   if (offer.ownOutOfSequence) {
     // Taken once: the Power Up or the Transformation, not both, nor again (before, its button stayed).
     const used = await ownOutOfSequence(actor, offer.ownOutOfSequence, "", { enteringThrough: offer.enteringThrough ?? null });
     if (used) requestEdit(message, { type: "offerTaken", actorUuid: offerMark(offer) });
-    return used;
+    return marksBack(used);
   }
   // Wild Counter's, once a Round.
   if (offer.grants?.wildCounter) {
@@ -36037,12 +36078,16 @@ async function takeOffer(message, actor, offer, undo = {}) {
     const foundations = granted?.foundations?.length
       ? Object.fromEntries(Object.entries(DBUCharacterData.FOUNDATIONS).filter(([key]) => granted.foundations.includes(key)))
       : DBUCharacterData.FOUNDATIONS;
-    const opened = declarationSnapshot(actor);
+    // What another changed while its window was open is left alone (snapshotSince) - no more than that: what its questions before the window took
+    // (Entrusted (4)'s) and what its answers take (Greed's stacks, Overwhelm, an effect's once a Round) go back with the rest, as in sequence.
+    let opened = declarationSnapshot(actor), closed = null;
     declared = await declareAttack(maneuver, foundations, actor, {
       noArea: Boolean(granted?.noArea),
-      wagerCap: granted?.wagerCap
+      wagerCap: granted?.wagerCap,
+      took: (before, after) => { opened = after; },
+      answered: () => { closed ??= declarationSnapshot(actor); }
     });
-    undo.during.push([opened, declarationSnapshot(actor)]);
+    undo.during.push([opened, closed ?? declarationSnapshot(actor)]);
     if (!declared) return;
     undo.lifePaid = () => Number(declared?.lifePaid) || 0;
     // Adamantine Muscle (2): its Life back with the Damage.
@@ -39277,10 +39322,8 @@ export function declarationMomentPreview(actor, context, { answers = {}, glassFo
   // Biological Weapon (4): half the Adaptation Points typed; Battle Born: as many as typed, within what is held.
   const adaptation = Number(actor.system.resources?.adaptation?.stacks) || 0;
   const bio = (slots["bioWeapon.charges"] === true) ? Math.floor(Math.min(adaptation, Math.max(0, Math.floor(Number(answers.bioWeapon) || 0))) / 2) : 0;
-  const per = Math.max(0, applySlot(slots, "battleBornCharges.per", 0));
   const bornHeld = battleBornTotal(actor);
-  const born = per ? Math.min(Math.min(Math.max(0, applySlot(slots, "battleBornCharges.max", 7)), Math.floor(bornHeld / per)),
-    Math.max(0, Number(answers.battleBorn) || 0)) : 0;
+  const born = battleBornRows(slots).reduce((sum, row) => sum + Math.min(row.max, Math.floor(bornHeld / row.per), Math.max(0, Number(battleBornTyped(answers, row)) || 0)), 0);
   const counters = Math.min(Math.max(0, applySlot(slots, "counterCharges.max", 0)), Math.max(1, Number(answers.counterCharges) || 0));
   const forStacks = slotForStacks(slots, "stackCharges");
   const stacked = forStacks ? Math.min(forStacks.count, Number(actor.system.resources?.[forStacks.name]?.stacks) || 0, Math.max(1, Number(answers.stackCharges) || 0)) : 0;
@@ -48332,13 +48375,16 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
     form: ["form", "evolved"].includes(T.kindOf(T.fileOf(item))) && !T.isNullStage(T.fileOf(item)),
     // Specialized Transformation (2): its Stress Test rolled twice, the highest taken.
     advantage: T.stressAdvantage(actor, item) } : { form: asked.form };
-  // Enhanced Transformation (2): its 2 Actions spent now, once a Combat Encounter; its bonus set once it is entered (postTransformation).
-  if (item && asked.enhanced && enhancedOpen) {
+  // Enhanced Transformation (2): its 2 Actions spent once its Stress Test's window is answered - closed, nothing is -, once a Combat Encounter; its bonus
+  // set once it is entered (postTransformation).
+  const payEnhanced = async () => {
+    if (!item || !asked.enhanced || !enhancedOpen) return true;
     const { spendActions } = await import("./combat.mjs");
-    if (await spendActions(actor, 2) === false) return null;
+    if (await spendActions(actor, 2) === false) return false;
     await actor.setFlag(SCOPE, "enhancedTransformation", game.combat?.id ?? "none");
     entering.enhancedBoost = true;
-  }
+    return true;
+  };
   const worked = item ? T.stressRequirementFor(actor, item, { grade: asked.grade, scales: asked.scales, prelude: asked.prelude,
     transcended: asked.transcended, stages: stageItems }) : null;
   const natural = Boolean(worked?.natural);
@@ -48353,6 +48399,7 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
     || T.aspectsOf(each, actor.items).some(aspect => aspect.id === entersAspect))) {
     ui.notifications.warn(`${name} has no ${T.aspectFile(entersAspect)?.name ?? entersAspect} Aspect (${maneuver.name}): said, not refused.`);
   }
+  if ((!rolls || natural) && !await payEnhanced()) return null;
   if (!rolls || natural) return { name, roll: false, ...entering, natural, ...chosenManeuver };
   if (!Number.isFinite(asked.requirement)) {
     ui.notifications.warn(`${maneuver.name}: its Stress Test Requirement is a number.`);
@@ -48365,7 +48412,7 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
     ...(spentOverwhelm ? [{ label: `Emperor (${spentOverwhelm} Overwhelm)`, value: spentOverwhelm / 2 }] : [])];
   const ready = await prepareRoll(actor, [], `${name}: Stress Test`, "", {
     offerWilling: false, formula: { base: entering.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE, parts: windowParts(actor, parts) } });
-  if (!ready) return null;
+  if (!ready || !await payEnhanced()) return null;
   if (spentOverwhelm) {
     await spendStacks(actor, "overwhelm", spentOverwhelm);
     await answerFor(actor, "overwhelm-transformation", { spent: spentOverwhelm });

@@ -312,6 +312,35 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
       /massiveKiPerTier\) \|\| 0\) \* tier\b/.test(files[0]), /Math\.min\(2 \* tier, Number\(price\)\)/.test(files[0])], [false, false, false, false]);
   }
 
+  // Two effects giving Energy Charges for Battle Born on one attack: each its own price and maximum (found 2026-12-27: one of the two won).
+  {
+    const { compile } = await import(modUrl("effects/interpreter.mjs")).then(async found => found.compile ? found : import(modUrl("effects/parser.mjs")));
+    const saiyan = flagged(who("saiyan"), {});
+    saiyan.system.resources = { battlebornstrike: { stacks: 8 } };
+    const entry = (id, per, max) => ({ blockId: `${id}#0`, sourceId: id, sourceName: id, available: true, armed: true, priority: 0, mode: "triggered",
+      program: compile(`[triggered/declare-maneuver]\nbattleBornCharges.per = ${per};\nbattleBornCharges.max = ${max};\n`).program });
+    const both = [entry("elite", 2, 3), entry("basics", 1, 2)];
+    const out = answers => CHAT.declarationMomentPreview(saiyan, {}, { answers, entries: both }).charges;
+    check("up to 3 and up to 2 more, each as typed for it", [out({ "battleBorn-elite": 9, "battleBorn-basics": 9 }), out({ "battleBorn-elite": 1 }), out({ "battleBorn-basics": 2 })], [5, 1, 2]);
+    const { wagerShareCap } = await import(modUrl("maneuvers.mjs"));
+    const wager = slots => wagerShareCap({ system: { capacity: { max: 56 }, ki: { max: 158 }, effects: { slots } } });
+    check("a Ki Wager held to 1/10 of the Maximum Ki Points, to 1/4 of the Max Capacity, to the lower of both", [wager({ "kiWager.kiShare": { set: 0.1 } }),
+      wager({ "kiWager.capacityShare": { set: 0.25 } }), wager({ "kiWager.kiShare": { set: 0.1 }, "kiWager.capacityShare": { set: 0.25 } }), wager({})], [15, 14, 14, Infinity]);
+  }
+
+  // Mystic Power (2)'s Unique Ability put away: readied still, nothing on them.
+  {
+    const mage = flagged(who("mage"), { readied: { kind: "mystic", round: "none:0", combatId: "none" } });
+    const readied = await CHAT.mysticPowerOn(mage);
+    const on = [has(mage, "mystic-power-mark"), mage.system.timed.length, mage.getFlag("dbu-ttrpg", "readied")];
+    await CHAT.mysticPowerBack(mage, readied);
+    check("Mystic Power's Unique Ability not used after all: its mark and clock off, readied again", [on, has(mage, "mystic-power-mark"), mage.system.timed.length, mage.getFlag("dbu-ttrpg", "readied")?.kind],
+      [[1, 1, null], 0, 0, "mystic"]);
+    const text = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+    check("nothing marked before an offer's own way stays marked where it comes to nothing; Enhanced Transformation paid once its Stress Test is answered", [
+      (text.match(/return marksBack\(/g) ?? []).length, text.includes("if (!ready || !await payEnhanced()) return null;"), text.includes("answered: () => { closed ??= declarationSnapshot(actor); }")], [4, true, true]);
+  }
+
   // Deeper Enhancement bought twice: a clock for each stack, and cast again it is what was bought, not added.
   const caster = who("caster"), ally = who("ally");
   Object.assign(caster.system, { ki: { value: 50 }, capacity: { spent: 0 }, usedManeuvers: [], tierOfPower: 1 });

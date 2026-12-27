@@ -421,9 +421,9 @@ const basic = M.getManeuver("basic-attack");
      USE.includes('...(profiles.includes("glass") ? { glass: true } : {}),')], [true, true, true, true, true]);
   check("Biological Weapon's and Battle Born's amounts typed there",
     [USE.includes("bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon)"),
-     USE.includes("battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn,") && USE.includes("declared.windowPicks?.asked?.battleBornPays)"),
+     USE.includes("battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked,") && USE.includes("declared.windowPicks?.asked?.battleBornPays)"),
      CHAT.includes("export async function bioWeaponCharges(actor, answer = undefined) {"),
-     CHAT.includes("export async function battleBornCharges(actor, slots, answer = undefined, pay = undefined) {")], [true, true, true, true]);
+     CHAT.includes("export async function battleBornCharges(actor, slots, answers = undefined, pay = undefined) {")], [true, true, true, true]);
   check("its price: Energy Control's 2(T) a box, Spiritual Apprentice a pick - probed with the rest, after the AoEs",
     [CHAT.includes('const cost = await declareQuestion(actor, declared, { key: "energyControlCost"'),
      USE.includes("    price = await askSpiritualApprentice(actor, maneuver, declared, price);"),
