@@ -2375,7 +2375,7 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   // An effect's "you may apply an AoE of your choice to that Attacking Maneuver" (slot area.anyAdded, its own limit and price in
   // area.anyAddedRound / area.anyAddedAdversaryCost) and "that Attacking Maneuver gains a Destructive AoE of your choice"
   // (area.destructiveAdded): the shape asked, on one with no AoE.
-  if (!noArea && !area() && ((slots["area.anyAdded"] === true) || (slots["area.destructiveAdded"] === true) || maneuver.gainsDestructiveArea)) {
+  if (!noArea && !area() && ((slots["area.anyAdded"] === true) || (slots["area.anyAddedFree"] === true) || (slots["area.destructiveAdded"] === true) || maneuver.gainsDestructiveArea)) {
     declared = await askAnyAddedArea(actor, declared, maneuver.gainsDestructiveArea ? { ...slots, "area.destructiveAdded": true } : slots, maneuver);
   }
   // Stand Out Animal's Mystical: "When you use an Attacking Maneuver that has your Favored Element for a Profile, you may apply an AoE of your
@@ -2530,12 +2530,14 @@ async function askSparedAllies(actor, title, perBaseTier) {
  * named (area.anyAddedAdversaryCost) - refused without them. Asked; declined, nothing spent.
  */
 async function askAnyAddedArea(actor, declared, slots, maneuver = null) {
-  const slot = (slots["area.destructiveAdded"] === true) ? "area.destructiveAdded" : "area.anyAdded";
+  // Foe of the People (3)'s, free, before Resilient Foe (6)'s once a Round for an Adversary Action.
+  const free = slots["area.anyAddedFree"] === true;
+  const slot = (slots["area.destructiveAdded"] === true) ? "area.destructiveAdded" : free ? "area.anyAddedFree" : "area.anyAdded";
   const destructive = slots["area.destructiveAdded"] === true;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-  const onceARound = !destructive && (slots["area.anyAddedRound"] === true);
+  const onceARound = !destructive && !free && (slots["area.anyAddedRound"] === true);
   if (onceARound && (actor.getFlag?.("dbu-ttrpg", "anyAreaRound") === round)) return declared;
-  const cost = destructive ? 0 : Math.max(0, applySlot(slots, "area.anyAddedAdversaryCost", 0));
+  const cost = (destructive || free) ? 0 : Math.max(0, applySlot(slots, "area.anyAddedAdversaryCost", 0));
   if (cost) {
     const { actionsLeft } = await import("./combat.mjs");
     if (!actor.system?.adversaryNarrative || (game.combat?.started && (actionsLeft(actor, "counter") < cost))) return declared;

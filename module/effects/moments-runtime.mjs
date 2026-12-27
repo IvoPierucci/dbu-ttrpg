@@ -13,7 +13,7 @@
  */
 
 import { answersEntering, goneEntries, reactiveFor, usesRunning } from "./registry.mjs";
-import { collectReactive, applySlot } from "./interpreter.mjs";
+import { collectReactive, applySlot, joinSlots } from "./interpreter.mjs";
 import { getTrait, resourceLimits } from "./traits.mjs";
 import { getMoment } from "./moments.mjs";
 import { payersOf, stacksTaken } from "./conditions.mjs";
@@ -141,7 +141,7 @@ export async function fireMoment(actor, moment, context = {}, { only = null, sta
   const fired = chosen.fired + byItself.fired;
   if (!fired) return nothing;
 
-  return { slots: { ...chosen.slots, ...byItself.slots }, fired, ...((chosen.declined || byItself.declined) ? { declined: true } : {}) };
+  return { slots: joinSlots(chosen.slots, byItself.slots), fired, ...((chosen.declined || byItself.declined) ? { declined: true } : {}) };
 }
 
 /**

@@ -214,6 +214,8 @@ const TABLE = [
   { key: "area.anyAdded", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "\"You may apply an AoE of your choice to that Attacking Maneuver\" - a Standard Sphere, Cone or Line asked on an attack with none "
        + "(maneuvers.mjs askAnyAddedArea)." },
+  { key: "area.anyAddedFree", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "The same with no limit and no price - Foe of the People (3) - whatever another effect asks for its own." },
   { key: "area.anyAddedRound", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "area.anyAdded once a Round." },
   { key: "area.anyAddedAdversaryCost", phase: PHASES.CORE, kind: N, ops: NUMERIC,
@@ -1826,7 +1828,7 @@ const PATTERNS = [
   { match: /^steadfast\.dice\.(bruised|injured|critical)$/, phase: PHASES.CORE, kind: N, ops: NUMERIC, valid: () => true,
     doc: "Added to the Steadfast Check for that Health Threshold alone." },
   // Alternate Scale Structure's: "That selected Size Category becomes your base Size Category".
-  { match: /^size\.base\.(\w+)$/, phase: PHASES.TIER, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+  { match: /^size\.(?:base|form)\.(\w+)$/, phase: PHASES.TIER, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "The Size Category the character is built as, in place of the one picked on the sheet." },
   // Enhanced Organism's: "Gain the Alternate Upbringing Factor, ignoring its Racial Requirements".
   { match: /^factor\.ignoreRequirement\.([\w-]+)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"],

@@ -24,7 +24,7 @@ text: >
 [passive, effect 2]
 # [Permanent]: kept outside it - what it gives, only while in it (the user's, 2026-11-21).
 if (inTransformation("divinity-unleashed")) {
-    allow size.base.$choice;
+    allow size.form.$choice;
 }
 
 # (3) A Clash an Opponent opened at you: your Might and Saving Throws 1(T) (chat.mjs vsOpponentClashBonus).

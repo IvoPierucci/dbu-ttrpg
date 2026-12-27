@@ -1016,8 +1016,12 @@ const PREDICATES = {
   aoeHitMany: scope => Boolean(scope.context?.area) && ((Number(scope.context?.hits) || 0) > 1),
 
   /** Natural Armor with Break Value to get back, or broken - Survivor's Plating (3). */
-  platingMendable: scope => Array.from(scope.data?.parent?.items ?? []).some(item => (item.flags?.["dbu-ttrpg"]?.naturalArmor === true)
-    && (((Number(item.system?.crafted?.breakLost) || 0) > 0) || Boolean(item.system?.crafted?.destroyed))),
+  platingMendable: scope => {
+    const worn = Array.from(scope.data?.parent?.items ?? []).filter(item => item.flags?.["dbu-ttrpg"]?.naturalArmor === true);
+    // Its own Trait's, where that gave one - as it is mended (natural-armor.mjs mendPlating).
+    const own = scope.use?.sourceId ? worn.filter(item => item.flags["dbu-ttrpg"].grantedBy === scope.use.sourceId) : [];
+    return (own.length ? own : worn).some(item => ((Number(item.system?.crafted?.breakLost) || 0) > 0) || Boolean(item.system?.crafted?.destroyed));
+  },
 
   /** The Superior State's extra Damage not taken - Divine Physique (2). */
   superiorUnhurt: scope => (scope.data?.effects?.slots?.["superior.noExtraDamage"] === true)

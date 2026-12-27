@@ -52,11 +52,11 @@ text: >
 # "A Size Category between Small and Large. This replaces your base Size Category while you are in that Stage."
 [passive]
 if ($is.size.small == 1) {
-    allow size.base.small;
+    allow size.form.small;
 }
 if ($is.size.medium == 1) {
-    allow size.base.medium;
+    allow size.form.medium;
 }
 if ($is.size.large == 1) {
-    allow size.base.large;
+    allow size.form.large;
 }

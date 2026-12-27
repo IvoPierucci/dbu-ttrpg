@@ -1346,7 +1346,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const small = transformation("heavy-suppression", { active: false, choices: chose({ size: "small" }) });
   const inTrue = holding([large, small]);
   check("in True Form with Large chosen for it: the base Size is Large (its own script, while in use)",
-    [T.inUseScript(large).includes("if (1 == 1) {\n    allow size.base.large;"), inTrue.system.size.key, inTrue.system.size.chosen], [true, "large", "large"]);
+    [T.inUseScript(large).includes("if (1 == 1) {\n    allow size.form.large;"), inTrue.system.size.key, inTrue.system.size.chosen], [true, "large", "large"]);
   const outside = holding([transformation("true-form", { active: false, choices: chose({ size: "large" }) })]);
   check("out of it: the Size you were built as", [outside.system.size.key], ["medium"]);
   const none = transformation("true-form", { active: true });

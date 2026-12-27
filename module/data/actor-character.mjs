@@ -2681,8 +2681,10 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // The one picked on the Progression tab, before any effect sets a base (the picker shows it - the user's, 2026-12-14: Monster Form's
     // Growth set the base to Gigantic, the picker showed it, and the next save of the sheet kept Gigantic as the pick).
     const pickedSize = sizeForRace(this.race, this.size, sizeKeys, creationSizesOf(this.parent, getTrait));
-    const chosenSize = Object.keys(DBUCharacterData.SIZES).filter(key => this.effects?.slots?.[`size.base.${key}`] === true).pop()
-      ?? pickedSize;
+    // A Transformation's that "replaces your base Size Category while you are in that Stage" (Pure Form's Small, a Suppression's chosen one) before
+    // any of those, larger or not: a Giant Gene's Enormous is the base it replaces.
+    const namedSize = kind => sizeKeys.filter(key => this.effects?.slots?.[`size.${kind}.${key}`] === true).pop();
+    const chosenSize = namedSize("form") ?? namedSize("base") ?? pickedSize;
     const builtAt = sizeKeys.indexOf(chosenSize);
     // Or a Size named outright by something worn - the Micro Band's "reduce your Size
     // Category to the Tiny or Nano Size Category" - where it is smaller than the one they

@@ -35,10 +35,10 @@ const escape = text => Handlebars.escapeExpression(String(text ?? ""));
 export const UNITED_ATTACK = "united-attack-maneuver";
 
 /** "1/4 of your Max Capacity": the most a joiner may wager - Teamwork (1)'s twice that. */
-export function unitedWagerCap(joiner) {
+export function unitedWagerCap(joiner, { fused = false } = {}) {
   const doubled = joiner?.system?.effects?.slots?.["united.doubleWager"] === true;
   // And no more than what holds every Ki Wager of theirs (Discarded Divinity, Unending Power (5)).
-  return Math.min(Math.floor((Number(joiner?.system?.capacity?.max) || 0) / 4) * (doubled ? 2 : 1), wagerShareCap(joiner));
+  return Math.min(Math.floor((Number(joiner?.system?.capacity?.max) || 0) / 4) * (doubled ? 2 : 1) * (fused ? 2 : 1), wagerShareCap(joiner));
 }
 
 /** Teamwork (2): its once a Round, not yet spent - the joiner's. */
@@ -285,7 +285,7 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
   const ignored = !choice ? "" : choice.ignorable.forced ? choice.ignorable.ids[0]
     : (choice.ignorable.ids.includes(answer.ignored) ? answer.ignored : "");
   const cost = choice ? choice.costWith(ignored) : profileCost;
-  const wager = Math.max(0, Math.min(Number(answer.wager) || 0, cap * (kiFused ? 2 : 1)));
+  const wager = Math.max(0, Math.min(Number(answer.wager) || 0, (cap && kiFused) ? unitedWagerCap(joiner, { fused: true }) : cap));
 
   // What the Advantages it brings ask at declaration, answered by whoever brings them - before
   // anything is paid, so putting it away costs nothing.
@@ -408,8 +408,8 @@ async function askUnite(attack, joiner, { profileCost, choices, baseTier, cap, t
       <div class="dbu-technique-picker">${ways}</div>
       ${advantages ? `<p class="dbu-respond-hint dbu-list-label"
         data-tooltip="Only those of the Technique you use.">Advantages (up to ${baseTier} ranks)</p>${advantages}` : ""}
-      ${cap ? `<label class="dbu-wager"><span>Ki Wager (max ${cap}${kiFusedOpen ? `, ${cap * 2} with Fusion of Ki` : ""})</span>
-        <input type="number" name="wager" value="0" min="0" max="${cap * (kiFusedOpen ? 2 : 1)}"/></label>`
+      ${cap ? `<label class="dbu-wager"><span>Ki Wager (max ${cap}${kiFusedOpen ? `, ${unitedWagerCap(joiner, { fused: true })} with Fusion of Ki` : ""})</span>
+        <input type="number" name="wager" value="0" min="0" max="${kiFusedOpen ? unitedWagerCap(joiner, { fused: true }) : cap}"/></label>`
         : `<p class="dbu-respond-hint">In a Duel you wager on each Duel Clash instead.</p>`}
       ${teamwork ? `<label class="dbu-wager" data-tooltip="Their Strike and Wound Rolls 1(T) higher for this Attacking Maneuver. 1/Round.">
         <input type="checkbox" name="teamwork" checked/> <span>Teamwork</span></label>` : ""}

@@ -382,6 +382,26 @@ function resolveNumber(entries, scope) {
 }
 
 /**
+ * What two passes of one Moment put on the same Slots, together: what the player chose, then what fires by itself. One laid over the other, an Automatic
+ * effect took the place of a Triggered one that wrote the same Slot - an Energy Charge from each came to one, both used (found 2026-12-27).
+ * Numbers added and multiplied, dice beside dice, a limit or a flag the later one's where both say.
+ */
+export function joinSlots(chosen, byItself) {
+  const out = { ...(chosen ?? {}) };
+  for (const [key, later] of Object.entries(byItself ?? {})) {
+    const first = out[key];
+    if (Array.isArray(first) && Array.isArray(later)) out[key] = [...first, ...later];
+    else if (first && later && (typeof first === "object") && (typeof later === "object") && !Array.isArray(first) && !Array.isArray(later)) {
+      out[key] = { ...first, ...later, parts: [...(first.parts ?? []), ...(later.parts ?? [])], add: (Number(first.add) || 0) + (Number(later.add) || 0),
+        multiply: (first.multiply ?? 1) * (later.multiply ?? 1), set: later.set ?? first.set ?? null, min: later.min ?? first.min ?? null,
+        max: later.max ?? first.max ?? null, clamp: later.clamp ?? first.clamp ?? null };
+    }
+    else out[key] = later;
+  }
+  return out;
+}
+
+/**
  * Put a Slot's contributions onto the value the pipeline worked out.
  *
  * The order is the rulebook's: everything additive, then whichever contradiction won,

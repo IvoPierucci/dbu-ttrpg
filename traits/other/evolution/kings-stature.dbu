@@ -13,7 +13,8 @@ text: >
 
 # (1)
 [passive]
-allow size.base.enormous;
+# As a Stage of Metamorphosis' own Size (size.form): one of its Evolution Traits, it is not replaced by it.
+allow size.form.enormous;
 
 # (2) Hit: 1(T) on the Soak Value for that attack for every Size Category the one who made it is smaller - nothing, and not
 # spent, where they are not (chat.mjs, where the hit is settled). Ticked in the On being hit window - no

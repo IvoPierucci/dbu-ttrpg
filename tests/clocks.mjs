@@ -351,6 +351,29 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
     check("a joiner's Ki Wager within what holds all of theirs", unitedWagerCap({ system: { capacity: { max: 56 }, ki: { max: 80 }, effects: { slots: { "kiWager.kiShare": { set: 0.1 } } } } }), 8);
   }
 
+  // A Transformation's Size replaces a Factor's, larger or not.
+  {
+    const data = fs.readFileSync(path.join(ROOT, "module", "data", "actor-character.mjs"), "utf8").replace(/\r\n/g, "\n");
+    const at = data.indexOf("    const namedSize = kind =>"), body = data.slice(at, data.indexOf("pickedSize;", at) + "pickedSize;".length);
+    const size = slots => new Function("sizeKeys", "pickedSize", `${body} return chosenSize;`).call({ effects: { slots } }, ["small", "medium", "large", "enormous", "gigantic"], "medium");
+    check("Pure Form's Small over a Giant Gene's Enormous; two bases, the larger; none, the one picked", [size({ "size.base.enormous": true, "size.form.small": true }),
+      size({ "size.base.enormous": true, "size.base.gigantic": true }), size({})], ["small", "gigantic", "medium"]);
+  }
+
+  // An effect chosen and one that fires by itself on the same Slot, in one Moment: both.
+  {
+    const { joinSlots } = await import(modUrl("effects/interpreter.mjs"));
+    const part = (value, sourceId) => ({ op: "add", value, sourceId });
+    const slot = (add, sourceId, more = {}) => ({ parts: [part(add, sourceId)], add, multiply: 1, set: null, min: null, max: null, clamp: null, ...more });
+    const both = joinSlots({ charge: slot(1, "chosen"), dice: [{ formula: "1d6" }], flag: true, half: slot(0, "a", { multiply: 0.5 }), only: slot(2, "x") },
+      { charge: slot(1, "itself"), dice: [{ formula: "1d8" }], half: slot(0, "b", { multiply: 0.5, max: 4 }) });
+    check("what was chosen and what fires by itself, together", [both.charge.add, both.charge.parts.map(each => each.sourceId), both.dice.length, both.flag, both.half.multiply, both.half.max, both.only.add],
+      [2, ["chosen", "itself"], 2, true, 0.25, 4, 2]);
+    const RT = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
+    check("so in fireMoment and in the attack window's preview", [RT.includes("slots: joinSlots(chosen.slots, byItself.slots), fired,"),
+      /const slots = joinSlots\(collectReactive\(held, "declare-maneuver"/.test(fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"))], [true, true]);
+  }
+
   // Two different effects doing the same thing are two (found 2026-12-27: one Slot, one of them lost).
   {
     const slots = { "stackCharges.love": { set: 3, parts: [] }, "stackCharges.energyburst": { set: 7, parts: [] } };

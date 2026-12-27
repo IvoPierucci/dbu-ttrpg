@@ -172,6 +172,11 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Refused for its price, nothing happens:** Extra Arms no longer puts you in Multiple Arms, nor a Feint uses up Feint Master. A Duel's Initiating Attack no longer resets the Capacity by
   Entrusted, or takes Overwhelming Assault's or Last Resource's use, for nothing. A joiner's Ki Wager keeps to Discarded Divinity's and Unending Power's limits.
 
+- **An effect you choose and an Automatic one on the same thing, at the same moment, both count** (an Energy Charge from each): the Automatic one took the other's place, its use spent.
+- **A Transformation's Size** (Pure Form, the Suppressions, True Form, Divinity Unleashed) replaces the one a Factor or a Racial Trait gives, even a larger one.
+- **Foe of the People**'s AoE stays free and unlimited beside Resilient Foe's. A joiner's Ki Wager keeps its limit with Fusion of Ki too, and a Trait that mends its Natural Armor is not used
+  up for another's damage.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

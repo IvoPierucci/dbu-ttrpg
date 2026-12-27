@@ -52,7 +52,7 @@ import { advantageWoundParts, featureRanks, pushes, staggers, POWER_SHOT_MAX_RAN
   from "./signature.mjs";
 import { baseDieLine, extraDiceLine, diceLine, partLine, noteLine, floorLine, foldSheetParts,
          fromOutcome, withoutOutcome, breakdownTable, breakdownText, formulaHtml, workingsTable } from "./breakdown.mjs";
-import { collectReactive, applySlot } from "./effects/interpreter.mjs";
+import { collectReactive, applySlot, joinSlots } from "./effects/interpreter.mjs";
 import { kiCostTier,
   DAMAGE_CATEGORIES,
   DEFEND_OPTIONS,
@@ -39339,8 +39339,8 @@ export function declarationMomentPreview(actor, context, { answers = {}, glassFo
   const held = (entries ?? reactiveFor(actor)).filter(entry => entry.available)
     .map(entry => ((entry.armed || !ticked.has(entry.blockId)) ? entry : { ...entry, armed: true }));
   const scope = () => ({ data: actor.system, errors: [], context, queue: [] });
-  const slots = { ...collectReactive(held, "declare-maneuver", scope(), { mode: "triggered" }).slots,
-    ...collectReactive(held, "declare-maneuver", scope(), { mode: "automatic" }).slots };
+  const slots = joinSlots(collectReactive(held, "declare-maneuver", scope(), { mode: "triggered" }).slots,
+    collectReactive(held, "declare-maneuver", scope(), { mode: "automatic" }).slots);
   const out = {};
   // Biological Weapon (4): half the Adaptation Points typed; Battle Born: as many as typed, within what is held.
   const adaptation = Number(actor.system.resources?.adaptation?.stacks) || 0;

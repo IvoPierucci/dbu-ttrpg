@@ -47,7 +47,7 @@ rerollInitiative();
 
 # (4) Small - Medium for the Soak Value and Punching Down.
 [passive, effect 4]
-allow size.base.small;
+allow size.form.small;
 allow size.soakPunchAsMedium;
 
 # (7) The Chaos Die at the start of each Combat Round - its result till the Round ends (its mark, chaos-die).

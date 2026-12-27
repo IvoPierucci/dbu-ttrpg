@@ -27,7 +27,7 @@ if (belowThreshold("injured")) {
 
 # (3) An AoE of your choice on any Attacking Maneuver with none - asked as it is declared (maneuvers.mjs askAnyAddedArea).
 [passive, effect 3]
-allow area.anyAdded;
+allow area.anyAddedFree;
 
 # (4) An Adversary Action: a Might Clash at every Opponent in a Minor Sphere on you; won, their Life Points lower by your Might.
 # Moving them up to your Might in Squares away from you: the table's (token placement).

@@ -788,7 +788,7 @@ const check = (label, actual, expected) => {
     [[getTrait("megath")?.requirement, Number(getTrait("megath")?.maximumFactor), /Gigantic Demon/.test(getTrait("megath")?.prerequisites ?? "")],
      [cd.owner, cd.category, compile(cd.script).errors.length], cd.script.includes("racialLifeModifier += 4;"),
      pick({ "size.base.gigantic": true, "size.base.colossal": true }),
-     read("module", "data", "actor-character.mjs").includes("const chosenSize = Object.keys(DBUCharacterData.SIZES).filter(key => this.effects?.slots?.[`size.base.${key}`] === true).pop()"),
+     read("module", "data", "actor-character.mjs").includes("const chosenSize = namedSize(\"form\") ?? namedSize(\"base\") ?? pickedSize;"),
      CH.includes('{ slot: "colossal.soak", flag: "colossalRound", name: "Colossal Demon", base: false }'),
      CH.includes("return roll + (said.colossal ? await punchingDownRoll(attacker) : 0)")],
     [["Demon", 1, true], ["megath", "body", 0], true, "colossal", true, true, true]);
