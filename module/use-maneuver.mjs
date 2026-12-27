@@ -793,7 +793,7 @@ async function energyHomingAffordable(actor, technique, declared) {
   const slots = actor.system.effects?.slots ?? {};
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   const costOff = (slots["energyControl.cost"] === true)
-    && ((slots["techniqueMaster.freeControl"] === true) || (actor.getFlag?.("dbu-ttrpg", "energyControlCostRound") !== round)) ? 2 * tier : 0;
+    && ((slots["techniqueMaster.freeControl"] === true) || (actor.getFlag?.("dbu-ttrpg", "energyControlCostRound") !== round)) ? 2 * kiCostTier(actor) : 0;
   // Its Ki Wager already in it (maneuverKiCost); Energy Control (1) takes off the cost, never the wager - near enough here, as it is a bound.
   const price = Math.max(0, (Number(maneuverKiCost(technique, declared, actor)) || 0) - costOff);
   const { staminaForKi } = await import("./adversary.mjs");

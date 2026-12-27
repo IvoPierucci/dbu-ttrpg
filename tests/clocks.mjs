@@ -237,6 +237,26 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
     }
   }
 
+  // Counted in Rounds already, or the Encounter's: as they were. Two leaving at once, both on the same one: neither's lost.
+  {
+    const COMBAT = await import(modUrl("combat.mjs"));
+    const { clocksHandedOver } = await import(modUrl("durations.mjs"));
+    const given = clocksHandedOver({ uuid: "Actor.x", system: { timed: [{ kind: KINDS.CONDITION, key: "a", edge: EDGES.ROUND, edges: 2, on: "Actor.y" },
+      { kind: KINDS.CONDITION, key: "b", edge: EDGES.ENCOUNTER, edges: 0, on: "Actor.y" }, { kind: KINDS.CONDITION, key: "c", edge: EDGES.START, edges: 1, on: "Actor.y" },
+      { kind: KINDS.CONDITION, key: "own", edge: EDGES.END, edges: 1 }] } });
+    check("only what waited for a turn of theirs becomes the Round's", [...given.values()].flat().map(entry => `${entry.key}:${entry.edge}:${entry.edges}`),
+      [`a:${EDGES.ROUND}:2`, `b:${EDGES.ENCOUNTER}:0`, `c:${EDGES.ROUND}:1`]);
+    const victim = who("victim", { impediment: 1, staggered: 1 }), leavers = ["impediment", "staggered"].map(key => {
+      const leaver = who(`leaver-${key}`);
+      leaver.system.timed = [{ kind: KINDS.CONDITION, key, edge: EDGES.END, edges: 1, on: victim.uuid }];
+      return leaver;
+    });
+    const write = victim.update;
+    victim.update = async changes => { await new Promise(done => setTimeout(done, 5)); return write(changes); };
+    await Promise.all(leavers.map(leaver => COMBAT.leavesEncounter(leaver, { deleted: true })));
+    check("two tokens deleted at once: both their clocks handed over", victim.system.timed.map(entry => entry.key).sort(), ["impediment", "staggered"]);
+  }
+
   // A Resource's stacks gone take the soonest clocks with them, however they went.
   const clock = (key, edges, more = {}) => ({ kind: KINDS.RESOURCE, key, edge: EDGES.END, edges, ...more });
   const running = [clock("power", 2), clock("power", 1), clock("other", 1), clock("power", 1, { on: "Actor.x" })];

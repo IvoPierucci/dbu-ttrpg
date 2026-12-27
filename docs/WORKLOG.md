@@ -41,8 +41,11 @@ The code follows the first reading of each; none is to be changed without an ans
 17. **The Exploit**: offered to every Opponent on the scene, the distance the table's - or measured.
 18. **Profile Focus (2)** on a Strike made again: rolled as any - or a Critical Result too.
 19. **A Vehicle destroyed** with its Pilot in it, and one whose Pilot is Defeated: still driven, still dodging with them - or as with no Pilot.
+20. **Free Flowing Stance (2)**, "increase the Ki Point Cost of Attacking Maneuvers that target you by 1(T)": at the Stance's user's Tier of Power as it is, a Transformation's with it - or never
+    above their base.
+21. **Like the Dead**, "spend 4(T) Ki Points": counted as a Ki Point Cost, which a Transformation does not raise - or at the Tier of Power as it is.
 
-My own readings to confirm: God Bind, Time Lag and Time Prison end with the Encounter; a cancelled attack brings none of its "after using" effects; the initiator of a Duel has their
+My own readings to confirm: what somebody gone from the Encounter had on others till a turn of theirs ends with the Combat Round; God Bind, Time Lag and Time Prison end with the Encounter; a cancelled attack brings none of its "after using" effects; the initiator of a Duel has their
 Technique's after-effects only by winning it.
 
 ### Optional Rules: untried in Foundry (Ivo's Claude)
@@ -330,6 +333,8 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's nineteenth pass. A sweep of the 2,225 effects whose text has a limit or a cap found none missing (those kept in `module/` matched by their flag,
+  not each traced; the caps of Transformations, Signatures and gear hardly looked at).
 - **2026-12-27 (Ivo's Claude):** the review's eighteenth pass. For whoever writes code: a (T) that is, or is added to, a Ki Point Cost is `kiCostTier(actor)`, not `tierOfPower`; what is "spent"
   in Ki Points without being a Cost ("spend 2(T) Ki Points", an upkeep) stays at the Tier as it is.
 - **2026-12-27 (Ivo's Claude):** the review's seventeenth pass. Storm Weather's lightning takes 6(WT), the Weather Tier alone ("the number is multiplied by the Weather Tier"): it was multiplied by the

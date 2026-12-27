@@ -437,7 +437,7 @@ export async function clockOff(subject, kind, keys = []) {
 
 /**
  * What somebody leaving the Combat Encounter kept the clock of on others ("until the end of your next turn", their turns gone with them): on each
- * one's own list from here, till the Combat Round ends - or the Encounter, where it was that. Left with the one gone it never ran out, not even as
+ * one's own list from here, till the Combat Round ends - or as many Rounds, or the Encounter, where it was those. Left with the one gone it never ran out, not even as
  * the Encounter did (found 2026-12-27). Their own list read at once: a token deleted takes it along.
  */
 export function clocksHandedOver(leaver) {
@@ -445,7 +445,8 @@ export function clocksHandedOver(leaver) {
   const by = new Map();
   for (const { on, until, ...entry } of held) {
     by.set(on, [...(by.get(on) ?? []), { ...entry, ...(until ? { until } : {}),
-      ...((entry.edge === EDGES.ENCOUNTER) ? {} : { edge: EDGES.ROUND, edges: 1 }) }]);
+      // Counted in Rounds already ("until the end of the next Combat Round"), or the Encounter's: no turn of theirs it waited for - as it was.
+      ...([EDGES.ENCOUNTER, EDGES.ROUND].includes(entry.edge) ? {} : { edge: EDGES.ROUND, edges: 1 }) }]);
   }
   return by;
 }

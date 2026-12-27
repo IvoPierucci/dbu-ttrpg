@@ -1183,6 +1183,9 @@ function followerSkips(actor) {
   return true;
 }
 
+/** Whoever is leaving now (leavesEncounter), one after another. */
+let leaving = Promise.resolve();
+
 /**
  * Somebody gone from a running Combat Encounter - off the tracker, their token deleted, a Duplicate that ceases to exist: no turn of theirs comes any
  * more, so what others have on their clock is theirs to run out (durations.mjs clocksHandedOver), and whom they held by paying at the start of each
@@ -1199,18 +1202,22 @@ export async function leavesEncounter(actor, { deleted = false } = {}) {
     await actor.update({ "system.timed": (actor.system.timed ?? []).filter(entry => !entry.on || (entry.on === actor.uuid)),
       "flags.dbu-ttrpg.godBind": null, "flags.dbu-ttrpg.timeHolds": [] });
   }
-  for (const [uuid, clocks] of handed) {
-    const other = fromUuidSync(uuid);
-    if (other) await other.update({ "system.timed": [...(other.system.timed ?? []), ...clocks] });
-  }
-  const { stillHeldBy } = await import("./conditions.mjs");
-  const bound = fromUuidSync(bind?.targetUuid ?? "");
-  if (bound && (bound.getFlag?.("dbu-ttrpg", "godBoundBy")?.by === actor.uuid)) {
-    await bound.update({ "flags.dbu-ttrpg.godBoundBy": null });
-    if (!await stillHeldBy(bound, "pinned", "godBind")) await setCondition(bound, "pinned", 0);
-  }
-  const { endTimeHold } = await import("./chat.mjs");
-  for (const hold of holds) await endTimeHold(actor, hold, fromUuidSync(hold.uuid ?? ""));
+  // One leaving at a time: two who kept clocks on the same character, their tokens deleted together, wrote over each other.
+  leaving = leaving.catch(() => null).then(async () => {
+    for (const [uuid, clocks] of handed) {
+      const other = fromUuidSync(uuid);
+      if (other) await other.update({ "system.timed": [...(other.system.timed ?? []), ...clocks] });
+    }
+    const { stillHeldBy } = await import("./conditions.mjs");
+    const bound = fromUuidSync(bind?.targetUuid ?? "");
+    if (bound && (bound.getFlag?.("dbu-ttrpg", "godBoundBy")?.by === actor.uuid)) {
+      await bound.update({ "flags.dbu-ttrpg.godBoundBy": null });
+      if (!await stillHeldBy(bound, "pinned", "godBind")) await setCondition(bound, "pinned", 0);
+    }
+    const { endTimeHold } = await import("./chat.mjs");
+    for (const hold of holds) await endTimeHold(actor, hold, fromUuidSync(hold.uuid ?? ""));
+  });
+  return leaving;
 }
 
 /** The Majin-Dama Will of Nine Lives (2) put aside, Active again. */
