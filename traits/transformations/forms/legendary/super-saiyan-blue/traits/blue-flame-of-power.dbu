@@ -33,7 +33,7 @@ if (stacksAtLeast(6, "battlebornstrike", "battleborndodge", "battlebornwound", "
 # (3) With 3 stacks of Divine Battle Born, an Attacking Maneuver of 3+ Energy Charges that hits: the Damage Attribute an additional time.
 [automatic/hit-opponent, effect 3]
 requires hasResource("divinebattleborn") && (divinebattleborn.stacks >= 3) && chargesAtLeast(3);
-wound.damageAttributeAgain = true;
+attack.damageAttributeAgain += 1;
 
 # (4) An Ultimate Signature Technique, once an Encounter: half the Divine Ki Points wagered on it on its Wound Roll - ticked as it is
 # declared (chat.mjs halfWagerParts reads it where the Ki Wager came from Divine Ki Points).

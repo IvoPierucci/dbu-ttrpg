@@ -37,4 +37,4 @@ forbid condition.suffocating;
 # (chat.mjs takeSurge, natural-armor.mjs repairNaturalArmor). Automatic by default, its Triggered/Automatic button.
 [triggered/healing-surge, 1/round, effect 5]
 requires platingMendable;
-plating.mend = true;
+plating.mend += 1;

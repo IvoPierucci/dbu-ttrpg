@@ -33,11 +33,11 @@ text: >
 # between the two.
 [triggered/healing-surge, 1/round, effect 3]
 requires platingMendable;
-plating.mend = true;
+plating.mend += 1;
 
 [triggered/legend-realized, 1/round, effect 3]
 requires platingMendable;
-plating.mend = true;
+plating.mend += 1;
 
 [passive]
 # (4)

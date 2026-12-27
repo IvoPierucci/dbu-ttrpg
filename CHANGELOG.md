@@ -165,6 +165,13 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Unending Power (5)** holds a Ki Wager to 1/10 of the Maximum Ki Points, not of the Max Capacity.
 - **Saiyans Are a True Warrior Race (7)** and **Back to Basics (4)** ticked on the same attack give their Energy Charges each, up to 3 and up to 2 more; only one of the two counted.
 
+- **Two different effects that do the same thing both count:** the Damage Attribute an additional time (Baneful Black Magic, Temporal Ascension, Blue Flame of Power), Energy Charges for stacks
+  (Villainous Crash, Powerful Love, I'm Shining), a Size Category more for Gigantic Grip (Wrestler, Resilient Foe), and Three Eyes' ignored Diminishing Offense beside Multiple Arms' 4 attacks.
+- **Sturdy Shell and Pawn** each answer their own Shell being broken, each once an Encounter. **Survivor**, **Treacherous Spikes** and their like repair only the Natural Armor they gave.
+
+- **Refused for its price, nothing happens:** Extra Arms no longer puts you in Multiple Arms, nor a Feint uses up Feint Master. A Duel's Initiating Attack no longer resets the Capacity by
+  Entrusted, or takes Overwhelming Assault's or Last Resource's use, for nothing. A joiner's Ki Wager keeps to Discarded Divinity's and Unending Power's limits.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

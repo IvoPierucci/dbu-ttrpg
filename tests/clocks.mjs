@@ -322,10 +322,56 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
     const both = [entry("elite", 2, 3), entry("basics", 1, 2)];
     const out = answers => CHAT.declarationMomentPreview(saiyan, {}, { answers, entries: both }).charges;
     check("up to 3 and up to 2 more, each as typed for it", [out({ "battleBorn-elite": 9, "battleBorn-basics": 9 }), out({ "battleBorn-elite": 1 }), out({ "battleBorn-basics": 2 })], [5, 1, 2]);
+    // 3 stacks: 2 of them the one's Charge, 1 the other's - none pays twice.
+    saiyan.system.resources = { battlebornstrike: { stacks: 3 } };
+    check("a stack pays for one Charge alone", out({ "battleBorn-elite": 9, "battleBorn-basics": 9 }), 2);
     const { wagerShareCap } = await import(modUrl("maneuvers.mjs"));
     const wager = slots => wagerShareCap({ system: { capacity: { max: 56 }, ki: { max: 158 }, effects: { slots } } });
     check("a Ki Wager held to 1/10 of the Maximum Ki Points, to 1/4 of the Max Capacity, to the lower of both", [wager({ "kiWager.kiShare": { set: 0.1 } }),
       wager({ "kiWager.capacityShare": { set: 0.25 } }), wager({ "kiWager.kiShare": { set: 0.1 }, "kiWager.capacityShare": { set: 0.25 } }), wager({})], [15, 14, 14, Infinity]);
+  }
+
+  // A Feint not paid for: neither whom it was at nor Feint Master (3)'s use kept.
+  {
+    const feinter = flagged(who("feinter"), {}), mark = who("mark");
+    feinter.system.effects.slots["feintMaster.autoWin"] = true;
+    feinter.setFlag = (scope, key, value) => feinter.update({ [`flags.${scope}.${key}`]: value });
+    globalThis.game.combat = { id: "c", started: true, round: 1 };
+    globalThis.Handlebars ??= { escapeExpression: text => String(text) };
+    const dialogs = globalThis.foundry.applications;
+    globalThis.foundry.applications = { api: { DialogV2: { confirm: async () => true } } };
+    const won = await CHAT.askFeintMaster(feinter, mark);
+    const asked = [won, feinter.getFlag("dbu-ttrpg", "feintedAt"), feinter.getFlag("dbu-ttrpg", "feintMasterEncounter")];
+    await CHAT.feintKept(feinter, mark, won);
+    globalThis.foundry.applications = dialogs;
+    const kept = [feinter.getFlag("dbu-ttrpg", "feintedAt")?.uuids, feinter.getFlag("dbu-ttrpg", "feintMasterEncounter")];
+    globalThis.game.combat = null;
+    check("Feint Master's use taken once the Feint is paid for, not as it is asked", [asked, kept], [[true, null, null], [["Actor.mark"], "c"]]);
+    const { unitedWagerCap } = await import(modUrl("united-attack.mjs"));
+    check("a joiner's Ki Wager within what holds all of theirs", unitedWagerCap({ system: { capacity: { max: 56 }, ki: { max: 80 }, effects: { slots: { "kiWager.kiShare": { set: 0.1 } } } } }), 8);
+  }
+
+  // Two different effects doing the same thing are two (found 2026-12-27: one Slot, one of them lost).
+  {
+    const slots = { "stackCharges.love": { set: 3, parts: [] }, "stackCharges.energyburst": { set: 7, parts: [] } };
+    const crasher = flagged(who("crasher"), {});
+    crasher.system.resources = { love: { stacks: 2 }, energyburst: { stacks: 5 } };
+    const charges = await CHAT.stackCharges(crasher, slots, { "stackCharges-love": 2, "stackCharges-energyburst": 4 });
+    check("Energy Charges for Love and for Energy Burst on one attack: both, each its own stacks", [charges, crasher.system.resources.love?.stacks ?? 0, crasher.system.resources.energyburst.stacks], [6, 0, 1]);
+    const { gripDifference } = await import(modUrl("maneuvers.mjs"));
+    const sized = grip => ({ system: { size: { steps: 0 }, effects: { slots: grip ? { "wrestler.grip": { add: grip } } : {} } } });
+    check("Wrestler and Resilient Foe: 2 Size Categories larger for Gigantic Grip", [gripDifference(sized(2), sized(0)), gripDifference(sized(1), sized(1)), gripDifference(sized(0), sized(1))], [2, 0, -1]);
+    const { mendPlating } = await import(modUrl("natural-armor.mjs"));
+    const mended = [];
+    const armor = (id, grantedBy) => ({ id, type: "gear", flags: { "dbu-ttrpg": { naturalArmor: true, grantedBy } }, system: { equipped: true, crafted: { kind: "apparel", category: "armor", grade: 3, qualities: [], breakLost: 2 } },
+      update: async changes => { mended.push([id, changes["system.crafted.breakLost"]]); } });
+    const arcosian = who("arcosian");
+    arcosian.items = Object.assign([armor("plating", "survivor"), armor("exoskeleton", "metallic")], { contents: [] });
+    await mendPlating(arcosian, { "plating.mend": { add: 1, parts: [{ op: "add", value: 1, sourceId: "survivor" }] } });
+    check("Survivor's Break Value on its own Plating, not on the Exoskeleton", mended, [["plating", 1]]);
+    const MAIN = fs.readFileSync(path.join(ROOT, "module", "dbu-ttrpg.mjs"), "utf8"), DATA = fs.readFileSync(path.join(ROOT, "module", "data", "actor-character.mjs"), "utf8");
+    check("Sturdy Shell's and Pawn's each their own once an Encounter; Three Eyes' stack beside Multiple Arms' 4", [MAIN.includes('dodge ? "shellDodgeEncounter" : "shellBurstEncounter"'),
+      DATA.includes('+ withEffects(this, "attacks.freeMore", 0)')], [true, true]);
   }
 
   // Mystic Power (2)'s Unique Ability put away: readied still, nothing on them.

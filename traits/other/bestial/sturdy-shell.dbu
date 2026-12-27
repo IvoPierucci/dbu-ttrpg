@@ -21,4 +21,4 @@ allow shell.collision;
 # (4) Broken in a Combat Encounter: asked, once an Encounter - half its Apparel Bonus (rounded up) on your Dodge Rolls till the
 # end of your next turn (dbu-ttrpg.mjs, the hook that sees it break; Shell Dodge, its mark). The site's update (checklist,
 # 2026-12-18): the Steadfast Check's Break Value box gone, Combat Rolls now Dodge Rolls.
-allow shell.burst;
+allow shell.dodge;

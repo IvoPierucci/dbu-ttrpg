@@ -2502,8 +2502,12 @@ export async function battleBornCharges(actor, slots, answers = undefined, pay =
   if (!actor) return 0;
   const held = battleBornTotal(actor);
   let total = 0, owed = 0, asked = false;
+  // Which are lost first: said under each one's own number in the window - the first said stands for both.
+  const said = ((pay === undefined) && answers && (typeof answers === "object")) ? Object.entries(answers).filter(([key]) => key.startsWith("battleBornPays")) : [];
+  if (said.length) pay = said.find(([, value]) => value)?.[1] ?? "";
   for (const row of battleBornRows(slots)) {
-    const most = Math.min(row.max, Math.floor(held / row.per));
+    // Out of what the one before leaves: a stack pays for one Energy Charge.
+    const most = Math.min(row.max, Math.floor((held - owed) / row.per));
     if (most <= 0) continue;
     // Typed in the attack window - else asked.
     const typed = battleBornTyped(answers, row);
@@ -2533,17 +2537,29 @@ function slotForStacks(slots, lead) {
     source: (held.parts ?? []).map(part => part.source).find(Boolean) ?? "" };
 }
 
-/** Energy Charges for stacks of a Resource, one each (`stackCharges.<resource>`), ticked as the attack is declared: how many, asked, and spent. */
-export async function stackCharges(actor, slots, answer = undefined) {
-  const paid = slotForStacks(slots, "stackCharges");
-  if (!actor || !paid) return 0;
+/** Every Resource whose stacks give Energy Charges on this attack (`stackCharges.<resource>`), an entry each: Energy Burst's beside Love's. */
+export function stackChargeRows(slots) {
+  return Object.keys(slots ?? {}).filter(key => key.startsWith("stackCharges.")).map(key => slotForStacks({ [key]: slots[key] }, "stackCharges")).filter(Boolean);
+}
+
+/** What was typed for one of them in the attack window (`stackCharges-<resource>`), or `stackCharges` alone. */
+const stackChargesTyped = (answers, row) => ((answers !== null) && (typeof answers === "object")) ? answers[`stackCharges-${row.name}`] ?? answers.stackCharges : answers;
+
+/** Energy Charges for stacks of a Resource, one each (stackChargeRows), ticked as the attack is declared: how many, asked for each, and spent. */
+export async function stackCharges(actor, slots, answers = undefined) {
+  if (!actor) return 0;
   const { freeStacks } = await import("./effects/conditions.mjs");
-  const most = Math.min(paid.count, freeStacks(actor, paid.name));
-  if (most <= 0) return 0;
-  const charges = Math.min(most, Math.max((answer !== undefined) ? 1 : 0, Math.floor(Number((answer !== undefined) ? answer
-    : await askPlayerAmount(actor, `${actor.name}: Energy Charges`, most, `${paid.label} - an Energy Charge for each`)) || 0)));
-  if (charges > 0) await spendStacks(actor, paid.name, charges);
-  return Math.max(0, charges);
+  let total = 0;
+  for (const paid of stackChargeRows(slots)) {
+    const most = Math.min(paid.count, freeStacks(actor, paid.name));
+    if (most <= 0) continue;
+    const answer = stackChargesTyped(answers, paid);
+    const charges = Math.min(most, Math.max((answer !== undefined) ? 1 : 0, Math.floor(Number((answer !== undefined) ? answer
+      : await askPlayerAmount(actor, `${actor.name}: Energy Charges`, most, `${paid.label} - an Energy Charge for each`)) || 0)));
+    if (charges > 0) await spendStacks(actor, paid.name, charges);
+    total += Math.max(0, charges);
+  }
+  return total;
 }
 
 /**
@@ -4664,22 +4680,29 @@ function feintGrants(feinter) {
 /**
  * Feint Master (3): "If you target an Opponent with the Feint Maneuver for the first time in this Combat Encounter, you may
  * automatically win the initial Clash for the effects of the Feint Maneuver." Every one Feinted kept for the Encounter
- * (`feintedAt`); the first at them, asked - once an Encounter.
+ * (feintKept); the first at them, asked - once an Encounter.
  */
 export async function askFeintMaster(actor, target) {
   if (!actor || !target || (actor.system.effects?.slots?.["feintMaster.autoWin"] !== true) || !game.combat?.started) return false;
   const encounter = game.combat.id;
   const held = actor.getFlag?.(SCOPE, "feintedAt");
   const before = (held?.combat === encounter) ? Array.from(held.uuids ?? []) : [];
-  await actor.setFlag(SCOPE, "feintedAt", { combat: encounter, uuids: [...new Set([...before, target.uuid])] });
   if (before.includes(target.uuid) || (actor.getFlag?.(SCOPE, "feintMasterEncounter") === encounter)) return false;
   const yes = await foundry.applications.api.DialogV2.confirm({
     classes: ["dbu-dialog"], window: { title: `${actor.name} - Feint Master` },
     content: `<p data-tooltip="The first Feint at them this Encounter. Once an Encounter.">Win the Clash against ${
       Handlebars.escapeExpression(target.name)} outright?</p>`, rejectClose: false });
-  if (!yes) return false;
-  await actor.setFlag(SCOPE, "feintMasterEncounter", encounter);
-  return true;
+  return Boolean(yes);
+}
+
+/** That Feint paid for: whom it was at kept for the Encounter, and Feint Master (3)'s use where it was taken (askFeintMaster). */
+export async function feintKept(actor, target, won = false) {
+  if (!actor || !target || (actor.system.effects?.slots?.["feintMaster.autoWin"] !== true) || !game.combat?.started) return;
+  const encounter = game.combat.id;
+  const held = actor.getFlag?.(SCOPE, "feintedAt");
+  const before = (held?.combat === encounter) ? Array.from(held.uuids ?? []) : [];
+  await actor.setFlag(SCOPE, "feintedAt", { combat: encounter, uuids: [...new Set([...before, target.uuid])] });
+  if (won) await actor.setFlag(SCOPE, "feintMasterEncounter", encounter);
 }
 
 /** Feint Master (3), taken: the Feint's own card, its Clash won outright - the Basic Attack it buys offered there. */
@@ -11152,7 +11175,7 @@ export async function answerDeclare(actor, context) {
       const stacked = /"stackCharges\.(\w+)"/.exec(written)?.[1];
       if (stacked) {
         const most = Number(entry.program.blocks?.flatMap(block => block.statements ?? []).find(each => String(each?.slot ?? "").startsWith("stackCharges."))?.amount?.value) || 1;
-        context.probe.push({ key: "stackCharges", kind: "amount", name: entry.sourceName, when: `ask-${key}`,
+        context.probe.push({ key: `stackCharges-${stacked}`, kind: "amount", name: entry.sourceName, when: `ask-${key}`,
           max: Math.min(most, Number(actor.system.resources?.[stacked]?.stacks) || 0), none: 1, text: `${resourceDefinitions()[stacked]?.label ?? stacked} - an Energy Charge for each` });
       }
       if (written.includes("battleBornCharges.per")) {
@@ -11162,8 +11185,8 @@ export async function answerDeclare(actor, context) {
           Math.floor(battleBornTotal(actor) / Math.max(1, said("battleBornCharges.per")))));
         // What they are paid with first, where more than one kind could pay.
         const pays = battleBornPays(actor);
-        if ((pays.length > 1) && !context.probe.some(each => each.key === "battleBornPays")) {
-          context.probe.push({ key: "battleBornPays", kind: "choice", name: "Paid first with", when: `ask-${key}`, none: "", text: "",
+        if (pays.length > 1) {
+          context.probe.push({ key: `battleBornPays-${entry.sourceId}`, kind: "choice", name: "Paid first with", when: `ask-${key}`, none: "", text: "",
             options: pays.map(({ value, label }) => ({ value, label })) });
         }
       }
@@ -39323,10 +39346,13 @@ export function declarationMomentPreview(actor, context, { answers = {}, glassFo
   const adaptation = Number(actor.system.resources?.adaptation?.stacks) || 0;
   const bio = (slots["bioWeapon.charges"] === true) ? Math.floor(Math.min(adaptation, Math.max(0, Math.floor(Number(answers.bioWeapon) || 0))) / 2) : 0;
   const bornHeld = battleBornTotal(actor);
-  const born = battleBornRows(slots).reduce((sum, row) => sum + Math.min(row.max, Math.floor(bornHeld / row.per), Math.max(0, Number(battleBornTyped(answers, row)) || 0)), 0);
+  const born = battleBornRows(slots).reduce(({ charges, owed }, row) => {
+    const more = Math.min(row.max, Math.floor((bornHeld - owed) / row.per), Math.max(0, Number(battleBornTyped(answers, row)) || 0));
+    return { charges: charges + more, owed: owed + (more * row.per) };
+  }, { charges: 0, owed: 0 }).charges;
   const counters = Math.min(Math.max(0, applySlot(slots, "counterCharges.max", 0)), Math.max(1, Number(answers.counterCharges) || 0));
-  const forStacks = slotForStacks(slots, "stackCharges");
-  const stacked = forStacks ? Math.min(forStacks.count, Number(actor.system.resources?.[forStacks.name]?.stacks) || 0, Math.max(1, Number(answers.stackCharges) || 0)) : 0;
+  const stacked = stackChargeRows(slots).reduce((sum, row) => sum + Math.min(row.count, Number(actor.system.resources?.[row.name]?.stacks) || 0,
+    Math.max(1, Number(stackChargesTyped(answers, row)) || 0)), 0);
   out.charges = Math.max(0, Number(slots["attack.energyCharges"]?.add) || 0) + bio + born + counters + stacked + (glassForced ? 1 : 0);
   if (slots["area.size"]) out.areaSlots = { "area.size": slots["area.size"] };
   if (slots["attack.determined"] === true) Object.assign(out, { autoHit: true, determinedNow: true });
@@ -41590,9 +41616,9 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
     answer.marks.overwhelmDouble = true;
   }
   // Baneful Black Magic (2): the Damage Attribute an additional time for this attack (profileWoundParts' `damageAttributeAgain`).
-  if (answered?.slots?.["wound.damageAttributeAgain"] === true) {
-    answer.marks.damageAttributeAgain = (Number(attack.damageAttributeAgain) || 0) + 1;
-  }
+  // Temporal Ascension (6), Blue Flame of Power (3): each its own time.
+  const againOnHit = Math.max(0, Number(answered?.slots?.["attack.damageAttributeAgain"]?.add) || 0);
+  if (againOnHit) answer.marks.damageAttributeAgain = (Number(attack.damageAttributeAgain) || 0) + againOnHit;
   // Refined Combat's Hand to Hand and Blaster: "When you hit a Studied Opponent with a Physical (an Energy) Attack, you may
   // increase the Wound Roll by 1/2 of your Surgency. If you do, that Opponent stops being Studied after you complete this
   // Attacking Maneuver." Asked, once a Round each.
@@ -45846,7 +45872,7 @@ async function askInitiatingAttack(actor, attack) {
     const basic = getManeuver("basic-attack");
     const foundations = Object.fromEntries(Object.entries(DBUCharacterData.FOUNDATIONS)
       .filter(([key]) => group.includes(key)));
-    const declared = await declareAttack(basic, foundations, actor, { wagerCap: 0 });
+    const declared = await declareAttack(basic, foundations, actor, { wagerCap: 0, bare: true });
     if (!declared?.profile) return null;
     const cost = maneuverKiCost(basic, { ...declared, kiWager: 0 }, actor);
     return { kind: "profile", name: `${basic.name} (${PROFILES[declared.profile]?.label ?? declared.profile})`, cost,
@@ -48612,7 +48638,7 @@ export async function legendRealized(actor, { double = false, entering = false, 
   const { fireMoment } = await import("./effects/moments-runtime.mjs");
   const answered = await fireMoment(actor, "legend-realized");
   // Survivor: "your Plating regains 1 Break Value".
-  if (answered?.slots?.["plating.mend"] === true) await (await import("./natural-armor.mjs")).repairNaturalArmor(actor, 1);
+  await (await import("./natural-armor.mjs")).mendPlating(actor, answered?.slots);
 }
 
 /**
@@ -49352,9 +49378,7 @@ async function surgeTaken(actor, kind, { source, dicePerBaseTier, lifeMultiplier
     // Majin Style: "that piece of Apparel regains 1 Break Value. If the piece of Apparel was broken, it stops being broken".
     if (answered?.slots?.["costume.mend"] === true) await mendCostume(actor);
     // Survivor: "your Plating regains 1 Break Value. If the piece of Apparel was broken, it stops being broken".
-    if (answered?.slots?.["plating.mend"] === true) {
-      await (await import("./natural-armor.mjs")).repairNaturalArmor(actor, 1);
-    }
+    await (await import("./natural-armor.mjs")).mendPlating(actor, answered?.slots);
     // Majin Malice: "forgo gaining Life Points to instead regain an equal amount of Ki Points and Capacity instead. This
     // can allow your Capacity to exceed your Max Capacity."
     if (answered?.slots?.["surge.asKi"] === true) {

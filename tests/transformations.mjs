@@ -2625,7 +2625,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     check("Blue Flame of Power (3) the Damage Attribute again on 3+ Charges (not 2); (4) half the Divine Ki wagered on an Ultimate; (5) a Ki "
       + "Surge and Divine Ki at 3 stacks (not 2); Breakthrough (3) 2 Charges for 5 Battle Born; Fully Perfected (3) a Charge on a wager of 1/4 "
       + "Capacity (10 of 40, not 9); Battle of Gods (5) a Healing Surge and a stack; Divine Flame 2 Power on clocks and the Ki paid",
-      [blue3.slots["wound.damageAttributeAgain"] === true, blue3few.slots["wound.damageAttributeAgain"] === true, blue4.slots["attack.halfDivineWager"] === true,
+      [blue3.added("attack.damageAttributeAgain") === 1, blue3few.added("attack.damageAttributeAgain") === 1, blue4.slots["attack.halfDivineWager"] === true,
        [blue5.queue, blue5.added("divineKi.value")], blue5not.queue, breakthrough.added("attack.energyCharges"),
        [heavy.added("attack.energyCharges"), light.added("attack.energyCharges")], [gods5.queue, gods5.added("divinebattleborn.stacks")],
        [flame.added("power.stacks"), flame.queue, flame.added("ki.value")], [blue3, blue4, blue5, breakthrough, heavy, gods5, flame].flatMap(r => r.errors),
@@ -4499,7 +4499,7 @@ allow counter.free;`).program.blocks[0].requires;
      sorcery?.manipulates],
     [true, [true, 3, true, true], [-1, true, true], [true, true], [true, true, true, true], true]);
   check("and its machinery: the Damage Attribute again from the hit; Allies left out; the Squares' clock; the lost Clash's Basic Attack; the heal's offers; Allies made and freed; Advancements' TP",
-    [CH.includes('answer.marks.damageAttributeAgain = (Number(attack.damageAttributeAgain) || 0) + 1;'),
+    [CH.includes('answer.marks.damageAttributeAgain = (Number(attack.damageAttributeAgain) || 0) + againOnHit;'),
      CH.includes("...(attack.sparedAllies ?? [])]);") && MN.includes("const spared = (spareKiPerBaseTier && !declared.dry) ? await askSparedAllies(actor, title, spareKiPerBaseTier) : [];"),
      CH.includes('return { edge: "round", extra: rounds - 1, said: `for ${rounds} Combat Rounds` };'),
      CH.includes('grants: { roundFlag: "transfigurationLostRound" } } });'),
@@ -6976,7 +6976,7 @@ check("index.json names every file under transformations/ and aspects/, and no o
         elite.system.stacksAlso = { battlebornwound: ["divinebattleborn"] };
         const probe = [];
         await CHM.answerDeclare(elite, { probe, attackingManeuver: true, maneuver: { id: "x", name: "X", attacking: true, signature: true, tags: ["signature"] }, targets: [] });
-        return probe.filter(row => /^battleBorn(-|Pays$)/.test(row.key)).map(row => [row.key.replace(/-.*$/, ""), row.kind, row.max ?? row.options.map(each => each.value)]);
+        return probe.filter(row => /^battleBorn(Pays)?-/.test(row.key)).map(row => [row.key.replace(/-.*$/, ""), row.kind, row.max ?? row.options.map(each => each.value)]);
       };
       check("Battle Born's Energy Charges in the attack window: counted with Divine Battle Born, and what pays first where more than one kind could",
         [await probed({ battlebornstrike: 2, divinebattleborn: 3 }), await probed({ battlebornstrike: 2 })],

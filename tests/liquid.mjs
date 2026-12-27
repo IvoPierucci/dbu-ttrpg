@@ -278,15 +278,16 @@ const liquid = (() => {
 // --- The switch ------------------------------------------------------------------------------------
 {
   check("the door throws the State",
-    USE.includes("    if (maneuver.togglesState) {"), true);
+    USE.includes("  if (maneuver.togglesState) {"), true);
   check("reading which way to throw it off the character",
     USE.includes("const wasIn = (Number(actor.system.states?.[maneuver.togglesState]) || 0) > 0;"),
     true);
   check("and setting the other one",
-    USE.includes("if (!await setState(actor, maneuver.togglesState, wasIn ? 0 : 1)) return false;"),
+    USE.includes("if (!await setState(actor, maneuver.togglesState, wasIn ? 0 : 1)) {\n      await refundManeuverCost("),
     true);
   check("a State that refuses to move leaves the Maneuver unused",
-    USE.includes(") return false;\n      toggled = wasIn ? \"out\" : \"in\";"), true);
+    USE.includes("return false;\n    }\n    toggled = wasIn ? \"out\" : \"in\";"), true);
+  check("and it is thrown once the Ki is paid", USE.indexOf("!await spendManeuverCost(actor, maneuver, moving.fromSelf)") < USE.indexOf("await setState(actor, maneuver.togglesState"), true);
 
   // Which way it went is the one thing a reader cannot work out from the card.
   const note = new Function(

@@ -47,6 +47,6 @@ allow counter.free;
 # Health Threshold by it, a stack of Slowed till the start of your next turn (its mark, conditions/).
 [triggered/hit-opponent, 1/encounter, chosen, effect 6]
 requires struckSuffers("slowed");
-wound.damageAttributeAgain = true;
+attack.damageAttributeAgain += 1;
 gain(temporal-ascension-mark);
 expires(temporal-ascension-mark, next-turn);

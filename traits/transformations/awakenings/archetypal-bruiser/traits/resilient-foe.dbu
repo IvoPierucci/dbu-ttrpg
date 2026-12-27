@@ -41,7 +41,7 @@ if (belowThreshold("injured")) {
 # (4) Size 1 larger for Punching Down, and for Gigantic Grip (Wrestler (1)'s same words: wrestler.grip, maneuvers.mjs gripDifference).
 [passive, effect 4]
 punchingDown.sizeSteps += 1;
-allow wrestler.grip;
+wrestler.grip += 1;
 
 # (5) Direct Hit: an Adversary Action for the Damage Category 1 lower - ticked in Respond as you Defend.
 [triggered/direct-hit, costs 1 counter, chosen, effect 5]

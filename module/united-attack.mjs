@@ -18,7 +18,7 @@
 import { applySlot } from "./effects/interpreter.mjs";
 import { areAllies } from "./allies.mjs";
 import { isCharacter } from "./actor-types.mjs";
-import {
+import { wagerShareCap,
   getManeuver, maneuverKiCost, maneuverUsesLeft, paidSince, poolSnapshot, recordManeuverUse, spendManeuverCost, squaresAway,
   whyNotAnotherInstant
 } from "./maneuvers.mjs";
@@ -37,7 +37,8 @@ export const UNITED_ATTACK = "united-attack-maneuver";
 /** "1/4 of your Max Capacity": the most a joiner may wager - Teamwork (1)'s twice that. */
 export function unitedWagerCap(joiner) {
   const doubled = joiner?.system?.effects?.slots?.["united.doubleWager"] === true;
-  return Math.floor((Number(joiner?.system?.capacity?.max) || 0) / 4) * (doubled ? 2 : 1);
+  // And no more than what holds every Ki Wager of theirs (Discarded Divinity, Unending Power (5)).
+  return Math.min(Math.floor((Number(joiner?.system?.capacity?.max) || 0) / 4) * (doubled ? 2 : 1), wagerShareCap(joiner));
 }
 
 /** Teamwork (2): its once a Round, not yet spent - the joiner's. */

@@ -22,4 +22,4 @@ text: >
 # Automatic by default, its Triggered/Automatic button.
 [triggered/healing-surge, 1/round, effect 4]
 requires platingMendable;
-plating.mend = true;
+plating.mend += 1;

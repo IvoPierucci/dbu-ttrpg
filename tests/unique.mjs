@@ -863,7 +863,7 @@ const check = (label, actual, expected) => {
   const deep = await drop(holder(5));
   check("Triclops: Earthling, 1; Three-Eyes - Body, compiling; Signature Wound by the Thresholds; the first Diminishing Defense from each Opponent and the first of Offense none; Power - 4(bT) Ki; (6) Life 1 below the Critical line, its Check passed, a Ki Surge - not where it is lower already",
     [[getTrait("triclops")?.requirement, Number(getTrait("triclops")?.maximumFactor)], [te.owner, te.category, compile(te.script).errors.length],
-     ["wound.signature += threshold.depth * 1(T);", "attacks.free += 1;", "ki.value += 4(bT);"].every(text => te.script.includes(text)),
+     ["wound.signature += threshold.depth * 1(T);", "attacks.freeMore += 1;", "ki.value += 4(bT);"].every(text => te.script.includes(text)),
      CH.includes('await requestActorUpdate(dodger, { [`flags.${SCOPE}.threeEyesDefense`]: { round: roundKey(), from: [...seenThisRound, attack.attackerUuid] } });'),
      first, [deep, written]],
     [["Earthling", 1], ["triclops", "body", 0], true, true,

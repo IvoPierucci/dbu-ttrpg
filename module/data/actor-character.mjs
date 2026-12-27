@@ -3422,7 +3422,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Offense only begins once the round's free attacks are used up, and each stack
     // costs 1(bT) - so it bites harder the stronger you are. Defense is a flat 1 per
     // stack, but you gain more of them per attack as your Base Tier rises.
-    const freeAttacks = withEffects(this, "attacks.free", DBUCharacterData.FREE_ATTACKS_PER_ROUND);
+    const freeAttacks = withEffects(this, "attacks.free", DBUCharacterData.FREE_ATTACKS_PER_ROUND) + withEffects(this, "attacks.freeMore", 0);
     const offenseStacks = Math.max(0, this.attacksThisRound - freeAttacks);
 
     this.diminishing = {

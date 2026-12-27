@@ -26,7 +26,7 @@ allow exoskeleton.soak;
 # user's): Automatic by default; set Triggered, ticked in the Healing Surge's window.
 [triggered/healing-surge, toggle, 1/round, effect 2]
 requires platingMendable;
-plating.mend = true;
+plating.mend += 1;
 
 # (4) The Power Up used: the Shell's Apparel Bonus doubled till the start of your next turn - wherever it is read (gear.mjs
 # naturalArmorFactor). Ticked in its window.

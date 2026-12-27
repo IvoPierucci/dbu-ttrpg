@@ -6472,14 +6472,13 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
     ? await (await import("./chat.mjs")).bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon) : 0;
   // Saiyans Are a True Warrior Race (7): ticked - how many Energy Charges for stacks of Battle Born, asked (chat.mjs battleBornCharges).
   const bornCharges = (declared && declaring?.slots?.["battleBornCharges.per"])
-    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked,
-      declared.windowPicks?.asked?.battleBornPays) : 0;
+    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked) : 0;
   // Energy Charges for Counter Actions, up to so many (`counterCharges.max`): ticked - how many, asked (chat.mjs counterCharges).
   const counterPaid = (declared && declaring?.slots?.["counterCharges.max"])
     ? await (await import("./chat.mjs")).counterCharges(actor, declaring.slots, declared.windowPicks?.asked?.counterCharges) : 0;
   // For stacks of a Resource, up to so many (`stackCharges.<resource>` - Powerful Love (3)): ticked - how many, asked (chat.mjs stackCharges).
   const stackPaid = (declared && Object.keys(declaring?.slots ?? {}).some(key => key.startsWith("stackCharges.")))
-    ? await (await import("./chat.mjs")).stackCharges(actor, declaring.slots, declared.windowPicks?.asked?.stackCharges) : 0;
+    ? await (await import("./chat.mjs")).stackCharges(actor, declaring.slots, declared.windowPicks?.asked) : 0;
   // Genetic Focus: Glass (4): Glass Genes (5)'s Energy Charge, its 2 Adaptation Points paid as it was applied.
   const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + counterPaid + bioCharges + bornCharges + stackPaid
     + (declared.glassForced ? 1 : 0) : 0;
@@ -8441,15 +8440,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // "You enter the Liquid Special State. If you use this Maneuver while in the Liquid
     // Special State, you exit." Read now rather than written in the file: one Maneuver
     // with two outcomes, and which it is depends on where the character already stands.
-    if (maneuver.togglesState) {
-      const { setState } = await import("./conditions.mjs");
-      const wasIn = (Number(actor.system.states?.[maneuver.togglesState]) || 0) > 0;
-      if (!await setState(actor, maneuver.togglesState, wasIn ? 0 : 1)) return false;
-      toggled = wasIn ? "out" : "in";
-      // Extra Arms: applied while it is what put you there, which is what its upkeep and Faked Extra Arms read.
-      const toggler = actor.items?.get(maneuver.itemId);
-      if (toggler?.system?.unique?.sustained) await toggler.update({ "system.unique.applied": toggled === "in" });
-    }
+    // Thrown once its price is paid, below: refused for it, nobody is in the State for nothing.
 
     // "Gain any number of Holding Back Stacks... you can instead choose to remove any
     // number of them or gain more up to your maximum." One question, because both halves
@@ -8885,6 +8876,23 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
   // Empower hands Ki over before anything is recorded, so backing out of the amount
   // leaves the Maneuver unused rather than spent on nothing.
+  // The State it throws, its Ki paid: given back where the State will not have them.
+  if (maneuver.togglesState) {
+    const { setState } = await import("./conditions.mjs");
+    const wasIn = (Number(actor.system.states?.[maneuver.togglesState]) || 0) > 0;
+    if (!await setState(actor, maneuver.togglesState, wasIn ? 0 : 1)) {
+      await refundManeuverCost(actor, { ...maneuver, kiCost: moving.fromSelf });
+      return false;
+    }
+    toggled = wasIn ? "out" : "in";
+    // Extra Arms: applied while it is what put you there, which is what its upkeep and Faked Extra Arms read.
+    const toggler = actor.items?.get(maneuver.itemId);
+    if (toggler?.system?.unique?.sustained) await toggler.update({ "system.unique.applied": toggled === "in" });
+  }
+
+  // Feint Master (3): whom it was at, and the once an Encounter where taken - the Feint paid for.
+  if (maneuver.feint && targetActor) await (await import("./chat.mjs")).feintKept(actor, targetActor, feintWon);
+
   if (maneuver.empower && !await transferKi(actor, targetActor, actionsSpent, { spiritSurge: Boolean(maneuver.spiritSurge) })) return false;
 
   if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);

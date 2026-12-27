@@ -1344,10 +1344,10 @@ export function sizeDifference(a, b) {
 
 /**
  * Size Categories between them for Gigantic Grip: Wrestler (1)'s "Treat your Size Category as if it was 1 larger for the
- * effects of Gigantic Grip" on either side.
+ * effects of Gigantic Grip" on either side - and Resilient Foe (4)'s, one more: two different effects.
  */
 export function gripDifference(a, b) {
-  const wrestler = actor => ((actor?.system?.effects?.slots?.["wrestler.grip"] === true) ? 1 : 0);
+  const wrestler = actor => (Number(actor?.system?.effects?.slots?.["wrestler.grip"]?.add) || 0);
   return sizeDifference(a, b) + wrestler(a) - wrestler(b);
 }
 
@@ -3658,9 +3658,12 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
   // Entrusted (4): Full Wager and All or Nothing, asked before the Ki Wager is.
   const { declarationSnapshot } = await import("./use-maneuver.mjs");
   const first = limits.took ? declarationSnapshot(actor) : null;
-  const allIn = await askEntrustedAllIn(actor, maneuver);
-  if (allIn === null) return null;
-  maneuver = await askPowerOfMovement(actor, allIn);
+  // `bare`: a Profile and its Foundation alone (a Duel's Initiating Attack) - nothing asked that a price or a use is taken for: it would carry none of it.
+  if (!limits.bare) {
+    const allIn = await askEntrustedAllIn(actor, maneuver);
+    if (allIn === null) return null;
+    maneuver = await askPowerOfMovement(actor, allIn);
+  }
   const after = first ? declarationSnapshot(actor) : null;
   if (first && (JSON.stringify(first) !== JSON.stringify(after))) limits.took(first, after);
   const picked = await pickProfile(maneuver, foundations, actor, limits);
@@ -3743,6 +3746,7 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
         }))
       );
   if (!foundation) return null;
+  if (limits.bare) return { profile, foundation, kiWager, advantages, ...answers, ...windowPicks };
 
   return withGreedCharges(actor, maneuver,
     await withLastResource(actor, await withOverwhelm(actor, { profile, foundation, kiWager, wagerFromLife, wagerFromDivine,

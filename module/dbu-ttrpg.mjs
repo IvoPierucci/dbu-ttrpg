@@ -455,23 +455,26 @@ Hooks.on("updateItem", (item, changes, options, userId) => taillessTalents(item,
 // Combat Rolls (Shell Burst).
 async function shellBroken(item) {
   const actor = item.parent;
-  if (!actor || (actor.system.effects?.slots?.["shell.burst"] !== true)) return;
+  if (!actor) return;
   const giver = actor.items.get(item.flags?.["dbu-ttrpg"]?.grantedBy ?? "");
   // Sturdy Shell's Shell; the Insect Shell, Difference in Shell's Pawn (the same words).
   if (!["sturdy-shell", "insect-shell"].includes(giver?.flags?.["dbu-ttrpg"]?.sourceId)) return;
+  // Two effects, each its own Shell and its own once an Encounter: Sturdy Shell (4)'s Dodge Rolls, Pawn's Combat Rolls.
+  const dodge = giver.flags["dbu-ttrpg"].sourceId === "sturdy-shell";
+  if (actor.system.effects?.slots?.[dodge ? "shell.dodge" : "shell.burst"] !== true) return;
+  const usedFlag = dodge ? "shellDodgeEncounter" : "shellBurstEncounter";
   const { craftedReading } = await import("./gear.mjs");
   const reading = craftedReading(item.system.crafted, { getTrait, difficulties: {}, baseTier: actor.system.baseTierOfPower });
   if (!item.system.crafted.destroyed && !((Number(reading?.breakValue) || 0) > 0 && (reading.breakLeft === 0))) return;
-  if (actor.getFlag("dbu-ttrpg", "shellBurstEncounter") === game.combat.id) return;
+  if (actor.getFlag("dbu-ttrpg", usedFlag) === game.combat.id) return;
   const half = Math.ceil((Number(reading?.bonus) || 0) / 2);
   if (!half) return;
-  const dodge = giver.flags["dbu-ttrpg"].sourceId === "sturdy-shell";
   const mark = dodge ? "shell-dodge" : "shell-burst";
   const { askPlayerChoice } = await import("./chat.mjs");
   if ((await askPlayerChoice(actor, `${actor.name}: ${item.name} broken`,
     [{ value: "yes", label: `${dodge ? "Dodge" : "Combat"} Rolls +${half} till the end of your next turn (once an Encounter)` },
       { value: "no", label: "No" }])) !== "yes") return;
-  await actor.setFlag("dbu-ttrpg", "shellBurstEncounter", game.combat.id);
+  await actor.setFlag("dbu-ttrpg", usedFlag, game.combat.id);
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, mark, half);
   const { expiresAt } = await import("./effects/moments-runtime.mjs");

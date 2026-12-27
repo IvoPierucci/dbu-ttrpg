@@ -28,4 +28,4 @@ allow suit.charge;
 # Healing Surge's window.
 [triggered/healing-surge, toggle, 1/round, effect 3]
 requires platingMendable;
-plating.mend = true;
+plating.mend += 1;

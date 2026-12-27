@@ -73,10 +73,13 @@ export async function grantNaturalArmor(actor, granter, name, qualities = []) {
  * Natural Armor repaired - `amount` Break Value back, or all of it - and broken no more: Active again where there is
  * room. Survivor's 1 at a Healing Surge; the whole of it as a Combat Encounter ends.
  */
-export async function repairNaturalArmor(actor, amount = Infinity) {
+export async function repairNaturalArmor(actor, amount = Infinity, { by = "" } = {}) {
   const { activeIntegrated, INTEGRATED_ACTIVE } = await import("./integrated.mjs");
   const { craftedReading } = await import("./gear.mjs");
-  for (const item of Array.from(actor?.items ?? []).filter(isNaturalArmor)) {
+  // `by`: the one that Trait gave alone, where it gave one (mendPlating).
+  const worn = Array.from(actor?.items ?? []).filter(isNaturalArmor);
+  const own = by ? worn.filter(item => item.flags?.["dbu-ttrpg"]?.grantedBy === by) : [];
+  for (const item of own.length ? own : worn) {
     const lost = Number(item.system.crafted?.breakLost) || 0;
     if (!lost && !item.system.crafted?.destroyed) continue;
     // Broken - "an item only breaks when its Break Value reaches 0" - it was taken off; whole again, put back on.
@@ -86,6 +89,16 @@ export async function repairNaturalArmor(actor, amount = Infinity) {
     if (broken && !item.system.equipped
       && (activeIntegrated(actor.items.contents, "apparel").length < INTEGRATED_ACTIVE.apparel)) changes["system.equipped"] = true;
     await item.update(changes);
+  }
+}
+
+/**
+ * "Your Plating regains 1 Break Value" (Survivor), "your Quillset regains 1 Break Value" (Treacherous Spikes): each on the Natural Armor of its own
+ * Trait - not on every one they have (Metallic Exoskeleton's says nothing of it).
+ */
+export async function mendPlating(actor, slots) {
+  for (const part of (slots?.["plating.mend"]?.parts ?? []).filter(each => (each.op === "add") && (Number(each.value) > 0))) {
+    await repairNaturalArmor(actor, Number(part.value), { by: String(part.sourceId ?? "") });
   }
 }
 

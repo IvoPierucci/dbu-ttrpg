@@ -24,7 +24,7 @@ wound.signature += threshold.depth * 1(T);
 # (3) The first Diminishing Defense from each Opponent each Combat Round, not gained (chat.mjs, where it is gained).
 allow threeEyes.defense;
 # (4) The first stack of Diminishing Offense each Combat Round, not gained: an attack more before it begins.
-attacks.free += 1;
+attacks.freeMore += 1;
 
 # (5) Automatic by default, its Triggered/Automatic button.
 [triggered/power, effect 5]
