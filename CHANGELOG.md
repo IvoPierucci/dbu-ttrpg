@@ -135,6 +135,12 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Power spent by an effect** (Conduit of Spirit) takes the oldest stack's duration with it: the one left ended a turn early.
 - **United Attack:** an attack called off, or turned into a Duel, while the joining window was open costs the late one nothing.
 
+- **Impediment** takes the Tier of Power's Extra Dice off a Wound Roll too, and the windows show it.
+- **What a Critical Result brings** (Wrath of the Dragon, Brutal Kata, Critical Point, Critical Perfection, the Energy Charge it applies) goes and comes back with the Critical Result however the
+  roll is settled again: a Karma reroll that stayed Critical lost it, and one declared Critical never had it.
+- **Twin-Linked and Dead-Link:** both rolls keep Profile Focus's Critical Result, an Armed Attack's bonuses and an Urgent Roll.
+- **Hostile Chase** answers a Strike rerolled into a Botch and a Dodge rerolled into a Critical Result; its own card no longer rolls Combination's additional Strikes again.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

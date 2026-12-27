@@ -1660,7 +1660,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const CB = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
   check("wired: the Critical's 1(T), the Natural Result up (NUDGERS), Perfect Offense on the Wound, Perfect Defense on the card, "
     + "the Damage an attack dealt, defeat-escaped (both places), the Healing Surge as the turn starts",
-    [(CH.includes('label: "On a Critical Result", value }') && CH.includes("lines.push(onCriticalLine(onCritical));")), CH.includes('slot: "combatRoll.naturalUp", roll: "Combat Roll", steps: [1],'),
+    [(CH.includes('label: "On a Critical Result", value }') && CH.includes("const brings = criticalBrings({ onCriticalAnswered: turned, onCritical, criticalParts });")), CH.includes('slot: "combatRoll.naturalUp", roll: "Combat Roll", steps: [1],'),
      CH.includes('label: "Energy Charge (Perfect Offense)", formula: oneCharge'), CH.includes("ultimateRoll: Boolean(attack.technique?.ultimate"),
      CH.includes('add("perfectDefense", "Perfect Defense", `Spend ${Number(resourceLimits(actor).adaptation) || 0} Adaptation Points (your maximum): dodge this `'),
      CH.includes("[`flags.${SCOPE}.lastAttackDamage`]: (lifeAfter <= least) ? { damage: Number(damage) || 0, round: roundKey() } : null } : {}),"),

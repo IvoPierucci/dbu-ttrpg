@@ -214,7 +214,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
     [chat.includes("&& (extraDice === actor?.system?.dice?.extra?.formula)) extraDice = tierDice(actor, combatRollOf(slot));"),
      chat.includes("...(combatRoll ? rollOwnDice(actor, combatRollOf(slot), signatureRoll) : []),"),
      chat.includes("...rollOwnDice(actor, combatRollOf(slot), signature)\n  ].filter(group => group.formula);"),
-     chat.includes('{ label: "Extra dice", formula: tierDice(attacker, "wound") },'),
+     chat.includes('? [] : [{ label: "Extra dice", formula: tierDice(attacker, "wound") }]),'),
      chat.includes('dice: combatDiceGroups(attacker, null, "strike", effectSignature(attacker, attack)),'),
      (chat.match(/combatDiceGroups\((actor|attacker), woundDice\((actor|attacker), attack\), "wound"(, effectSignature\(attacker, attack\))?\)/g) ?? []).length,
      (chat.match(/combatDiceGroups\(actor, null, key\)/g) ?? []).length],
@@ -522,7 +522,8 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
   check("Max Capacity by quarters, taken off: half of it", less.system.capacity.max < plain.system.capacity.max, true);
   const chat = read("module", "chat.mjs");
   check("a Twin-Linked or Dead-Link attack's second roll is told its Foundation, as the first is",
-    chat.includes("      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks };"), true);
+    chat.includes("      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks,"), true);
+  check("... and the rest of what makes it the same roll: forced Critical, Armed, Urgent, what a Critical Result brings", chat.includes("      forceCritical, armedRoll, urgent, criticalParts };"), true);
   // No window is left drawing a Combat Roll's dice without saying which roll it is - but a Deflect's, a Might Clash.
   const drawn = [...chat.matchAll(/combatDiceGroups\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map(match => match[1].trim())
     .filter(args => !args.startsWith("actor, groups"));

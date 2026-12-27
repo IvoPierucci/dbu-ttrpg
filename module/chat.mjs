@@ -9320,7 +9320,9 @@ async function chargedWound(attacker, attack, wound) {
   const more = await new Roll(energyChargeDice(attacker, { ...attack, energyCharges: 1 })).evaluate();
   const line = extraDiceLine(more.dice, "Energy Charge (Critical Result)");
   const total = wound.total + more.total, lines = [...(wound.lines ?? []), ...(line ? [fromOutcome(line)] : [])];
-  return { ...wound, criticalCharged: true, total, lines, breakdown: breakdownText(lines, total) };
+  // Kept with the roll, for one made again that is a Critical Result still (criticalBrings).
+  return { ...wound, criticalCharged: true, total, lines, breakdown: breakdownText(lines, total),
+    rules: { ...(wound.rules ?? {}), chargedRoll: { value: more.total, line: line ? fromOutcome(line) : null } } };
 }
 
 /**
@@ -9392,7 +9394,8 @@ async function resettleAttack(message, situation, given = null) {
   }
 
   const turned = await criticalTurned(attack, situation.actor, mineNow, settled, isAttacker ? "strike" : (branches[0].own.defense === "parry") ? "strike" : "dodge");
-  const next = { ...attack, ...turned, ...(given?.charge ? { energyCharges: chargesHeld(attack, (Number(turned.energyCharges ?? attack.energyCharges) || 0) + given.charge) } : {}),
+  const chased = chaseTurned(attack, isAttacker ? { strike: [mineNow, settled] } : (branches[0].own.defense === "dodge") ? { dodge: [mineNow, settled] } : {});
+  const next = { ...attack, ...turned, ...(chased ? { hostileChased: true } : {}), ...(given?.charge ? { energyCharges: chargesHeld(attack, (Number(turned.energyCharges ?? attack.energyCharges) || 0) + given.charge) } : {}),
     result: { ...result, strike, targets: settledTargets } };
   await requestEdit(message, { type: "attack", attack: next });
 
@@ -9403,6 +9406,7 @@ async function resettleAttack(message, situation, given = null) {
     if (now.hit) await hitAfterMiss(message, attack, entry.uuid);
     else if (fromUuidSync(entry.uuid)) await avoidedAfterAll(message, { ...next, result: attack.result }, fromUuidSync(entry.uuid), now, { parried: true });
   }
+  if (chased) await postHostileChase({ ...attack, result: { ...attack.result, strike } }, fromUuidSync(attack.attackerUuid));
 
   return true;
 }
@@ -9438,7 +9442,7 @@ async function resettleWound(message, situation, attack, result, given = null) {
   let settled = await applyAfterTheFact(situation.actor, mineNow, answered);
   spendChosen(situation.actor, answered);
   const turned = await criticalTurned(attack, situation.actor, mineNow, settled, "wound", { flare: !isAttacker });
-  if (isAttacker && turned.criticalCharged) settled = await chargedWound(situation.actor, attack, settled);
+  if (isAttacker && turned.criticalCharged && !settled.rules?.chargedRoll) settled = await chargedWound(situation.actor, attack, settled);
 
   const wound = isAttacker ? settled : result.wound;
   return settleWoundAgain(message, attack, result, wound, branches, { isAttacker, counterWound: isAttacker ? null : settled });
@@ -9676,18 +9680,26 @@ export async function rerollBaseDie(actor, side, { forced = false, label = "Karm
   }
   if (!botch && (critical || rules.againCritical)) {
     outcome = "critical";
-    if (rules.onCritical) {
-      total += rules.onCritical;
-      lines.push(onCriticalLine(rules.onCritical));
-    }
-    if (rules.onCriticalAnswered) {
-      total += rules.onCriticalAnswered;
-      lines.push(criticalMoreLine(rules.onCriticalAnswered));
-    }
+    const brings = criticalBrings(rules);
+    total += brings.value;
+    lines.push(...brings.lines);
   }
 
   // Floored like every finished roll: a Botch takes what it takes, never past zero.
   return { total: Math.max(0, total), outcome, lines, natural, beforeOutcome };
+}
+
+/**
+ * What a Critical Result brings to a roll besides its Critical Extra Dice, by what the roll carries (`rules`): what answered it, what is on any of
+ * theirs, what is on this one (`criticalParts` - Wrath of the Dragon (1), Brutal Kata (2), Critical Point (2)), and the Energy Charge it applied to
+ * its Wound Roll (`chargedRoll`, the same dice). For the roll itself, and for one settled again: gone with the Critical Result, back with another.
+ */
+function criticalBrings(rules = {}) {
+  const lines = [...(rules.onCriticalAnswered ? [criticalMoreLine(rules.onCriticalAnswered)] : []), ...(rules.onCritical ? [onCriticalLine(rules.onCritical)] : []),
+    ...(rules.criticalParts ?? []).map(part => fromOutcome(partLine(part))), ...(rules.chargedRoll?.line ? [rules.chargedRoll.line] : [])];
+  const value = (Number(rules.onCriticalAnswered) || 0) + (Number(rules.onCritical) || 0)
+    + (rules.criticalParts ?? []).reduce((sum, part) => sum + (Number(part.value) || 0), 0) + (Number(rules.chargedRoll?.value) || 0);
+  return { value, lines };
 }
 
 /** What answered a Critical Result adds to it (Celestial Potential's), as a row - gone with it, as onCriticalLine's, and back with another. */
@@ -9734,13 +9746,10 @@ async function shiftNatural(actor, side, moved, label) {
     total += extra.total;
     lines.push(fromOutcome(diceLine(extra, `${label} - Critical`)));
   }
-  if ((now === "critical") && rules.onCritical) {
-    total += rules.onCritical;
-    lines.push(onCriticalLine(rules.onCritical));
-  }
-  if ((now === "critical") && rules.onCriticalAnswered) {
-    total += rules.onCriticalAnswered;
-    lines.push(criticalMoreLine(rules.onCriticalAnswered));
+  if (now === "critical") {
+    const brings = criticalBrings(rules);
+    total += brings.value;
+    lines.push(...brings.lines);
   }
   return { total: Math.max(0, total), outcome: now, lines, natural, beforeOutcome };
 }
@@ -9808,9 +9817,10 @@ async function applyAfterTheFact(actor, side, { slots, queue }) {
     lines.splice(0, lines.length, ...withoutOutcome(lines));
     if (declared.verb === "declareCritical") {
       const extra = await new Roll(side.criticalDice || actor.system.dice?.critical?.formula || "1d10").evaluate();
-      total += extra.total;
+      const brings = criticalBrings(side.rules);
+      total += extra.total + brings.value;
       outcome = "critical";
-      lines.push(fromOutcome(diceLine(extra, `Critical - ${declared.label}`)));
+      lines.push(fromOutcome(diceLine(extra, `Critical - ${declared.label}`)), ...brings.lines);
     }
     else {
       const penalty = side.botchPenalty ?? actor.system.botch?.penalty ?? DBUCharacterData.BOTCH_PENALTY;
@@ -15467,7 +15477,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
                                            minimumNatural = 0, criticalTarget = null,
                                            botchUnlessCritical = false,
                                            naturalAdd = 0, linked = "", linkedLabel = "", fixedTotal = null, urgent = false,
-                                           foundation = "", forceCritical = false, armedRoll = false, absolute = false, skipBlocks = [],
+                                           foundation = "", forceCritical = false, armedRoll = false, absolute = false, skipBlocks = [], criticalParts = [],
                                            // The same roll made twice: what was spent on the first (`record`), on the second (`carried`), asked and spent once.
                                            record = null, carried = null } = {}) {
   // Angelic Technique (3): "The minimum Natural Result of your Strike and Dodge Rolls is 2" - and more beside another.
@@ -15512,7 +15522,9 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     const again = { extraDice, criticalDice, combatRoll, slot, attackingManeuver, minimumNatural, strikeAdapted, strikeCritical, oneCharge, criticalCharge, signatureRoll,
       tailRoll, ultimateRoll, strikeToppled,
       // And which Foundation's it is: what is a Wound Roll's by its Foundation is the second roll's too.
-      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks };
+      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks,
+      // Profile Focus (2)'s "regardless of your Natural Result", an Armed Attack's own, an Urgent Roll, what a Critical Result brings it: the same roll.
+      forceCritical, armedRoll, urgent, criticalParts };
     const clone = () => ((typeof modifiers === "number") ? modifiers : modifiers.map(part => ({ ...part })));
     const spentOn = record ?? {};
     const first = await rollSide(actor, clone(), { ...again, collect, record: spentOn, carried });
@@ -15950,14 +15962,9 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     // Extra Dice like any other, and shown with them: a player counting what they threw
     // does not care which rule put each die in their hand.
     criticalTerms = extra.dice;
-    if (turned) {
-      total += turned;
-      lines.push(criticalMoreLine(turned));
-    }
-    if (onCritical) {
-      total += onCritical;
-      lines.push(onCriticalLine(onCritical));
-    }
+    const brings = criticalBrings({ onCriticalAnswered: turned, onCritical, criticalParts });
+    total += brings.value;
+    lines.push(...brings.lines);
   }
 
   // The additional Base Die's own Critical Result: its Critical Extra Dice - and, the first die scoring none, what a Critical Result brings, once.
@@ -15971,14 +15978,9 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     if (line) lines.push(line);
     if (!outcome) {
       outcome = "critical";
-      if (turned) {
-        total += turned;
-        lines.push(criticalMoreLine(turned));
-      }
-      if (onCritical) {
-        total += onCritical;
-        lines.push(onCriticalLine(onCritical));
-      }
+      const brings = criticalBrings({ onCriticalAnswered: turned, onCritical, criticalParts });
+      total += brings.value;
+      lines.push(...brings.lines);
     }
   }
   if ((againRolled !== null) && (againNatural !== againRolled)) {
@@ -15988,7 +15990,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // Drawn now rather than first, so the Critical Extra Dice are among them.
   lines.unshift(...rolledDice(roll, { rolled, natural, forcedNatural }, groups, criticalTerms));
   // "Each time you score a Critical Result on a Combat Roll" - Evolved Right Eye's Critical Eye. Once a roll.
-  let criticalCharged = false;
+  let criticalCharged = false, chargedRoll = null;
   if (combatRoll && collect && (outcome === "critical")) {
     // An attack's Strike or Wound: its Foundation, for what answers only one's - Archetype Focus (2).
     // And which roll it was - Offensive Design (3)'s Strike or Wound (`strikeOrWound`).
@@ -16001,6 +16003,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
       total += more.total;
       const line = extraDiceLine(more.dice, "Energy Charge (Critical Result)");
       if (line) lines.push(fromOutcome(line));
+      chargedRoll = { value: more.total, line: line ? fromOutcome(line) : null };
     }
     // "If you or an Ally scores a Critical Result" - Dragon of Light (5)'s.
     for (const ally of alliesOnScene(actor).filter(each => !each.system?.defeated && triggersFor(each, ["ally-critical-scored"]).length)) {
@@ -16053,7 +16056,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     rules: { minimumNatural, criticalTarget: aimed, botchUnlessCritical, askedFor,
              // Everything that moves the Natural Result moves the new die's too, as it does an additional Base Die's.
              naturalAdd: (Number(naturalAdd) || 0) + (Number(ownNatural) || 0) + (Number(baseDie?.add) || 0),
-             ...(onCritical ? { onCritical } : {}),
+             ...(onCritical ? { onCritical } : {}), ...(criticalParts.length ? { criticalParts } : {}), ...(chargedRoll ? { chargedRoll } : {}),
              ...(((outcome === "critical") && turned) ? { onCriticalAnswered: turned } : {}), ...(againCritical ? { againCritical: true } : {}),
              // The range this roll was measured against, so Karmic Chance rolls the
              // replacement under it rather than under whichever one it guesses at.
@@ -26969,11 +26972,25 @@ function disarmingOpen(target, attacker) {
 }
 
 /** One branch of an attack's result rewritten - read fresh, written whole. */
-function rewriteBranch(message, uuid, change) {
+async function rewriteBranch(message, uuid, change) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack?.result) return null;
-  return requestEdit(message, { type: "attack", attack: { ...attack, result: { ...attack.result,
-    targets: attack.result.targets.map(branch => (branch.uuid === uuid) ? { ...branch, ...change(branch) } : branch) } } });
+  const targets = attack.result.targets.map(branch => (branch.uuid === uuid) ? { ...branch, ...change(branch) } : branch);
+  const was = attack.result.targets.find(branch => branch.uuid === uuid), now = targets.find(branch => branch.uuid === uuid);
+  const chased = chaseTurned(attack, { dodge: (now?.defense === "dodge") ? [was?.answer, now?.answer] : null });
+  const done = await requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}), result: { ...attack.result, targets } } });
+  if (chased) await postHostileChase(attack, fromUuidSync(attack.attackerUuid));
+  return done;
+}
+
+/**
+ * Whether a roll of an attack's settled again sets its Hostile Chase off: its Strike a Botch Result now, an Opponent's Dodge a Critical Result now -
+ * `strike`, `dodge`: the roll before and after. Once an attack.
+ */
+function chaseTurned(attack, { strike = null, dodge = null } = {}) {
+  if (!attack?.technique?.features?.includes("hostile-chase") || attack.hostileChased || !fromUuidSync(attack.attackerUuid ?? "")) return false;
+  const became = (pair, outcome) => Boolean(pair) && (pair[1]?.outcome === outcome) && (pair[0]?.outcome !== outcome);
+  return became(strike, "botch") || became(dodge, "critical");
 }
 
 /** The Bluff, tried: its once a Round spent, and the Clash at the one who hit them. */
@@ -31374,8 +31391,9 @@ async function cunningDodge(message, target) {
   await requestActorUpdate(target, { [`flags.${SCOPE}.cunningRound`]: roundKey() });
   const extra = new Roll(side.criticalDice || target.system.dice?.criticalDodge?.formula || target.system.dice?.critical?.formula || "1d10");
   await extra.evaluate();
-  const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total);
-  const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Cunning Dodge"))];
+  const brings = criticalBrings(side.rules);
+  const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total + brings.value);
+  const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Cunning Dodge")), ...brings.lines];
   const answer = { ...side, total, outcome: "critical", lines, breakdown: breakdownText(lines, total) };
   const hit = Boolean(branch.automatic) || ((Number(branch.against) || 0) > total);
   await rewriteBranch(message, target.uuid, () => ({ answer, hit }));
@@ -31707,11 +31725,12 @@ async function declareWoundCritical(message, attacker) {
   await requestActorUpdate(attacker, { [`flags.${SCOPE}.bruisingRound`]: roundKey() });
   const extra = new Roll(side.criticalDice || attacker.system.dice?.criticalWound?.formula || attacker.system.dice?.critical?.formula || "1d10");
   await extra.evaluate();
-  const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total);
-  const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Bruising Wound"))];
+  const brings = criticalBrings(side.rules);
+  const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total + brings.value);
+  const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Bruising Wound")), ...brings.lines];
   let wound = { ...side, total, outcome: "critical", lines, breakdown: breakdownText(lines, total) };
   const turned = await criticalTurned(attack, attacker, side, wound, "wound");
-  if (turned.criticalCharged) wound = await chargedWound(attacker, attack, wound);
+  if (turned.criticalCharged && !wound.rules?.chargedRoll) wound = await chargedWound(attacker, attack, wound);
   // Its Damage worked out again as a Re-do Wound works it out (settleWoundAgain - before, a short copy dropped the answers, the extras, an
   // Absolute's half, a Shield's blow and the Intervene).
   await settleWoundAgain(message, attack, result, wound, woundRedoBranches(attack));
@@ -31729,8 +31748,9 @@ async function artfulParry(message, target) {
   await requestActorUpdate(target, { [`flags.${SCOPE}.artfulRound`]: roundKey() });
   const extra = new Roll(side.criticalDice || target.system.dice?.criticalStrike?.formula || target.system.dice?.critical?.formula || "1d10");
   await extra.evaluate();
-  const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total);
-  const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Artful Strike"))];
+  const brings = criticalBrings(side.rules);
+  const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total + brings.value);
+  const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Artful Strike")), ...brings.lines];
   const answer = { ...side, total, outcome: "critical", lines, breakdown: breakdownText(lines, total) };
   const hit = Boolean(branch.automatic) || ((Number(branch.against) || 0) > total);
   await rewriteBranch(message, target.uuid, () => ({ answer, hit }));
@@ -31755,12 +31775,11 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
   if (artful ? (!artfulOpen(attacker, side) || artfulRefused(attacker)) : criticalStrikeRefused(attacker)) return;
   const extra = new Roll(side.criticalDice || attacker.system.dice?.critical?.formula || "1d10");
   await extra.evaluate();
-  const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total);
+  const brings = criticalBrings(side.rules);
+  const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total + brings.value);
   const lines = [...withoutOutcome(side.lines ?? []),
-    fromOutcome(diceLine(extra, artful ? "Critical - Artful Strike" : "Critical - Evolved Right Eye"))];
+    fromOutcome(diceLine(extra, artful ? "Critical - Artful Strike" : "Critical - Evolved Right Eye")), ...brings.lines];
   const strike = { ...side, total, outcome: "critical", lines, breakdown: breakdownText(lines, total) };
-  // Critical Point (2)'s doubling, on a Strike declared a Critical Result as on one rolled.
-  if (attack.primed) primedCritical(attacker, strike);
   const used = attacker.getFlag(SCOPE, "criticalDeclared") ?? {};
   const encounter = game.combat?.id ?? "none";
   if (artful) await requestActorUpdate(attacker, { [`flags.${SCOPE}.artfulRound`]: roundKey() });
@@ -39089,15 +39108,6 @@ function slotWritten(slot) {
   return (adds.length === 1) ? partWritten(adds[0]) : undefined;
 }
 
-/** Critical Point (2)'s 2(T) more on a Strike Roll that came out a Critical Result. */
-function primedCritical(attacker, strike) {
-  if (strike?.outcome !== "critical") return;
-  const more = 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1);
-  strike.total += more;
-  strike.lines = [...(strike.lines ?? []), partLine({ label: "Critical Point (Critical)", written: "+2(T)", value: more })];
-  strike.breakdown = breakdownText(strike.lines, strike.total);
-}
-
 /**
  * "A Ki Wager equal to or exceeding 1/4 of your Max Capacity" (rounded down) - in Ki or in Life, as Jolt Counter's reads it.
  */
@@ -39427,10 +39437,7 @@ export function attackPreview(actor, attack) {
   const signature = effectSignature(actor, attack);
   const preview = { targets: [], strikeExtra: [], woundExtra: [], ...attack };
   // As its Strike is rolled (rollAttack): Divine Armament's dice and those its declaration put on it beside the Strike's own.
-  const armament = armamentFormula(actor, preview);
-  const strikeDice = (armament || preview.momentDice?.strike?.length) ? [{ label: "Extra dice", formula: tierDice(actor, "strike") },
-    { label: "Divine Armament", formula: armament },
-    ...(preview.momentDice?.strike ?? []).map(die => ({ label: die.source || "On this attack", formula: die.formula }))].filter(group => group.formula) : null;
+  const strikeDice = attackStrikeDice(actor, preview);
   return {
     strike: { base: baseDieFormula(actor, "strike"), dice: combatDiceGroups(actor, strikeDice, "strike", signature),
       // And Violent Monster's against a lower Threshold, a Technique's against each target (Long Range...), as the Strike Roll's window.
@@ -39727,6 +39734,8 @@ async function resolveAttackWork(message, attack) {
     // A Signature Technique's: its own dice and Critical Target (a Custom Buff's). Its Adaptation Points are a Wound Roll's alone.
     signatureRoll: effectSignature(attacker, attack),
     forceCritical: Boolean(attack.profileCritical),
+    // Critical Point (2): "Double this bonus if you score a Critical Result on the Strike Roll" - 2(T) more on it.
+    ...(attack.primed ? { criticalParts: [{ label: "Critical Point (Critical)", written: "+2(T)", value: 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1) }] } : {}),
     ...(chargedCritical ? { criticalTarget: 5 } : ((ownCritical || tactics) ? { criticalTarget: Math.max(DBUCharacterData.CRITICAL_TARGET_MIN,
       (Number(attacker.system.criticalTarget) || 10) + ownCritical - tactics) } : {})),
     // A Weapon's own against one suffering from what it names (`weapon.criticalVs`): the lower of the two.
@@ -39754,8 +39763,6 @@ async function resolveAttackWork(message, attack) {
     }
     await requestActorUpdate(attacker, { "system.absoluteAttacksThisRound": made + 1 });
   }
-  // Critical Point (2): "Double this bonus if you score a Critical Result on the Strike Roll" - 2(T) more on it.
-  if (attack.primed) primedCritical(attacker, strike);
   // Critical Specialist (2), (3): an Armed Attack's Critical Strike - asked; settled again, as it was answered.
   const critSpecialist = await criticalSpecialistFor(attacker, attack, strike);
 
@@ -42111,7 +42118,8 @@ function woundDice(attacker, attack) {
     ...(armamentFormula(attacker, attack) ? [{ label: "Divine Armament", formula: armamentFormula(attacker, attack) }] : []),
     // Barrier Blow: "Apply your Base Die an additional time to the Wound Roll" - its Critical Result read in rollSide (`baseAgain`).
     ...(profileFor(attack)?.woundBaseDieAgain ? [{ label: "Base Die again", baseAgain: true, formula: baseDieFormula(attacker, "wound") }] : []),
-    { label: "Extra dice", formula: tierDice(attacker, "wound") },
+    // None under an Impediment: "Do not apply your Tier of Power Extra Dice".
+    ...((extraTimes(attacker, "wound", effectSignature(attacker, attack)) < 0) ? [] : [{ label: "Extra dice", formula: tierDice(attacker, "wound") }]),
     { label: "Energy charges", formula: energyChargeDice(attacker, attack) },
     ...phantomEdgeDice(attacker, attack),
     ...scholarsDice(attacker, attack)
@@ -42295,7 +42303,8 @@ function profileSoakIgnored(attacker, attack) {
  * where nobody saw them.
  */
 function awaitsFollowUps(attack) {
-  return Boolean(profileFor(attack)?.followUps)
+  // Not the attack come back at its own maker: its Additional Strikes were the first's (Hostile Chase).
+  return Boolean(profileFor(attack)?.followUps) && !attack.chaseCard
     && anyoneHit(attack)
     && !attack.result?.wound
     && !attack.result?.followUps;
@@ -42650,7 +42659,7 @@ async function postHostileChase(attack, attacker) {
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: attacker }), content: "",
     flags: { [SCOPE]: { [RESPONDABLE_FLAG]: false, [ATTACK_FLAG]: {
       ...attack,
-      hostileChased: true,
+      hostileChased: true, chaseCard: true,
       maneuverName: `${attack.maneuverName} (Hostile Chase)`,
       targets: [{ uuid: attacker.uuid, name: attacker.name }],
       targetUuid: attacker.uuid, targetName: attacker.name,
@@ -42859,6 +42868,13 @@ async function rollAttackWoundWork(message, attack) {
     // Strike did.
     criticalCharge: attack.criticalCharged ? "" : energyChargeDice(attacker, { ...attack, energyCharges: 1 }),
     urgent: Boolean(attack.urgentWound || attack.urgentRolls),
+    criticalParts: [
+      // Wrath of the Dragon (1): "Increase the Dice Score of your Wound Roll by 2(T) if you scored a Critical Result on that Wound Roll."
+      ...((attacker.system.effects?.slots?.["wrath.criticalWound"] === true) ? ["Wrath of the Dragon"] : []),
+      // Brutal Kata (2): "If you score a Critical Result on your Wound Roll for an Attacking Maneuver made with your Focused
+      // Foundation, increase your Wound Roll for that Attacking Maneuver by 2(T)."
+      ...(brutal ? ["Brutal Kata (Critical)"] : [])
+    ].map(label => ({ label, written: "+2(T)", value: 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1) })),
     // Cutting: "on the Wound Roll, the Critical Target is 5 (ignoring the usual limit)."
     // The usual limit is the floor a character's own Critical Target is held to when it
     // is derived, so a stated one goes in as written rather than through it.
@@ -42879,21 +42895,7 @@ async function rollAttackWoundWork(message, attack) {
   // Its parts read once, before what it spends is spent (Overwhelm, Concentrated Ki): the second is the same Wound Roll, a Critical Result's own on it too.
   const madeOf = woundParts(attacker, attack), spentOn = {};
   const rollWound = async (options = { ...woundOptions, record: spentOn }) => {
-    let wound = await rollSide(attacker, madeOf.map(part => ({ ...part })), options);
-    // Wrath of the Dragon (1): "Increase the Dice Score of your Wound Roll by 2(T) if you scored a Critical Result on that Wound
-    // Roll."
-    if (wound && (wound.outcome === "critical") && (attacker.system.effects?.slots?.["wrath.criticalWound"] === true)) {
-      const value = 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1);
-      wound = { ...wound, total: (Number(wound.total) || 0) + value,
-        lines: [...(wound.lines ?? []), partLine({ label: "Wrath of the Dragon", written: "+2(T)", value })] };
-    }
-    // Brutal Kata (2): "If you score a Critical Result on your Wound Roll for an Attacking Maneuver made with your Focused
-    // Foundation, increase your Wound Roll for that Attacking Maneuver by 2(T)."
-    if (wound && (wound.outcome === "critical") && brutal) {
-      const value = 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1);
-      wound = { ...wound, total: (Number(wound.total) || 0) + value,
-        lines: [...(wound.lines ?? []), partLine({ label: "Brutal Kata (Critical)", written: "+2(T)", value })] };
-    }
+    const wound = await rollSide(attacker, madeOf.map(part => ({ ...part })), options);
     return wound;
   };
   let wound = await rollWound();

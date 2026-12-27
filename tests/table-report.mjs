@@ -73,7 +73,7 @@ const DATA = { BASE_DIE: "1d10", BOTCH_PENALTY: 2 };
 const tools = { DBUCharacterData: DATA, fromOutcome, withoutOutcome, partLine: line => ({ kind: "part", ...line }), noteLine: text => ({ kind: "note", source: text }),
   diceLine: (roll, label) => ({ kind: "dice", label, value: roll.total }), keepTheFirstRoll: async () => false, breakdownText: () => "", LUCKY: 0,
   applySlot: (slots, key, base) => base + (slots?.[key]?.add ?? 0), luckyHigher: async () => false };
-const roller = new Function(...Object.keys(tools), `${["swapBaseRow", "isSwapRow", "shiftNatural", "rerollBaseDie", "criticalMoreLine", "onCriticalLine", "applyAfterTheFact"].map(source).join("\n")}
+const roller = new Function(...Object.keys(tools), `${["swapBaseRow", "isSwapRow", "shiftNatural", "rerollBaseDie", "criticalBrings", "criticalMoreLine", "onCriticalLine", "applyAfterTheFact"].map(source).join("\n")}
 return { rerollBaseDie, applyAfterTheFact };`)(...Object.values(tools));
 const actor = { system: { criticalTarget: 10, botchRange: 1, dice: { critical: { formula: "1d10" } }, botch: { penalty: 2 } } };
 // 6 on the die, 20 more: 26. A Karmic Effect's 1d6 - 4 -, then Karmic Chance's 8 in place of the 6.
@@ -90,6 +90,20 @@ Roll.next = [10, 7];
 const kept = await roller.applyAfterTheFact(actor, critical, { slots: {}, queue: [{ verb: "reroll", forced: true }] });
 check("what answered a Critical Result goes with it, its row and its value, and comes back with another",
   [lost.total, lost.lines.some(line => line.label === "Critical, more"), kept.total, kept.lines.filter(line => line.label === "Critical, more").length], [24, false, 42, 1]);
+// Wrath of the Dragon (1)'s 2(T) on a Critical Wound Roll, and the Energy Charge it applied: gone with it, back with another - and with one declared so.
+{
+  const parts = { criticalParts: [{ label: "Wrath of the Dragon", value: 4 }], chargedRoll: { value: 6, line: fromOutcome({ kind: "dice", label: "Energy Charge", value: 6 }) } };
+  const wound = { natural: 10, beforeOutcome: 30, total: 47, outcome: "critical", lines: [fromOutcome({ kind: "part", label: "Wrath of the Dragon", value: 4 }), parts.chargedRoll.line], rules: parts };
+  Roll.next = [4];
+  const off = await roller.applyAfterTheFact(actor, wound, { slots: {}, queue: [{ verb: "reroll", forced: true }] });
+  Roll.next = [10, 7];
+  const still = await roller.applyAfterTheFact(actor, wound, { slots: {}, queue: [{ verb: "reroll", forced: true }] });
+  Roll.next = [7];
+  const declared = await roller.applyAfterTheFact(actor, { natural: 5, beforeOutcome: 25, total: 25, outcome: "", lines: [], rules: { criticalParts: parts.criticalParts } }, { slots: {}, queue: [{ verb: "declareCritical", label: "x" }] });
+  const rows = side => side.lines.filter(line => ["Wrath of the Dragon", "Energy Charge"].includes(line.label)).length;
+  check("what a Critical Result brings a Wound Roll, on every way of settling it again", [off.total, rows(off), still.total, rows(still), declared.total, rows(declared)], [24, 0, 47, 2, 36, 1]);
+  check("nothing puts a Critical Result's own on a roll from outside it", [CHAT.includes("primedCritical"), (CHAT.match(/criticalBrings\(side\.rules\)/g) ?? []).length], [false, 5]);
+}
 check("... and is kept with the roll for that", [CHAT.includes('...(((outcome === "critical") && turned) ? { onCriticalAnswered: turned } : {}),'),
   (CHAT.match(/lines\.push\(partLine\(\{ label: "Critical, more"/g) ?? []).length], [true, 0]);
 check("a Natural Result moved by anything comes out of the total with the die it was on, and moves the new one",

@@ -236,6 +236,12 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
       [null, ["1d4", "1d8", "1d6"], ["1d8"]]);
     const chases = text.match(/if \(chased\) await postHostileChase\(attack, attacker\);/g) ?? [];
     check("Hostile Chase on every Strike Roll of it: the first, Homing, Focused Strike, Majin Mishaps, the additional ones", chases.length, 5);
+    const from = text.indexOf("function chaseTurned(");
+    const turned = (rolls, attack = {}) => new Function("fromUuidSync", `${text.slice(from, text.indexOf("\n}\n", from) + 3)}; return chaseTurned;`)(() => ({}))(
+      { attackerUuid: "A", technique: { features: ["hostile-chase"] }, ...attack }, rolls);
+    const pair = (before, after) => [{ outcome: before }, { outcome: after }];
+    check("... and on one rolled again: a Strike a Botch now, a Dodge a Critical now - once, and not what it was already", [turned({ strike: pair("", "botch") }), turned({ dodge: pair("", "critical") }),
+      turned({ strike: pair("botch", "botch") }), turned({ dodge: pair("critical", "") }), turned({ strike: pair("", "botch") }, { hostileChased: true }), turned({})], [true, true, false, false, false, false]);
   }
 
   // Deeper Enhancement bought twice: a clock for each stack, and cast again it is what was bought, not added.
