@@ -3253,7 +3253,8 @@ export async function payFromStore(actor, maneuver, declared, price) {
   const { canPayAttack, drainStore } = await import("./gear.mjs");
   const store = drainStore(actor.items);
   // "An Unarmed Energy or Magic Attacking Maneuver": none made with a Weapon.
-  if (declared.weapon && !declared.weapon.unarmed) {
+  // (A borrowed Category - Elemental (Earth)'s - is no Weapon in hand: it has no `itemId`.)
+  if (declared.weapon?.itemId && !declared.weapon.unarmed) {
     if (declared.costPool !== "sk") return false;
     ui.notifications.warn(`${actor.name}: ${store?.name ?? "the Stored Ki"} pays for Unarmed attacks only.`);
     return null;
@@ -9607,7 +9608,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // the Guard Down Combat Condition against this Attacking Maneuver." Opened beside the attack,
   // to be settled before it is answered - against each it was aimed at.
   const concealedKey = `round:concealed.${weaponItem?.id ?? ""}`;
-  if (card && targetActor && declared?.weapon?.concealed
+  if (card && targetActor && declared?.weapon?.concealed && !declared.weapon.unarmed
     && !(actor.system.usedManeuvers ?? []).includes(concealedKey)) {
     if (game.combat?.started) {
       await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), concealedKey] });

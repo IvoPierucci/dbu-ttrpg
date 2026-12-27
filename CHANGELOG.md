@@ -108,6 +108,11 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Energy-Suction Device** pays for Unarmed attacks only. **Throwing Technique** asks for the Throwing Weapon to be in hand.
 - A Signature Technique at a **Feature** or a **God Meteor** has its Backlash, Stat Drain and the rest too.
 
+- **Buttons on a card the GM's client posted** work when a player presses them: Binding's Squeeze, an upkeep's Stop and Shrink, Holding Back kept or lost, a Stress Test rerolled, Fake
+  Death, Lifeforce, and every card of the kind. The price was paid and nothing came of it.
+- **Wild Round**'s Wild Cards lost, and what pays an upkeep, are asked on the player's screen, not the GM's.
+- **Concealed** is for Armed attacks: an Integrated Weapon used as Unarmed opens no Clash. Deflect's preview counts the Power Shot.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

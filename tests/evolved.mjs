@@ -415,7 +415,7 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   check("no button of an attack not rolled yet drawn past where such a card stops", [stops > 0, drawn.indexOf("stepInButtons(") < stops, unseen], [true, true, []]);
   check("a Botch or a Critical Result taken after the roll: once an Encounter each, the Botch offered on a Strike that hit too, its Energy Charge on the attack",
     [CH.includes('slot: "strike.declareBotch", roll: "Strike Roll", verb: "declareBotch", perEncounter: true'), CH.includes('slot: "wound.declareCritical", roll: "Wound Roll", verb: "declareCritical", perEncounter: true'),
-      CH.includes("for (const effect of found.options.filter(each => each.wonToo)) {"), CH.includes("energyCharges: (Number(turned.energyCharges ?? attack.energyCharges) || 0) + given.charge")], [true, true, true, true]);
+      CH.includes("for (const effect of found.options.filter(each => each.wonToo)) {"), CH.includes("energyCharges: chargesHeld(attack, (Number(turned.energyCharges ?? attack.energyCharges) || 0) + given.charge)")], [true, true, true, true]);
   check("a flag's effect named by its own name (Frenzied Assault's Clash said \"Exploit\"), a Clash lost asked of what wins it, an Ally's place taken on an attack's card, stacks back with what is not taken",
     [CH.includes('if (typeof slot !== "boolean") return "Exploit";'), CH.includes("|| await lostClashWon(clash, challenger, defender,"), CH.includes("    stepInButtons(message, container, attack);\n"),
       UM.includes("const [stack, many] = String(getTrait(maneuver.id)?.stacksCost")], [true, true, true, true]);

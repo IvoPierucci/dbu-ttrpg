@@ -2014,6 +2014,9 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   const actorOf = cards => ({ name: "Sereh", items: cards, getFlag: (scope, key) => flags[key], setFlag: async (scope, key, value) => { flags[key] = value; },
     unsetFlag: async (scope, key) => { delete flags[key]; }, updateEmbeddedDocuments: async () => [] });
   opened = [];
+  // Nobody else at the table: their player's screen is this one.
+  const usersWere = globalThis.game.users;
+  globalThis.game.users = Object.assign([], { activeGM: globalThis.game.user });
   await CH.wildCards(actorOf([card("a"), card("b"), card("c")]), "pick");
   const pick = opened.at(-1);
   // Wild Round's end: two of three lost - the third box shut once two are ticked.
@@ -2026,6 +2029,7 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   lose.render(null, { element: { querySelectorAll: () => boxes } });
   boxes[0].checked = true; boxes[0].listeners.forEach(fn => fn());
   boxes[1].checked = true; boxes[1].listeners.forEach(fn => fn());
+  globalThis.game.users = usersWere;
   check("one Wild Card picked entering it: a choice of one (radios), not boxes; two lost: boxes, the rest shut once two are ticked",
     [(pick.content.match(/type="radio"/g) ?? []).length, /type="checkbox"/.test(pick.content), pick.content.includes("Choose one"),
      (lose.content.match(/type="checkbox"/g) ?? []).length, boxes.map(each => each.disabled)],

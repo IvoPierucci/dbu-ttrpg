@@ -303,6 +303,8 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's eleventh pass, several players at one table. For whoever writes code: a button on a card writes its flag with `setCardFlag(message, KEY, value)`
+  (chat.mjs; its key in `cardFlags`), never `message.setFlag` - a player may not write a card the GM's client posted. Not tried in Foundry with two people.
 - **2026-12-27 (Ivo's Claude):** the review's tenth pass: every way an attack through a Signature Technique ends, and the gear, the United Attack and the Fusions' texts. Left: the Key and
   Handcuff's locks, Capsules with Vehicles, the environment Apparel and fusion-make.mjs's numbers. Not tried in Foundry.
 - **2026-12-27 (Ivo's Claude):** the review's ninth pass: the Signature Advantages and Disadvantages, the gear and the Unique Abilities left, the God Maneuvers. For whoever writes code: what

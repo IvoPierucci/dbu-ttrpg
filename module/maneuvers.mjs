@@ -5016,7 +5016,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
         wagerPool: () => ({ use: "wager", amount: typedWager(), lifeWager: lifeAllowed(), title: "the Ki Wager" }),
         costPool: () => ({ use: "cost", amount: pickedCost(), evilResource: evilPoints, foundation: pickedFoundation(),
           // The Stored Ki for an Unarmed attack alone.
-          store: (maneuver?.attacking && !root.querySelector('select[name="awWeapon"]')?.value) ? suctionStore : null, title: "the Ki Point Cost" })
+          store: (maneuver?.attacking && /^$|\|unarmed$/.test(root.querySelector('select[name="awWeapon"]')?.value ?? "")) ? suctionStore : null, title: "the Ki Point Cost" })
       });
     },
     buttons: [

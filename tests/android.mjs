@@ -162,7 +162,7 @@ function dbuFiles(folder) {
   check("Weird Dance: Ki Points and Capacity, the Capacity alone of one protected", [await dance(false), await dance(true)], [[25, 5], [30, 5]]);
   const squeeze = async guarded => {
     const who = target(guarded), env = world(who);
-    await new Function(...Object.keys(env), `${source(CHAT, "squeeze")}\nreturn squeeze;`)(...Object.values({ ...env, fromUuidSync: () => user }))({ getFlag: () => ({ binderUuid: "U", itemId: "i" }), setFlag: async () => {} }, { ki: 1, life: 10, volley: false });
+    await new Function(...Object.keys(env), `const setCardFlag = async () => {};\n${source(CHAT, "squeeze")}\nreturn squeeze;`)(...Object.values({ ...env, fromUuidSync: () => user }))({ getFlag: () => ({ binderUuid: "U", itemId: "i" }), setFlag: async () => {} }, { ki: 1, life: 10, volley: false });
     return who.system.ki.value;
   };
   check("Psycho Thread: half the Life Points lost, none off one protected", [await squeeze(false), await squeeze(true)], [25, 30]);

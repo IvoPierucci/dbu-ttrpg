@@ -102,5 +102,17 @@ check("nobody listed as an Opponent for not being an Ally", CHAT.split("\n").fil
   check("a piece broken goes that way", GEAR.includes("if ((actor.isOwner === false) || Array.isArray(changes.items)) {"), true);
 }
 
+// A card's own marks, by whoever pressed its button (2026-12-27): on a card the GM's client posted a player's write was refused, its price paid.
+{
+  const straight = CHAT.split("\n").filter(line => /\b(message|card)\.setFlag\(SCOPE, (?!CLASH_FLAG|ATTACK_FLAG|MOMENT_FLAG|RESPONSES_FLAG|KARMIC_FLAG|OOS_OFFERS_FLAG|OOS_TAKEN_FLAG|SCAN_FLAG|DECLARATION_FLAG|INSTANTS_ON_FLAG|INSTANTS_PLAYED_FLAG|MANEUVER_USE_FLAG|key,|request\.key)[A-Z_]+_FLAG/.test(line));
+  check("no card's mark written straight", straight.map(line => line.trim().slice(0, 100)), []);
+  const at = CHAT.indexOf("export function setCardFlag("), stop = CHAT.indexOf("\n}\n", at) + 3;
+  const went = [];
+  const run = (author, gm) => new Function("SCOPE", "game", "requestEdit", `${CHAT.slice(at, stop).replace("export ", "")}; return setCardFlag;`)("dbu-ttrpg", { user: { isGM: gm } }, (message, request) => went.push(request.type))(
+    { isAuthor: author, setFlag: () => went.push("written") }, "bind", {});
+  run(true, false); run(false, true); run(false, false);
+  check("one's own, or by the GM, written; another's relayed", went, ["written", "written", "cardFlag"]);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

@@ -1108,6 +1108,8 @@ export function registerCombatHooks() {
 
   Hooks.on("deleteCombat", async combat => {
     if (!game.users.activeGM || (game.users.activeGM !== game.user)) return;
+    // What a Signature Technique that missed was still to do to its maker (a Strike again nobody made).
+    await (await import("./chat.mjs")).concludeWaiting();
     // Switch to a Hero (2): "until the end of the Combat Encounter".
     await (await import("./chat.mjs")).heroSwitchEnds();
 

@@ -107,7 +107,8 @@ const CH = read("module", "chat.mjs"), RT = read("module", "effects", "moments-r
 check("an effect's Ki price: payEffectKi at each place that pays one; the amount windows' chip; affordability by any pool",
   [(CH.match(/await payEffectKi\(/g) ?? []).length >= 18, (CH.match(/kiPay: true/g) ?? []).length >= 6,
    CH.includes('payer ? kiChipHtml("amountPool") : ""}<span class="dbu-amount-of">of ${max}</span></div>${'),
-   CH.includes("const paidUp = !short && canPayKi(actor, cost) && await payEffectKi(actor, cost, { reason: `${item.name} - kept up` });"),
+   CH.includes("const pool = (!short && canPayKi(actor, cost)) ? await upkeepPool(actor, cost, item.name) : null;")
+     && CH.includes("const paidUp = Boolean(pool) && await payEffectKi(actor, cost,"),
    !CH.includes('"system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost')],
   [true, true, true, true, true]);
 check("a Triggered effect's script spending Ki: its price asked and paid elsewhere where chosen - an Automatic one's a loss",

@@ -8,7 +8,7 @@ import { hasRace, karmaAvailable, racesOf } from "./fusion.mjs";
 import { DANCE_CARD, DANCE_SIDE, danceFuse, danceMishap, danceOutcome, danceRoll, settleDanceSide } from "./fusion-dance.mjs";
 import { renderKiSync } from "./fusion-of-ki.mjs";
 import { staminaLeft, staminaToStay, thresholdLines } from "./adversary.mjs";
-import { canPayKi, kiChipHtml, kiHeldMost, kiPoolFor, payKi, setKiChip, wireKiChips } from "./ki-pools.mjs";
+import { canPayKi, kiChipHtml, kiHeldMost, kiPayers, kiPoolFor, payKi, setKiChip, wireKiChips } from "./ki-pools.mjs";
 import { desperationCost, desperationEffect, desperationHolders, payDesperation } from "./desperation.mjs";
 import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, opponentsWithin, SPHERE_RADIUS, withinGuidance } from "./guidance.mjs";
 import { entryEffectLine, plainText, slotEffectLine } from "./racial.mjs";
@@ -453,6 +453,7 @@ function applyRequest(request) {
     case "slammed": return game.messages.get(request.messageId)?.update({ flags: { [SCOPE]: { slammed: { [dealtKey(request.uuid)]: true } } } });
     // What its maker said to having hit (answerHit): asked and spent once, whoever's client rolls the Wound.
     case "hitAnswer": return game.messages.get(request.messageId)?.setFlag(SCOPE, "hitAnswer", request.answer);
+    case "cardFlag": return cardFlags().includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, request.value) : null;
     case "techniqueConcluded": { const card = game.messages.get(request.messageId); return techniqueConcluded(card, card?.getFlag(SCOPE, ATTACK_FLAG)); }
     case "releaseHeldDefeat": return import("./combat.mjs").then(({ releaseFinalChance }) => releaseFinalChance(fromUuidSync(request.actorUuid)));
     case "attackConcluded": {
@@ -801,6 +802,8 @@ export async function lockOn(placer, item, target) {
   const most = Number(getTrait(lock.condition)?.maxStacks ?? Infinity);
   const had = Number(target.system.conditions?.[lock.condition]) || 0;
 
+  // Another's, with no GM to write it: said, and the Item kept.
+  if (!target.isOwner && !game.users.activeGM) return changeLost(target);
   const data = item.toObject();
   delete data._id;
   data.system.equipped = true;
@@ -1394,6 +1397,18 @@ async function setWildOn(actor, cards, ids) {
  * Card" - the user's, 2026-12-12, all three could be ticked at once and then none was had); more, the rest shut once that many are ticked.
  */
 async function pickWildCards(actor, title, cards, count) {
+  // On their player's screen - the turn's end runs on the GM's: one after another there.
+  const player = playerOf(actor);
+  if (player && (player !== game.user)) {
+    const ids = [];
+    while (ids.length < count) {
+      const id = await askPlayerChoice(actor, `${actor.name}: ${title}${(count > 1) ? ` (${ids.length + 1} of ${count})` : ""}`,
+        cards.filter(card => !ids.includes(card.id)).map(card => ({ value: card.id, label: card.name })));
+      if (!id) return [];
+      ids.push(id);
+    }
+    return ids;
+  }
   const escape = Handlebars.escapeExpression;
   const one = count === 1;
   const picked = await foundry.applications.api.DialogV2.wait({
@@ -3752,8 +3767,10 @@ export async function postFeatureAttack(actor, maneuver, declared, charges = 0) 
   // Through a Signature Technique, and over with it - hit automatically, no roll: what it does to its user.
   if (maneuver.signature && !maneuver.signatureTechnique) {
     const { profile: id = "", foundation = "", advantages = [], weapon = null, featureChoices = null } = declared ?? {};
-    await techniqueAfterCard(actor, { maneuverName: maneuver.name, targetName: "the Feature",
-      technique: techniqueAttack(actor, maneuver, { profile: id, foundation, advantages, weapon, charges, featureChoices }, { targets: [], shaken: [] }) });
+    const made = { maneuverName: maneuver.name, targetName: "the Feature",
+      technique: techniqueAttack(actor, maneuver, { profile: id, foundation, advantages, weapon, charges, featureChoices }, { targets: [], shaken: [] }) };
+    await techniqueAfterCard(actor, made, { declared: true });
+    await techniqueAfterCard(actor, made);
   }
   return card;
 }
@@ -5453,6 +5470,19 @@ export async function endGrapple(grappler, grappled) {
 }
 
 /**
+ * What a card keeps of its own - whether it was used, what was picked on it - written by whoever pressed its button: a card is its author's to
+ * write, so on one the GM's client posted (a turn's upkeep, a Clash settled there) a player's is relayed (requestEdit). Pressed by them it failed,
+ * the price paid already (found 2026-12-27).
+ */
+export function setCardFlag(message, key, value) {
+  if (message.isAuthor || game.user.isGM) return message.setFlag(SCOPE, key, value);
+  return requestEdit(message, { type: "cardFlag", key, value });
+}
+
+/** The keys it may be. */
+const cardFlags = () => [REGULATED_FLAG, UPKEEP_FLAG, BIND_FLAG, COOK_FLAG, REPAIR_FLAG, GAMBLE_FLAG, ADVENTURING_FLAG, MATERIALIZE_FLAG, PENDING_ROLL_FLAG, CREATE_FLAG, CRYSTAL_FLAG, FORGE_FLAG, TOSS_FLAG, FAKE_DEATH_FLAG, LIFEFORCE_FLAG, TEMPERAMENT_FLAG, STRESS_FLAG, METEOR_HIT_FLAG, SEAL_FLAG, DOWN_BURST_FLAG];
+
+/**
  * Apply an edit directly when we may, and ask the GM to when we may not.
  *
  * A ChatMessage can only be edited by whoever posted it - unlike an Actor, it carries
@@ -6317,7 +6347,7 @@ async function repairGear(message, repair) {
   const actor = fromUuidSync(repair.actorUuid);
   // A Vehicle beside them (vehicles.mjs): its Life Points, 2d10(bT) plus Craft (Vehicles).
   if (repair.kind === "vehicle") {
-    await message.setFlag(SCOPE, REPAIR_FLAG, { ...repair, applied: true });
+    await setCardFlag(message, REPAIR_FLAG, { ...repair, applied: true });
     const done = actor ? await (await import("./vehicles.mjs")).repairVehicle(actor, repair.itemId) : null;
     if (!done) return ui.notifications.warn(`${repair.itemName} is gone.`);
     return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), rolls: [done.roll],
@@ -6328,7 +6358,7 @@ async function repairGear(message, repair) {
     ui.notifications.warn(`${repair.itemName} is gone.`);
     return;
   }
-  await message.setFlag(SCOPE, REPAIR_FLAG, { ...repair, applied: true });
+  await setCardFlag(message, REPAIR_FLAG, { ...repair, applied: true });
   const crafted = item.system.crafted;
   if (repair.kind === "weapon") {
     const baseTier = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
@@ -6401,7 +6431,7 @@ async function settleGamble(message, gamble, made) {
     const fighting = Boolean(game.combat?.combatants?.some(entry => entry.actor?.uuid === actor.uuid));
     await say(fighting ? "Defeated - dies if still Defeated at the end of this Combat Encounter." : "Defeated, and dies.");
   }
-  await message.setFlag(SCOPE, GAMBLE_FLAG, { ...gamble, applied: true, done });
+  await setCardFlag(message, GAMBLE_FLAG, { ...gamble, applied: true, done });
 }
 
 /** Take a Gamble back: the Life and Ki it found, and its note. */
@@ -6488,7 +6518,7 @@ function renderAdventuring(message, html) {
 async function settleAdventuring(message, adventuring) {
   const actor = fromUuidSync(adventuring.actorUuid);
   if (!actor) return;
-  await message.setFlag(SCOPE, ADVENTURING_FLAG, { ...adventuring, applied: true });
+  await setCardFlag(message, ADVENTURING_FLAG, { ...adventuring, applied: true });
   const said = [];
   if (adventuring.share) {
     const { regainedShare } = await import("./adventure.mjs");
@@ -6588,7 +6618,7 @@ function renderRegulated(message, html) {
     button.className = "dbu-clash-button";
     button.textContent = label;
     button.addEventListener("click", async () => {
-      await message.setFlag(SCOPE, REGULATED_FLAG, { ...regulated, applied: true });
+      await setCardFlag(message, REGULATED_FLAG, { ...regulated, applied: true });
       if (keep && actor) await setResource(actor, "holdingback", regulated.stacks);
       await settledNote(message, keep ? `${actor?.name} keeps Holding Back.` : `${actor?.name} stops Holding Back.`,
         { to: actor });
@@ -6634,7 +6664,7 @@ async function settleCook(message, cook, made) {
     }
     await say(`A hearty Meal: ${said.join(", ")}.`);
   }
-  await message.setFlag(SCOPE, COOK_FLAG, { ...cook, applied: true, done });
+  await setCardFlag(message, COOK_FLAG, { ...cook, applied: true, done });
 }
 
 /** Take a Meal back: each diner's Hunger as it was, and its note. */
@@ -6645,6 +6675,19 @@ async function unsettleCook(cook) {
     if (diner) await setCondition(diner, "hunger", hunger);
   }
   await dropNotes(cook.done);
+}
+
+/**
+ * What pays an upkeep, asked of whoever plays them: it comes due on the GM's client, as the turn begins. "ask": theirs here, the chip's window as
+ * ever; "" put away.
+ */
+async function upkeepPool(actor, cost, name) {
+  const player = playerOf(actor);
+  if (!player || (player === game.user)) return "ask";
+  const payers = kiPayers(actor, { amount: cost, capacity: cost }).filter(each => each.ok);
+  if (payers.length < 2) return payers[0]?.id ?? "ask";
+  return await askPlayerChoice(actor, `${actor.name}: ${name} - kept up for ${cost}`, [...payers.map(each => ({ value: each.id, label: `${each.name ?? each.label ?? each.id} (${each.left})` })),
+    { value: "none", label: "Not kept up" }]).then(picked => ((picked && (picked !== "none")) ? picked : ""));
 }
 
 /**
@@ -6703,7 +6746,8 @@ export async function upkeepUniques(actor) {
     const short = game.combat?.started && ((allActions && !left) || (fixedActions && (left < fixedActions)));
     // Kept up by what pays it (the user's, 2026-11-28): anything that could, the chip's window asked; none, or put away, it ends.
     const pools = poolSnapshot(actor);
-    const paidUp = !short && canPayKi(actor, cost) && await payEffectKi(actor, cost, { reason: `${item.name} - kept up` });
+    const pool = (!short && canPayKi(actor, cost)) ? await upkeepPool(actor, cost, item.name) : null;
+    const paidUp = Boolean(pool) && await payEffectKi(actor, cost, { reason: `${item.name} - kept up`, ...((pool === "ask") ? {} : { pool }) });
     const paidFrom = paidUp ? paidSince(actor, pools) : null;
     if (!paidUp) {
       if (item.system.unique.binds) await releaseBinding(actor, item);
@@ -6781,7 +6825,7 @@ function renderUpkeep(message, html) {
   button.addEventListener("click", async () => {
     button.disabled = true;
     const item = actor?.items?.get(upkeep.itemId);
-    await message.setFlag(SCOPE, UPKEEP_FLAG, { ...upkeep, stopped: true });
+    await setCardFlag(message, UPKEEP_FLAG, { ...upkeep, stopped: true });
     if (!actor) return;
     // Each to what paid it - Divine Ki, the Narrative Stamina.
     if (upkeep.paidFrom) await regainRefund(actor, upkeep.paidFrom);
@@ -6790,7 +6834,7 @@ function renderUpkeep(message, html) {
     if (upkeep.actions) await refundActions(actor, upkeep.actions, "standard");
     // Binding's squeeze goes with what it was paid alongside.
     const bind = message.getFlag(SCOPE, BIND_FLAG);
-    if (bind) await message.setFlag(SCOPE, BIND_FLAG, { ...bind, used: true });
+    if (bind) await setCardFlag(message, BIND_FLAG, { ...bind, used: true });
     if (item?.system?.unique?.binds) return releaseBinding(actor, item);
     await item?.update({ "system.unique.applied": false });
     if (item) await endSustained(actor, item);
@@ -6826,7 +6870,7 @@ async function shrinkSustained(message, actor) {
     return;
   }
   if (!await payEffectKi(actor, ki, { reason: item.name })) return;
-  await message.setFlag(SCOPE, UPKEEP_FLAG, { ...upkeep, shrink: { ...upkeep.shrink, done: true } });
+  await setCardFlag(message, UPKEEP_FLAG, { ...upkeep, shrink: { ...upkeep.shrink, done: true } });
   const smaller = MAGNITUDES[at - 1].charAt(0).toUpperCase() + MAGNITUDES[at - 1].slice(1);
   await item.update({ "system.unique.area": smaller });
   await settledNote(message, `${item.name}: ${smaller} Sphere.`);
@@ -6980,7 +7024,7 @@ async function squeeze(message, { ki, life, volley }) {
     return;
   }
   if (!await payEffectKi(binder, ki, { reason: item.name })) return;
-  await message.setFlag(SCOPE, BIND_FLAG, { ...bind, used: true, volley });
+  await setCardFlag(message, BIND_FLAG, { ...bind, used: true, volley });
   const { taken } = await reduceLifePoints(target, life, { reason: item.name });
   // Psycho Thread: "they lose Ki Points equal to 1/2 of the amount of Life Points lost."
   if (taken && boughtTraits(item.system.unique, getTrait).some(trait => trait.drainsKi)) {
@@ -7029,7 +7073,7 @@ async function startVolleyball(message, bind) {
   const binder = fromUuidSync(bind.binderUuid);
   const target = fromUuidSync(bind.targetUuid ?? binder?.items?.get(bind.itemId)?.system?.unique?.boundUuid ?? "");
   if (!binder || !target) return;
-  await message.setFlag(SCOPE, BIND_FLAG, { ...bind, volleyball: true });
+  await setCardFlag(message, BIND_FLAG, { ...bind, volleyball: true });
   await binder.setFlag(SCOPE, "volleyball", { active: true, targetUuid: target.uuid, itemId: bind.itemId, hits: 0 });
   return ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: binder }),
@@ -7318,7 +7362,7 @@ async function settleMaterialize(message, made, success) {
     await say(`${made.name} materialized${recipient ? ` - ${recipient.name}` : ""}.`);
   }
   // A Basic Item made is taken with the card's Create item button.
-  await message.setFlag(SCOPE, MATERIALIZE_FLAG, { ...made, applied: true, done });
+  await setCardFlag(message, MATERIALIZE_FLAG, { ...made, applied: true, done });
 }
 
 /** Create item: on the card of a Basic Item made, until it is taken. */
@@ -7346,7 +7390,7 @@ async function createMaterialized(message) {
   if (!maker || !definition || !made.done?.success || made.done.given) return;
   const recipient = made.recipientUuid ? fromUuidSync(made.recipientUuid) : null;
   await maker.sheet?.giveGear?.(definition, { made: true, materialized: true, craftDC: made.difficulty, to: recipient ?? null });
-  await message.setFlag(SCOPE, MATERIALIZE_FLAG,
+  await setCardFlag(message, MATERIALIZE_FLAG,
     { ...made, done: { ...made.done, given: { actorUuid: (recipient ?? maker).uuid, name: definition.name } } });
 }
 
@@ -7401,7 +7445,7 @@ async function cardRoll(message, roll) {
     ? await actor.sheet.rollSaveAgainst(roll.key, roll.against, { settles: roll.settles })
     : await actor.sheet.rollSkillAgainst(roll.key, roll.against,
       { minus: roll.minus ?? 0, minusLabel: roll.minusLabel ?? "", settles: roll.settles });
-  if (total === "closed") return message.setFlag(SCOPE, PENDING_ROLL_FLAG, roll);
+  if (total === "closed") return setCardFlag(message, PENDING_ROLL_FLAG, roll);
   if (message.getFlag(SCOPE, PENDING_ROLL_FLAG)) await message.unsetFlag(SCOPE, PENDING_ROLL_FLAG);
   const tn = (roll.type === "save") ? Number(roll.against) : (DBUCharacterData.DIFFICULTIES[roll.against]?.tn ?? Infinity);
   const [flag, , settle] = CARD_SETTLERS[roll.settles?.kind] ?? [];
@@ -7486,7 +7530,7 @@ async function settleCreate(message, create, success) {
     // from a Blueprint, nor from Magical Materialization's quick one.
     if (!create.blueprint && !create.noBlueprint) done.blueprint = await giveBlueprint(maker, create);
   }
-  await message.setFlag(SCOPE, CREATE_FLAG, { ...create, applied: true, done });
+  await setCardFlag(message, CREATE_FLAG, { ...create, applied: true, done });
 }
 
 /** Create item: the Basic Item given as the Gear tab gives one - its maker's Ingenuity recorded - and its Blueprint. */
@@ -7504,7 +7548,7 @@ async function createMade(message) {
     }
   }
   const blueprint = (!create.blueprint && !create.noBlueprint) ? await giveBlueprint(maker, create) : "";
-  await message.setFlag(SCOPE, CREATE_FLAG,
+  await setCardFlag(message, CREATE_FLAG,
     { ...create, done: { ...create.done, given: { actorUuid: maker.uuid, name: definition.name }, blueprint } });
 }
 
@@ -7514,7 +7558,7 @@ async function createAgain(message) {
   const maker = fromUuidSync(create.actorUuid ?? "");
   if (!maker || !done || done.success || done.retried) return;
   if (create.food && !(await maker.sheet?.payIngredientFor?.(create.name))) return;
-  await message.setFlag(SCOPE, CREATE_FLAG, { ...create, applied, done: { ...done, retried: true } });
+  await setCardFlag(message, CREATE_FLAG, { ...create, applied, done: { ...done, retried: true } });
   return postCreate(maker, { ...create, scrap: 0 });
 }
 
@@ -9324,7 +9368,7 @@ async function resettleAttack(message, situation, given = null) {
   }
 
   const turned = await criticalTurned(attack, situation.actor, mineNow, settled, isAttacker ? "strike" : (branches[0].own.defense === "parry") ? "strike" : "dodge");
-  const next = { ...attack, ...turned, ...(given?.charge ? { energyCharges: (Number(turned.energyCharges ?? attack.energyCharges) || 0) + given.charge } : {}),
+  const next = { ...attack, ...turned, ...(given?.charge ? { energyCharges: chargesHeld(attack, (Number(turned.energyCharges ?? attack.energyCharges) || 0) + given.charge) } : {}),
     result: { ...result, strike, targets: settledTargets } };
   await requestEdit(message, { type: "attack", attack: next });
 
@@ -12961,7 +13005,20 @@ function concludeLeft() {
 /** One that missed, what its Technique does to its user kept while a Strike again was open (frozenTurnAfterAttack) - its maker's client's to conclude. */
 function techniqueWaiting(message, attack) {
   const maker = message?.getFlag?.(SCOPE, "techniqueWaits") ? fromUuidSync(attack?.attackerUuid ?? "") : null;
-  return Boolean(maker) && !attack.result?.wound && !message.getFlag(SCOPE, "techniqueAfter") && (playerOf(maker) === game.user);
+  return Boolean(maker) && waitsStill(message, attack) && (playerOf(maker) === game.user);
+}
+
+/** Kept, not come yet, and no Wound Roll owed since - a Strike again that hit concludes it itself. */
+function waitsStill(message, attack) {
+  return Boolean(message.getFlag(SCOPE, "techniqueWaits")) && !message.getFlag(SCOPE, "techniqueAfter") && !attack.result?.wound && !attack.woundHeld && !owesWound(attack);
+}
+
+/** The Encounter over, nobody's turn to pass any more: those still kept, by the GM (combat.mjs). */
+export async function concludeWaiting() {
+  for (const message of (game.messages?.contents ?? []).slice(-60)) {
+    const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+    if (attack && waitsStill(message, attack)) await techniqueConcluded(message, attack);
+  }
 }
 
 /** Or its maker goes on to another Maneuver (use-maneuver.mjs): concluded before anything of that one - what lasted for the attack is not on it.
@@ -13014,7 +13071,7 @@ function hitRollData(actor, attack) {
   const diceOf = roll => combatDiceGroups(actor, null, roll);
   const base = DBUCharacterData.BASE_DIE;
   const baseOf = roll => baseDieFormula(actor, roll);
-  const charges = (Number(attack.energyCharges) || 0) + (Number(attack.powerShot) || 0);
+  const charges = (Number(attack.energyCharges) || 0) + (Number(attack.powerShotRanks) || 0);
   return {
     block: { what: `Strike Roll &middot; Block, with your Shield &middot; ${attack.result?.strike ? strikeWorth(attack, attack.result.strike, targetResult(attack, actor.uuid)) : "?"} to beat`,
       formula: { base: baseOf("strike"), dice: diceOf("strike"),
@@ -18299,6 +18356,7 @@ export async function postMeteorAttack(actor, maneuver, declared, charges, messa
   if (!meteor) return null;
   await requestEdit(card, { type: "meteor", meteor: { ...meteor,
     entries: meteor.entries.map(entry => (entry.uuid === actor.uuid) ? { ...entry, choice: "attack", attack } : entry) } });
+  await techniqueAfterCard(actor, { ...attack, targetName: "the God Meteor" }, { declared: true });
   return card;
 }
 
@@ -18332,7 +18390,7 @@ async function rollMeteorWound(message, actor, hit) {
     { combatRoll: true, attackingManeuver: true, formula: { base: baseDieFormula(actor, "wound"),
       dice: combatDiceGroups(actor, woundDice(actor, attack), "wound"), parts: windowParts(actor, woundParts(actor, attack), "wound", attack.foundation) } });
   if (!ready) return;
-  if (hit.messageId) await message.setFlag(SCOPE, METEOR_HIT_FLAG, { ...hit, rolled: true });
+  if (hit.messageId) await setCardFlag(message, METEOR_HIT_FLAG, { ...hit, rolled: true });
   const wound = await rollSide(actor, woundParts(actor, attack), {
     extraDice: woundDice(actor, attack), criticalDice: actor.system.dice.critical.formula, combatRoll: true,
     slot: "wound", attackingManeuver: true, foundation: attack.foundation ?? "",
@@ -20493,7 +20551,7 @@ export async function unsealed(actor, sealed) {
   if (item) await item.unsetFlag(SCOPE, "sealedInside");
   const card = game.messages.get(sealed.cardId ?? "");
   const seal = card?.getFlag(SCOPE, SEAL_FLAG);
-  if (seal) await card.setFlag(SCOPE, SEAL_FLAG, { ...seal, released: true });
+  if (seal) await setCardFlag(card, SEAL_FLAG, { ...seal, released: true });
   const combatant = game.combat?.combatants?.find(entry => entry.actor?.uuid === actor.uuid);
   if (combatant) await game.combat.rollInitiative([combatant.id]);
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
@@ -20587,7 +20645,7 @@ export async function postCrystalBall(actor, item) {
 }
 
 async function settleCrystal(message, crystal, made) {
-  await message.setFlag(SCOPE, CRYSTAL_FLAG, { ...crystal, done: { success: made } });
+  await setCardFlag(message, CRYSTAL_FLAG, { ...crystal, done: { success: made } });
 }
 
 async function unsettleCrystal() {}
@@ -25865,7 +25923,7 @@ export function forgedHardness(total, advanced = false, { more = 0, most = 0 } =
 async function settleForge(message, forge, made, total) {
   const actor = fromUuidSync(forge.actorUuid);
   const done = { success: made, total: Number(total) || 0 };
-  await message.setFlag(SCOPE, FORGE_FLAG, { ...forge, done });
+  await setCardFlag(message, FORGE_FLAG, { ...forge, done });
   if (!made || !actor) return;
   const ranks = Number(actor.system.skills?.useMagic?.ranks) || 0;
   const squares = forge.many ? Math.floor((Number(actor.system.might) || 0) / 2) : 2 * ranks;
@@ -25874,7 +25932,7 @@ async function settleForge(message, forge, made, total) {
   done.said = `${forge.count} Feature${(forge.count === 1) ? "" : "s"} within a Sphere around you - up to ${squares} `
     + `Square${(squares === 1) ? "" : "s"}${(forge.count > 1) ? " each" : ""}, in any shape; Hardness Rank 0 to `
     + `${forgedHardness(done.total, forge.advanced, forge)}.`;
-  await message.setFlag(SCOPE, FORGE_FLAG, { ...forge, done });
+  await setCardFlag(message, FORGE_FLAG, { ...forge, done });
 }
 
 async function unsettleForge() {}
@@ -25942,7 +26000,7 @@ function forgeButtons(message, forge, note) {
       if (!await useManeuver(actor, { ...definitionOf(item), atFeature: true }, { outOfSequence: true })) return;
       await spendActions(actor, 1, "counter");
       await actor.setFlag(SCOPE, "forgeTelekinesisRound", roundKey());
-      await message.setFlag(SCOPE, FORGE_FLAG, { ...message.getFlag(SCOPE, FORGE_FLAG), moved: true });
+      await setCardFlag(message, FORGE_FLAG, { ...message.getFlag(SCOPE, FORGE_FLAG), moved: true });
     });
   }
   if ((slots["worldForging.reinforce"] === true) && !forge.reinforced) {
@@ -25951,7 +26009,7 @@ function forgeButtons(message, forge, note) {
       if (!await spendActions(actor, 1, "counter")) return;
       // The Features this card put on the map, theirs too (feature-tokens.mjs).
       await (await import("./feature-tokens.mjs")).reinforceCard(message.id, more);
-      await message.setFlag(SCOPE, FORGE_FLAG, { ...message.getFlag(SCOPE, FORGE_FLAG), reinforced: more });
+      await setCardFlag(message, FORGE_FLAG, { ...message.getFlag(SCOPE, FORGE_FLAG), reinforced: more });
     });
   }
   // Put on the map (feature-tokens.mjs): its Hardness Rank and Squares asked, each where its maker clicks - once a card.
@@ -25961,7 +26019,7 @@ function forgeButtons(message, forge, note) {
     const { placeFeature } = await import("./feature-tokens.mjs");
     const put = await placeFeature(actor, { ...plan, count: forge.count, source: forge.name || "World Forging", card: message.id,
       extraLife: Number(forge.reinforced) || 0 });
-    if (put) await message.setFlag(SCOPE, FORGE_FLAG, { ...message.getFlag(SCOPE, FORGE_FLAG), placed: put });
+    if (put) await setCardFlag(message, FORGE_FLAG, { ...message.getFlag(SCOPE, FORGE_FLAG), placed: put });
   });
 }
 
@@ -26176,7 +26234,7 @@ async function settleToss(message, toss, made) {
   if (data.system) data.system.equipped = false;
   if (made && catcher) await requestCreateItem(catcher, data);
   await requestDeleteItem(holder, item.id);
-  await message.setFlag(SCOPE, TOSS_FLAG, { ...toss, done: { success: made, lost: !made, data: made ? null : data } });
+  await setCardFlag(message, TOSS_FLAG, { ...toss, done: { success: made, lost: !made, data: made ? null : data } });
   await settledNote(message, made ? `${catcher?.name ?? "They"} catches ${item.name}.`
     : `${item.name} sails past and is lost - a Perception Check to find it, its Difficulty the ARC's.`);
 }
@@ -26189,7 +26247,7 @@ async function foundToss(message) {
   const finder = Array.from(game.user.targets ?? []).map(token => token.actor).find(Boolean);
   if (!toss?.done?.data || !finder) return ui.notifications.warn("Target who found it first.");
   await requestCreateItem(finder, toss.done.data);
-  await message.setFlag(SCOPE, TOSS_FLAG, { ...toss, done: { ...toss.done, found: finder.uuid } });
+  await setCardFlag(message, TOSS_FLAG, { ...toss, done: { ...toss.done, found: finder.uuid } });
   await settledNote(message, `${finder.name} finds ${toss.itemName}.`);
 }
 
@@ -26349,7 +26407,7 @@ function renderFakeDeath(message, html) {
   const item = target?.items?.get(offer.itemId);
   if (!target?.isOwner || !item) return;
   const container = html.querySelector(".message-content") ?? html;
-  const done = () => message.setFlag(SCOPE, FAKE_DEATH_FLAG, { ...offer, used: true });
+  const done = () => setCardFlag(message, FAKE_DEATH_FLAG, { ...offer, used: true });
   if (offer.fake) {
     const button = document.createElement("button");
     button.type = "button";
@@ -26429,7 +26487,7 @@ async function applyDownBurst(messageId, uuid, won) {
   const burst = card?.getFlag(SCOPE, DOWN_BURST_FLAG);
   if (!burst) return;
   const results = { ...(burst.results ?? {}), [uuid]: Boolean(won) };
-  await card.setFlag(SCOPE, DOWN_BURST_FLAG, { ...burst, results });
+  await setCardFlag(card, DOWN_BURST_FLAG, { ...burst, results });
   if (!burst.uuids.every(each => each in results) || !burst.uuids.every(each => results[each])) return;
   const actor = fromUuidSync(burst.actorUuid);
   if (!actor) return;
@@ -26467,7 +26525,7 @@ async function settleKiDeception(message, clash) {
     return;
   }
   if (!attack || attack.result?.wound || (attackTargets(attack).length !== 1)) return;
-  requestEdit(attackMessage, { type: "attack", attack: { ...attack, energyCharges: (Number(attack.energyCharges) || 0) + 1 } });
+  requestEdit(attackMessage, { type: "attack", attack: { ...attack, energyCharges: chargesHeld(attack, (Number(attack.energyCharges) || 0) + 1) } });
   await settledNote(message, `${attack.maneuverName}: +1 Energy Charge.`);
 }
 
@@ -26619,7 +26677,7 @@ function renderLifeforce(message, html) {
     button.disabled = true;
     const { spendKarma } = await import("./karma.mjs");
     if (!await spendKarma(actor, { name: "Lifeforce", cost: 1 })) return;
-    await message.setFlag(SCOPE, LIFEFORCE_FLAG, { ...lost, kept: true });
+    await setCardFlag(message, LIFEFORCE_FLAG, { ...lost, kept: true });
     await setResource(actor, "lifeforce", (Number(actor.system.resources?.lifeforce?.stacks) || 0) + lost.stacks);
     await settledNote(message, `${lost.stacks} Lifeforce kept.`);
   });
@@ -39063,10 +39121,10 @@ export function halfWagerParts(attacker, attack) {
 export function previewCharges(actor, attack, technique = null) {
   const profile = PROFILES[attack?.profile];
   if (!profile) return 0;
-  return Math.min((Number(attack.charges) || 0) + (profile.grantsEnergyCharge ?? 0) + (Number(attack.weapon?.energyCharges) || 0)
+  return chargesHeld({ technique: technique ?? attack.technique }, Math.min((Number(attack.charges) || 0) + (profile.grantsEnergyCharge ?? 0) + (Number(attack.weapon?.energyCharges) || 0)
       + (technique?.bonusCharges ?? []).reduce((sum, entry) => sum + entry.amount, 0),
     maxEnergyCharges(attack.profile, DBUCharacterData.MAX_ENERGY_CHARGES, actor) + (technique?.chargeCeilingBonus ?? 0))
-    + (profile.grantsUncappedEnergyCharge ?? 0) + (Number(attack.uncappedCharges) || 0);
+    + (profile.grantsUncappedEnergyCharge ?? 0) + (Number(attack.uncappedCharges) || 0));
 }
 
 /**
@@ -41134,7 +41192,7 @@ async function attackerStage(message, attack, attacker) {
       + "Attacking Maneuver (Powerful Heartbeat, 1/Encounter)" }, { value: "keep", label: "Not now" }])) === "charge")) {
     await attacker.setFlag(SCOPE, "heartbeatCharge", game.combat?.id ?? "none");
     const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-    await requestEdit(message, { type: "attack", attack: { ...now, energyCharges: (Number(now.energyCharges) || 0) + 1 } });
+    await requestEdit(message, { type: "attack", attack: { ...now, energyCharges: chargesHeld(now, (Number(now.energyCharges) || 0) + 1) } });
   }
   // What the window armed, kept on the card, so Change can put it back (the user's).
   const armed = (attacker.system.armedTalents ?? []).filter(id => !before.has(id));
@@ -43586,7 +43644,7 @@ async function settleTemperament(message, key) {
     if (buddy) await buddy.update({ "system.buddy.active": false, "system.buddy.locked": true });
   }
 
-  await message.setFlag(SCOPE, TEMPERAMENT_FLAG, { ...check, chosen: key });
+  await setCardFlag(message, TEMPERAMENT_FLAG, { ...check, chosen: key });
   await settledNote(message, said || temperament.label);
 }
 
@@ -46149,7 +46207,7 @@ function partyButtons(message, attack, container) {
         await setResource(holder, "tension", (Number(holder.system.resources?.tension?.stacks) || 0) - 1);
         await holder.setFlag(SCOPE, "partyChargeRound", roundKey());
         const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-        requestEdit(message, { type: "attack", attack: { ...fresh, energyCharges: (Number(fresh.energyCharges) || 0) + 1,
+        requestEdit(message, { type: "attack", attack: { ...fresh, energyCharges: chargesHeld(fresh, (Number(fresh.energyCharges) || 0) + 1),
           partyCharge: [...(fresh.partyCharge ?? []), holder.uuid] } });
       });
     }
@@ -46335,7 +46393,7 @@ async function drainOnDamage(target, lifeLost) {
     const TR = await import("./transformations.mjs");
     const item = TR.transformationsInUse(target).find(each => each.system?.transformationId === definition.emptyLeaves);
     if (!item) continue;
-    await TR.leaveTransformations(target, [item.id]);
+    await TR.leaveTransformations(target, [item.id], { toNormal: true });
     ui.notifications.info(`${target.name}: ${definition.label} at 0 - ${item.name} left.`);
   }
 }
@@ -48644,7 +48702,7 @@ async function settleStress(message, made, success, total) {
     const lost = await stressTestFailed(actor, failed, kept);
     await settledNote(message, `Rerolled: ${actor.name} fails the Stress Test (${total}) - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`);
   }
-  await message.setFlag(SCOPE, STRESS_FLAG, { ...made, done: { success, rolled: total, ...kept, wasExhausted, lifted: made.done?.lifted ?? 0 } });
+  await setCardFlag(message, STRESS_FLAG, { ...made, done: { success, rolled: total, ...kept, wasExhausted, lifted: made.done?.lifted ?? 0 } });
 }
 
 /**
