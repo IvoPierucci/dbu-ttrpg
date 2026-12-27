@@ -517,7 +517,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [compile(t.script).errors.length, n.effects.slots["save.racial.cognitive"], blocks(t.script), n.effects.slots["neoTuffleGenes.strike"],
      n.effects.slots["neoTuffleGenes.hatred"], ["genes-of-hatred", "genes-of-a-parasite"].map(id => [getTrait(id).optionOf, compile(getTrait(id).script).errors.length]),
      CH.includes('grants: { roundFlag: "neoTuffleStrikeRound", adaptationCost: cost } } });'),
-     CH.includes("Number(offer.grants.adaptationCost)));"), CH.includes("await parasiteGenesFor(attacker, attack, targets.filter(entry => entry.own?.hit), wound);"),
+     CH.includes("Number(offer.grants.adaptationCost)));"), CH.includes("await parasiteGenesFor(attacker, attack, struckOpponents, wound);"),
      CH.includes("const value = strikeAdapted * Math.max(1, Number(actor.system.tierOfPower) || 1);")],
     [0, true, ["triggered/opponent-damage"], true, true, [["neo-tuffle-genes", 0], ["neo-tuffle-genes", 0]], true, true, true, true]);
 }
@@ -564,11 +564,11 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const s = bio([traitItem("shinjin-genes", 1)]);
   const CH = read("module", "chat.mjs");
   check("Shinjin Genes: compiling; Cognitive's Racial Saving Throw Bonus; God Ki; Unique Abilities' TP 2 less; attacks' Ki 1(T) less; (4) "
-    + "Shinjin-Raised's Counter mark; (5) the Round's end; (6) the Defend and the Intervene for 2 points",
+    + "Shinjin-Raised's Counter mark; (5) the Round's end; (6) the Defend, and any Counter Maneuver paid through payCounter, for 2 points",
     [compile(t.script).errors.length, s.effects.slots["save.racial.cognitive"], s.effects.slots["sense.godKi"],
      [add(s, "unique.technical.tpCost"), add(s, "unique.magical.tpCost")], add(s, "attack.kiCost"), s.effects.slots["shinjinRaised.counter"],
      blocks(t.script), CH.includes('await shinjinFreeCounter(target, "the Defend Maneuver");'),
-     CH.includes('await shinjinFreeCounter(actor, "the Intervene Maneuver");')],
+     CH.includes('await shinjinFreeCounter(actor, maneuver?.name ?? "the Counter Maneuver")')],
     [0, true, true, [-2, -2], -s.tierOfPower, true, ["triggered/end-of-round"], true, true]);
 }
 

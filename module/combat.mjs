@@ -572,7 +572,11 @@ async function announceRanOut(actor, ran, also = []) {
  *
  * @returns {Promise<boolean>} Whether the character may act. False means pass the turn on.
  */
+/** Whose turn is being begun on this client, up to where it is settled whether it is theirs to take (beginTurn). */
+const beginning = new Set();
+
 async function beginTurn(actor) {
+  beginning.add(actor.uuid);
   const stood = !actor.system.defeated;
   // What ran out here goes first. "Until the start of your turn" means up to it and not
   // through it, so by the time anything answers the start of the turn it is already
@@ -650,6 +654,7 @@ async function beginTurn(actor) {
     || (slots["turn.skip"] === true)
     // Gadabout (3)'s 1, with no 3 Tension spent for it - rolled in the Moment just fired.
     || (actor.getFlag?.("dbu-ttrpg", "gadaboutSkip") === `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`);
+  beginning.delete(actor.uuid);
   // Brought to nothing as the turn began (the Draining Aspect's last Life Points), and something can still answer it: the turn waits. Up
   // again, it is theirs; the Defeat settled, it is passed on then (registerCombatHooks).
   if (stood && actor.system.defeated) await defeatsRunning.get(actor.uuid);
@@ -865,6 +870,14 @@ export function registerCombatHooks() {
     const settled = actor.system.defeated;
     await actor.unsetFlag("dbu-ttrpg", "turnWaits");
     if (settled && (waits === turnKey()) && (game.combat?.combatant?.actor?.uuid === actor.uuid)) await game.combat.nextTurn();
+  });
+
+  // Gadabout (3)'s 1, rolled from the turn's card - the turn begun already: over there and then.
+  Hooks.on("updateActor", async (actor, changes) => {
+    if (!game.users.activeGM || (game.users.activeGM !== game.user)) return;
+    const skip = foundry.utils.getProperty(changes, "flags.dbu-ttrpg.gadaboutSkip");
+    if (!skip || beginning.has(actor.uuid) || (skip !== `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`)) return;
+    if (game.combat?.combatant?.actor?.uuid === actor.uuid) await game.combat.nextTurn();
   });
 
   Hooks.on("combatStart", async combat => {

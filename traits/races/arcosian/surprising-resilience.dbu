@@ -24,4 +24,4 @@ if (threshold.failures <= 0) {
 # (3) The Steadfast Check for a Health Threshold passed (moment steadfast-passed, chat.mjs rollSteadfastCheck): Overwhelm
 # at its most (Overwhelming Fighter's, 4). Automatic by default; set Triggered, asked in a window as it passes.
 [triggered/steadfast-passed, effect 3]
-overwhelm.stacks = 4;
+overwhelm.stacks = max(overwhelm.stacks, 4);

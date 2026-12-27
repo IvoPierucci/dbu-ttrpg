@@ -3627,6 +3627,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     });
 
     // Power Redefined (5): "increase your Surgency by 1/2 of your Might" (`surgency.halfMight`) - the Might known only now.
+    this.recoveryHalves = slot(this, "combatRecovery.halfSurgency");
     if (this.effects.slots["surgency.halfMight"] === true) this.surgency += Math.floor(Math.max(0, this.might) / 2);
 
     // Life Points are the stated exception: Undying lets damage take them below zero,

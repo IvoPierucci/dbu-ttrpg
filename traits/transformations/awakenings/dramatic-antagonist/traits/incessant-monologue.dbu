@@ -22,7 +22,7 @@ soakValue += 1(T);
 
 # (2) Combat Recovery's Life and Ki raised by 1/2 of your Surgency (traits/maneuvers/combat-recovery.dbu).
 [passive, effect 2]
-allow combatRecovery.halfSurgency;
+combatRecovery.halfSurgency += 1;
 
 # (3) Sinful Soliloquy, opened.
 [passive, effect 3]

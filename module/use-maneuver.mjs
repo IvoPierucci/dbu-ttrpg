@@ -4937,7 +4937,8 @@ async function askHeal(actor, maneuver) {
   const pool = (zone && !forced) ? [...new Map((game.combat?.started
     ? (game.combat.combatants ?? []).map(combatant => combatant.actor)
     : Array.from(game.user.targets ?? []).map(token => token.actor))
-    .filter(other => other && (isCharacter(other)) && (other.uuid !== actor.uuid))
+    // Energy Zone: "all Allies within a Large Sphere AoE".
+    .filter(other => other && (isCharacter(other)) && (other.uuid !== actor.uuid) && areAllies(other, actor))
     .map(other => [other.uuid, other])).values()] : [];
   if (!targeted && !pool.length) {
     ui.notifications.warn(`${maneuver.name}: target the Character to heal first.`);

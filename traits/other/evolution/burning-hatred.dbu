@@ -24,8 +24,8 @@ chooseEnemy();
 # (Overwhelming Fighter's, 4). One Triggered/Automatic button for both.
 [triggered/knock-through, effect 3]
 requires fallenEnemy;
-overwhelm.stacks = 4;
+overwhelm.stacks = max(overwhelm.stacks, 4);
 
 [triggered/defeat-opponent, effect 3]
 requires fallenEnemy;
-overwhelm.stacks = 4;
+overwhelm.stacks = max(overwhelm.stacks, 4);

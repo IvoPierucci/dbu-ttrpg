@@ -878,12 +878,14 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   by their clock, spent on an effect, or taken off by one (durations.mjs edgeReached and registerPowerLossHooks). Initial Power's own
   exception - Overflowing Power (2)'s spending - stays.
 
-- **Durations** (2026-12-27) - *my readings*: a Combat Encounter ending ends every duration, those waiting for a turn too - Undying Determination (3)'s "Life Points are reduced to
+- **Durations** (the owner's, 2026-12-27): a Combat Encounter ending ends every duration, those waiting for a turn too - Undying Determination (3)'s "Life Points are reduced to
   their lowest value" with its own; a Combat Condition had from two effects stays till the later duration ends.
-- **Health Threshold Penalties** (2026-12-27) - *my reading*: what a failed Steadfast Check takes off the Stress Bonus is one of them, so whatever ignores them all ignores it too (Under
+- **Health Threshold Penalties** (the owner's, 2026-12-27): what a failed Steadfast Check takes off the Stress Bonus is one of them, so whatever ignores them all ignores it too (Under
   Pressure and Fused Transformation (3) name it so).
-- **Dedicated Spotter (3)** (2026-12-27) - *my reading*: the Ally ticks the Called Shot and its area in their window, and the Spectator makes it one without the Action.
-- **An attack's Clashes** (Majin See, Majin Do, Stealth Strike (2), Surprise Tactics - 2026-12-27) - *my reading*: made too at those its area catches later, as part of the same use.
+- **Telepathy**'s Passive (the owner's, 2026-12-27): while the one who has it stands in the Melee Range of a Character they are linked with, both get the 1(bT) on their Defense Values -
+  the other too, with no Telepathy of their own. Each once.
+- **Dedicated Spotter (3)** (the owner's, 2026-12-27): the Ally ticks the Called Shot and its area in their window, and the Spectator makes it one without the Action.
+- **An attack's Clashes** (Majin See, Majin Do, Stealth Strike (2), Surprise Tactics - the owner's, 2026-12-27): made too at those its area catches later, as part of the same use.
 - **Natural Armor** loses 1 Break Value as its owner is knocked through a Health Threshold (the owner's, 2026-12-25). *My reading:* with Apparel worn over it, that piece loses it
   instead - "it only applies to the Top Layer".
 - **Need for Revenge (1)**: the first time in the Encounter that you are knocked through any Health Threshold, and the first time each Ally is Defeated (the owner's, 2026-12-25).

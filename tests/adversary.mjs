@@ -767,7 +767,7 @@ const ADV = await import(modUrl("adversary.mjs"));
   check("Charging Assault's cap, Teamwork (2) multiplied, Combat Recovery's 1/2 Surgency, Transformation Traits ignoring a Quality",
     [read("module", "signature.mjs").includes('const capPerTier = 2 + (Number(applySlot(attacker.system.effects?.slots, "chargingAssault.capPerTier", 0)) || 0);'),
      read("module", "united-attack.mjs").includes('applySlot(joiner.system?.effects?.slots, "united.teamworkMultiplier", 1)'),
-     read("traits", "maneuvers", "combat-recovery.dbu").includes('flagged("combatRecovery.halfSurgency")'),
+     read("traits", "maneuvers", "combat-recovery.dbu").includes("recoveryHalves * floor(surgency / 2)"),
      read("module", "effects/registry.mjs").includes("traitFilesFor(fileOf(item)).flatMap(trait => [trait?.ignoresQualities ?? []].flat())")],
     [true, true, true, true]);
 }

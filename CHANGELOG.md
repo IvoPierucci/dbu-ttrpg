@@ -69,6 +69,16 @@ What each version brought, in broad strokes. Every change is described in its co
   counts it, an Armed piece's Weapon goes with it. Only one broken by hand was.
 - **Restricted - Environment** reads the Environment a Square was turned into. **Adjustable** (Vehicles) with no Action left does not change the Environment.
 
+- **Telepathy**'s Defense counts while its owner stands in the other's Melee Range, for the two of them. **Energy Zone** (Healing Hands) lists your Allies only. **Exhaustive** used again out of your turn
+  ends with your next one.
+- **Shinjin Genes (6)** pays for any Counter Maneuver, not only the Defend and the Intervene. **Zen Counter (2)** is asked with the Afterimage Technique, Judo Toss, Technique Block,
+  Divine Counter, Stardust Barrier and God Bind too.
+
+- **Ranger (4)** gives its Ki back when the Movement is put away. **Gadabout (3)**'s 1 rolled from the turn's card ends the turn; **(2)** takes no stack of Power the Power Up did not give.
+- **"Maximize your stacks of Overwhelm"** never lowers them (Over the Over). **Violent Monster (3)** against several targets counts the one below the fewest Health Thresholds, for all.
+- **Actions of the Watcher (3)** and **Incessant Monologue (2)** together raise Combat Recovery by 1/2 of the Surgency each. **Time Has Stopped** uses Time Freeze at no price: it was paid
+  and given back, and could give more than was paid.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

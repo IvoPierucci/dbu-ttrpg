@@ -36,7 +36,7 @@ allow watcher.surgencyFromBruised;
 
 # (3) Combat Recovery's Life and Ki Points: 1/2 of your Surgency more.
 [passive, effect 3]
-allow combatRecovery.halfSurgency;
+combatRecovery.halfSurgency += 1;
 
 # (4) Always in the God Ki Special State (always-states.mjs).
 [passive, effect 4]

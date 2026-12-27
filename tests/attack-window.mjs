@@ -559,8 +559,10 @@ const basic = M.getManeuver("basic-attack");
     const lifeOf = async (slots, conditions) => { const { actor, writes } = healer(slots, conditions); await CH.divineHealing(actor);
       return writes.map(each => each["system.life.value"]).filter(value => value !== undefined)[0]; };
     check("Divine Healing: 2d10(bT) + Surgency; with Combat Recovery's 1/2 Surgency, 3 more; doubled with Cosmic Flow (6)'s mark",
-      [await lifeOf({}), await lifeOf({ "combatRecovery.halfSurgency": true }), await lifeOf({ "combatRecovery.halfSurgency": true }, { "recovery-doubled": 1 })],
-      [10 + 13, 10 + 16, 10 + 32]);
+      [await lifeOf({}), await lifeOf({ "combatRecovery.halfSurgency": { add: 1 } }), await lifeOf({ "combatRecovery.halfSurgency": { add: 1 } }, { "recovery-doubled": 1 }),
+       // Two Traits that raise it, both (2026-12-27).
+       await lifeOf({ "combatRecovery.halfSurgency": { add: 2 } })],
+      [10 + 13, 10 + 16, 10 + 32, 10 + 19]);
     globalThis.Roll = was.roll; globalThis.ChatMessage = was.chat; globalThis.game.users = was.users;
   }
   // Barrier Blow: the Base Die an additional time on the Wound - no Botch on it, a Critical Result of its own, the Critical Extra Dice for each die

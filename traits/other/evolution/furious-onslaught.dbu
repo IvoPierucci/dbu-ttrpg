@@ -18,4 +18,4 @@ allow signature.asInstant;
 # (2) An Opponent Defeated by your Attacking Maneuver: Overwhelm at its most, once a Round. Automatic by default; set
 # Triggered, asked in a window there.
 [triggered/defeat-opponent, 1/round, effect 2]
-overwhelm.stacks = 4;
+overwhelm.stacks = max(overwhelm.stacks, 4);

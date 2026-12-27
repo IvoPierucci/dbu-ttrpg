@@ -10084,12 +10084,12 @@ function attackLine(actor, maneuver, foundation) {
  * (`exploit-marked`), and whoever put it on them is offered the Exploit on its card. Their uuids, not offered it twice. A Maneuver with no
  * card of its own kind to offer it on is the table's.
  */
-function offerMarkedExploits(card, actor, maneuver) {
+function offerMarkedExploits(card, actor, maneuver, not = "") {
   const offered = new Set();
   if (!card || !((Number(actor.system?.conditions?.["exploit-marked"]) || 0) > 0)) return offered;
   for (const token of (canvas?.tokens?.placeables ?? [])) {
     const other = token.actor;
-    if (!other || offered.has(other.uuid) || (other.getFlag?.(SCOPE, "exploitMark")?.uuid !== actor.uuid) || other.system?.defeated) continue;
+    if (!other || offered.has(other.uuid) || (other.uuid === not) || (other.getFlag?.(SCOPE, "exploitMark")?.uuid !== actor.uuid) || other.system?.defeated) continue;
     if (!other.items.some(item => (item.type === "maneuver") && item.system.exploit)) continue;
     offered.add(other.uuid);
     requestEdit(card, { type: "offer", offer: { actorUuid: other.uuid, actorName: other.name, maneuverId: "exploit", maneuverName: "Exploit",
@@ -10199,7 +10199,7 @@ function offerFollowing(card, actor, maneuver) {
  */
 /** `not`: the one it opens none for - Heran-Raised (2)'s Opponent hit. */
 async function offerExploits(card, actor, maneuver, { not = "" } = {}) {
-  const marked = offerMarkedExploits(card, actor, maneuver);
+  const marked = offerMarkedExploits(card, actor, maneuver, not);
   if (!card || !maneuver?.exploitable) return;
 
   // "Your Movement Maneuver does not provoke the Exploit Maneuver." The card is the only
@@ -15029,12 +15029,13 @@ async function playEvasion(message, actor, itemId) {
   }
   await recordManeuverType(actor, "counter");
   await recordManeuverUse(actor, maneuver);
+  const zen = await zenCounterTaken(actor);
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack || attack.result || endedByDuel(attack)) return;
   const others = (attack.defences ?? []).filter(entry => entry.uuid !== actor.uuid);
   return settleAttack(message, {
     ...attack,
-    defences: [...others, { uuid: actor.uuid, defence: "dodge", wager: 0, foundation: "energy", parryWith: [], evade: evasion }],
+    defences: [...others, { uuid: actor.uuid, defence: "dodge", wager: 0, foundation: "energy", parryWith: [], ...zen, evade: evasion }],
     ready: [...new Set([...(attack.ready ?? []), actor.uuid])]
   });
 }
@@ -18925,12 +18926,13 @@ async function playJudo(message, actor, itemId) {
   }
   await recordManeuverType(actor, "counter");
   await recordManeuverUse(actor, maneuver);
+  const zen = await zenCounterTaken(actor);
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack || attack.result || endedByDuel(attack)) return;
   const others = (attack.defences ?? []).filter(entry => entry.uuid !== actor.uuid);
   return settleAttack(message, {
     ...attack,
-    defences: [...others, { uuid: actor.uuid, defence: "judoToss", wager: 0, foundation: "energy", parryWith: [],
+    defences: [...others, { uuid: actor.uuid, defence: "judoToss", wager: 0, foundation: "energy", parryWith: [], ...zen,
       judo: { itemId } }],
     ready: [...new Set([...(attack.ready ?? []), actor.uuid])]
   });
@@ -18982,13 +18984,14 @@ async function playTechniqueBlock(message, actor, itemId) {
   }
   await recordManeuverType(actor, "counter");
   await recordManeuverUse(actor, maneuver);
+  const zen = await zenCounterTaken(actor);
   await settledNote(message, `${item.name}: ${techniqueNameOf(attack)}'s Strike Roll is 0.`);
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const others = (fresh.defences ?? []).filter(entry => entry.uuid !== actor.uuid);
   return settleAttack(message, {
     ...fresh,
     techniqueBlocked: { byName: actor.name, byUuid: actor.uuid, itemName: item.name },
-    defences: [...others, { uuid: actor.uuid, defence: "dodge", wager: 0, foundation: "energy", parryWith: [] }],
+    defences: [...others, { uuid: actor.uuid, defence: "dodge", wager: 0, foundation: "energy", parryWith: [], ...zen }],
     ready: [...new Set([...(fresh.ready ?? []), actor.uuid])]
   });
 }
@@ -19011,12 +19014,13 @@ async function playDivineCounter(message, actor, maneuver) {
   }
   await recordManeuverType(actor, "counter");
   await recordManeuverUse(actor, maneuver);
+  const zen = await zenCounterTaken(actor);
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const others = (fresh.defences ?? []).filter(entry => entry.uuid !== actor.uuid);
   await settleAttack(message, {
     ...fresh,
     divineHold: { pending: true, uuid: actor.uuid, name: actor.name, maneuverName: maneuver.name },
-    defences: [...others, { uuid: actor.uuid, defence: "dodge", wager: 0, foundation: "energy", parryWith: [] }],
+    defences: [...others, { uuid: actor.uuid, defence: "dodge", wager: 0, foundation: "energy", parryWith: [], ...zen }],
     ready: [...new Set([...(fresh.ready ?? []), actor.uuid])]
   });
   requestEdit(message, { type: "offer", offer: { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "basic-attack",
@@ -19140,11 +19144,12 @@ async function playStardust(message, actor, itemId) {
   }
   await recordManeuverType(actor, "counter");
   await recordManeuverUse(actor, maneuver);
+  const zen = await zenCounterTaken(actor);
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const others = (fresh.defences ?? []).filter(entry => entry.uuid !== actor.uuid);
   return settleAttack(message, {
     ...fresh,
-    defences: [...others, { uuid: actor.uuid, defence: "stardust", wager: 0, foundation, parryWith: [] }],
+    defences: [...others, { uuid: actor.uuid, defence: "stardust", wager: 0, foundation, parryWith: [], ...zen }],
     ready: [...new Set([...(fresh.ready ?? []), actor.uuid])]
   });
 }
@@ -21478,13 +21483,15 @@ export async function postTelepathy(actor, maneuver, plan) {
 }
 
 /**
- * Telepathy's Passive: "If you are in the Melee Range of a Character you are telepathically communicating with, increase
- * both of your Defense Values by 1(bT). This effect does not stack" - once, whoever else is linked and near.
+ * Telepathy's Passive: "If you are in the Melee Range of a Character you are telepathically communicating with, increase both of your Defense
+ * Values by 1(bT). This effect does not stack" - once each, whoever else is linked and near. Both of them have it (the owner's, 2026-12-27), as
+ * long as the one whose Telepathy it is stands in the other's Melee Range.
  */
 function telepathyBonus(actor) {
+  const has = who => Array.from(who?.items ?? []).some(item => (item.type === "maneuver") && item.system?.unique?.telepathy);
   const near = telepathyLinks(actor).some(uuid => {
     const other = fromUuidSync(uuid);
-    return other && !whyNotWithinMelee(actor, other, "");
+    return other && ((has(actor) && !whyNotWithinMelee(other, actor, "")) || (has(other) && !whyNotWithinMelee(actor, other, "")));
   });
   return near ? [{ label: "Telepathy", written: "+1(bT)", value: Math.max(1, Number(actor.system.baseTierOfPower) || 1) }] : [];
 }
@@ -22128,7 +22135,10 @@ export async function gadaboutPower(actor) {
   const held = Number(resources.power?.stacks) || 0;
   if (lose) {
     if (!held) return;
-    if (held > 1) resources.power = { ...resources.power, stacks: held - 1 };
+    // Its Power Up gave none - at the most they may have, its clock one more than the stacks: that clock goes, and no stack they had.
+    const gave = (actor.system.timed ?? []).filter(entry => (entry.kind === KINDS.RESOURCE) && (entry.key === "power") && !entry.on).length <= held;
+    if (!gave) ;
+    else if (held > 1) resources.power = { ...resources.power, stacks: held - 1 };
     else delete resources.power;
     // The newest clock - the one with the most edges left - is the stack just gained.
     const timed = [...(actor.system.timed ?? [])];
@@ -25264,10 +25274,16 @@ export async function rangerMove(actor) {
     return UNSPENT;
   }
   const { spendManeuverCost } = await import("./maneuvers.mjs");
-  if (!await spendManeuverCost(actor, { name: "Ranger" }, ki)) return UNSPENT;
+  if (!await spendManeuverCost(actor, { id: "ranger", name: "Ranger" }, ki)) return UNSPENT;
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
   const own = Array.from(actor.items ?? []).find(item => (item.type === "maneuver") && item.system?.movement);
-  return useManeuver(actor, own ? definitionOf(own) : getManeuver("movement"), { outOfSequence: true });
+  const moved = await useManeuver(actor, own ? definitionOf(own) : getManeuver("movement"), { outOfSequence: true });
+  // Its window put away: no Movement, and what was paid for it back.
+  if (!moved) {
+    await refundManeuverCost(actor, { id: "ranger", name: "Ranger", kiCost: ki });
+    return UNSPENT;
+  }
+  return moved;
 }
 
 /** Boom: "you do not lose these stacks of Tension until after completing this Attacking Maneuver." */
@@ -30417,8 +30433,8 @@ export async function konatsianSuperior(actor) {
 }
 
 /**
- * Shinjin Genes (6): "Spend 2 Adaptation Points to use a Counter Maneuver without spending the Action Cost" - the Defend or the Intervene,
- * asked as it is paid for, once a Round; whether it was.
+ * Shinjin Genes (6): "Spend 2 Adaptation Points to use a Counter Maneuver without spending the Action Cost" - any of them, asked as it is paid
+ * for (payCounter, defendAgainst), once a Round; whether it was.
  */
 async function shinjinFreeCounter(actor, what) {
   const held = Number(actor?.system?.resources?.adaptation?.stacks) || 0;
@@ -34745,12 +34761,13 @@ async function playGodBindCounter(message, actor) {
   }
   await recordManeuverType(actor, "counter");
   await recordManeuverUse(actor, maneuver);
+  const zen = await zenCounterTaken(actor);
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const others = (fresh.defences ?? []).filter(entry => entry.uuid !== actor.uuid);
   await settleAttack(message, {
     ...fresh,
     godBindHold: { pending: true, uuid: actor.uuid, name: actor.name, maneuverName: maneuver.name },
-    defences: [...others, { uuid: actor.uuid, defence: "dodge", wager: 0, foundation: "energy", parryWith: [] }],
+    defences: [...others, { uuid: actor.uuid, defence: "dodge", wager: 0, foundation: "energy", parryWith: [], ...zen }],
     ready: [...new Set([...(fresh.ready ?? []), actor.uuid])]
   });
   return postMightClash(actor, attacker, {
@@ -37479,12 +37496,9 @@ async function playIntervene(message, attack, { who, ally, effect, triggers = []
     && ((await askPlayerChoice(actor, `${actor.name}: Dragon Lord's Fury - ${attack?.attackerName ?? "a Studied Opponent"}, Studied`,
       [{ value: "yes", label: "Intervene without a Counter Action (1/Round)" }, { value: "no", label: "No" }])) === "yes");
   if (furyFree) await actor.setFlag(SCOPE, "dragonFuryRound", roundKey());
-  // Shinjin Genes (6): 2 Adaptation Points for its Counter Action, asked, once a Round.
-  const shinjinFree = !protector && !refinedFree && !pacifistFree && !syncFree && !furyFree && !markWall
-    && await shinjinFreeCounter(actor, "the Intervene Maneuver");
   // A Counter Action and the chosen effect's Ki, in that order: the Action is the one
   // that can be short, and a refused Maneuver must cost nothing.
-  if (!protector && !refinedFree && !pacifistFree && !syncFree && !furyFree && !markWall && !shinjinFree
+  if (!protector && !refinedFree && !pacifistFree && !syncFree && !furyFree && !markWall
     && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return putDown();
   if (!await spendManeuverCost(actor, maneuver, interveneOptionCost(effect, actor))) return putDown();
   // Battle Goo (3): "if a Goop uses the Intervene Maneuver, they are destroyed after using the Maneuver" (combat.mjs).
@@ -38358,8 +38372,8 @@ export async function techniqueAfterCard(actor, attack) {
     const running = (actor.system.timed ?? []).filter(entry => (entry.kind === KINDS.CONDITION)
       && (entry.key === "fatigued") && String(entry.source ?? "").startsWith("Exhaustive"));
     if (running.length) {
-      const { edgesToWait } = await import("./durations.mjs");
-      const edges = edgesToWait(EDGES.END, { next: true, theirTurn: true });
+      const { edgesToWait, isTheirTurnNow } = await import("./durations.mjs");
+      const edges = edgesToWait(EDGES.END, { next: true, theirTurn: isTheirTurnNow(actor) });
       await actor.update({ "system.timed": (actor.system.timed ?? []).map(entry =>
         running.includes(entry) ? { ...entry, edges } : entry) });
       said.push("Exhaustive: refreshed until the end of your next turn.");
@@ -41838,9 +41852,13 @@ function aggressionAgainst(attacker, target, attack = null) {
   // Violent Monster (4): "Double the bonus to your Wound Rolls for the 3rd effect of Violent Monster if the Attacking Maneuver is your Vile
   // Technique" - `wound.perTargetThresholdChosen`, its own once more, on the Technique its Trait chose.
   const chosen = Number(attacker?.system?.effects?.slots?.["wound.perTargetThresholdChosen"]?.add) || 0;
-  const per = (Number(attacker?.system?.effects?.slots?.["wound.perTargetThreshold"]?.add) || 0)
+  const per = Number(attacker?.system?.effects?.slots?.["wound.perTargetThreshold"]?.add) || 0;
+  // Violent Monster (3): "If there are multiple targets, this increase to Wound Rolls is based on the target above the highest Health Threshold" -
+  // the one below the fewest, for them all.
+  const least = (Number(attacker?.system?.effects?.slots?.["wound.perLeastTargetThreshold"]?.add) || 0)
     + ((chosen && chosenTechniqueHeld(attacker, attack?.technique?.itemId)) ? chosen : 0);
-  return per ? per * thresholdsBelow(target) : 0;
+  const depths = least ? attackTargets(attack ?? {}).map(entry => fromUuidSync(entry?.uuid ?? "")).filter(Boolean).map(thresholdsBelow) : [];
+  return (per ? per * thresholdsBelow(target) : 0) + (least ? least * (depths.length ? Math.min(...depths) : thresholdsBelow(target)) : 0);
 }
 
 /** Whether a Technique is one a Trait of theirs chose as its own (technique-use.mjs chosenTechniqueTrait) - by the same reading, here. */
@@ -42692,7 +42710,7 @@ async function rollAttackWoundWork(message, attack) {
   // Offensive Design (4): 3+ Adaptation Points on its Combat Rolls, a step up - asked.
   const designed = (kept === null) && await offensiveDesignCategory(message, attacker, attack, wound);
   // Neo-Tuffle Genes' Genes of a Parasite: 3+ on them - each Opponent hit loses 3(bT) Ki a point, asked.
-  if ((kept === null) && attacker) await parasiteGenesFor(attacker, attack, targets.filter(entry => entry.own?.hit), wound);
+  if ((kept === null) && attacker) await parasiteGenesFor(attacker, attack, struckOpponents, wound);
   // And Assassinate (2)'s, bought as it hit.
   const raised = kept ?? ((unhinged ? 1 : 0) + (attack.assassinated ? 1 : 0) + (attack.evilRaised ? 1 : 0) + (spotted ? 1 : 0) + (attack.impaled ? 1 : 0) + (designed ? 1 : 0));
   // Counter Elemental's Vulnerability: "If you are hit by an Attacking Maneuver of your Vulnerability, increase the Damage Category of
@@ -42800,7 +42818,7 @@ async function rollAttackWoundWork(message, attack) {
       // Extension Attack's Mystic Attack (4): a Physical Attacking Maneuver at one not on an adjacent Square - 2(T).
       { label: "Mystic Attack", value: mysticReach(attacker, attack, target) },
       // Inherited Aggression's, Blood in the Water (1)'s - named by whatever gave it.
-      { label: (attacker.system.effects?.slots?.["wound.perTargetThreshold"]?.parts ?? []).map(part => part.source).filter(Boolean)
+      { label: ["wound.perTargetThreshold", "wound.perLeastTargetThreshold"].flatMap(key => attacker.system.effects?.slots?.[key]?.parts ?? []).map(part => part.source).filter(Boolean)
           .join(", ") || "Inherited Aggression", value: aggressionAgainst(attacker, target, attack) },
       // Demonic Combat (2): against one suffering from a Combat Condition.
       // And Perfected Tactics (1)'s - the line named by whatever gave it.
@@ -50497,7 +50515,7 @@ export async function divineHealing(actor, maneuver = null) {
   const roll = await new Roll(`${2 * base}d10 + ${surgency}`).evaluate();
   // And what raises Combat Recovery's Life (the user's, 2026-12-15: its Surgency twice): `combatRecovery.halfSurgency` - Dramatic Antagonist
   // (2), Actions of the Watcher (3), Incessant Monologue (2) - 1/2 of your Surgency more. Its Ki not: this gives back no Ki (my reading).
-  const half = (slots["combatRecovery.halfSurgency"] === true) ? Math.floor(surgency / 2) : 0;
+  const half = (Number(slots["combatRecovery.halfSurgency"]?.add) || 0) * Math.floor(surgency / 2);
   // Cosmic Flow (6): "double the amount of Life and Ki Points you regain from that use", its mark spent here as Combat Recovery spends it.
   const doubled = (Number(actor.system.conditions?.["recovery-doubled"]) || 0) > 0;
   const gain = (roll.total + half) * (survival ? 2 : 1) * (doubled ? 2 : 1) + besides;
@@ -51752,6 +51770,8 @@ async function counterFree(actor, maneuver, amount = 1, extra = {}, { already = 
 export async function payCounter(actor, maneuver, amount = 1, extra = {}) {
   if (await counterFree(actor, maneuver, amount, extra)) return true;
   if (await (await import("./use-maneuver.mjs")).demonicPowerPays(actor, maneuver, amount, "counter")) return true;
+  // Shinjin Genes (6): 2 Adaptation Points in its place, asked, once a Round.
+  if (game.combat?.started && (amount > 0) && await shinjinFreeCounter(actor, maneuver?.name ?? "the Counter Maneuver")) return true;
   return spendActions(actor, amount, "counter");
 }
 
@@ -52194,7 +52214,7 @@ export async function watcherRegain(actor, amount) {
   await actor.update({ "system.divineKi.value": Math.min(Number(divine?.max) || 0, (Number(divine?.value) || 0) + regained) });
 }
 
-/** Time Has Stopped: "Use the Time Freeze Unique Ability without paying the Ki Point Cost" - used, and what it cost given back. */
+/** Time Has Stopped: "Use the Time Freeze Unique Ability without paying the Ki Point Cost" - used at no price. */
 export async function freeUnique(actor, id) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   const item = Array.from(actor?.items ?? []).find(each => (each.type === "maneuver") && each.system?.unique
@@ -52204,11 +52224,9 @@ export async function freeUnique(actor, id) {
     return UNSPENT;
   }
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
-  const maneuver = definitionOf(item);
-  const cost = maneuverKiCost(maneuver, null, actor);
+  // At no price, rather than paid and given back: nothing else that frees it is asked, or used up, for it.
+  const maneuver = { ...definitionOf(item), kiCost: 0, kiCostPerTier: 0, kiCostPerBaseTier: 0 };
   if (!await useManeuver(actor, maneuver, { outOfSequence: true })) return UNSPENT;
-  await requestActorUpdate(actor, { "system.ki.value": Math.min(Number(actor.system.ki?.ceiling ?? actor.system.ki?.max) || 0, (Number(actor.system.ki?.value) || 0) + cost),
-    "system.capacity.spent": Math.max(0, (Number(actor.system.capacity?.spent) || 0) - cost) });
 }
 
 /** Golden Beast (2): the Size Categories between yours and Colossal, where it is yours for Punching Down - none otherwise. */

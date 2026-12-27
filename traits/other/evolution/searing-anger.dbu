@@ -26,4 +26,4 @@ wound.overwhelmDouble = true;
 
 # (4) Entering the Raging State: Overwhelm at its most. Automatic by default, its Triggered/Automatic button.
 [triggered/state/raging, effect 4]
-overwhelm.stacks = 4;
+overwhelm.stacks = max(overwhelm.stacks, 4);

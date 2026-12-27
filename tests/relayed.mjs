@@ -75,7 +75,20 @@ check("nobody listed as an Opponent for not being an Ally", CHAT.split("\n").fil
     body("offerFollowing").includes('"guidance.move"'), body("offerExploits").includes('"footwork.follow"'), CHAT.includes("\n  offerFollowing(card, actor, maneuver);\n")], [true, true, false, true]);
   check("Heran-Raised (2): no Exploit from the Opponent hit - from another, yes", [body("heranOffers").includes("noExploitFrom: target.uuid,"),
     body("offerExploits").includes("(other.uuid === not)"), body("bioBerserkerExploits").includes("(holder.uuid === not)")], [true, true, true]);
-  check("Zen Counter (2): asked of a Dodge as of a Defend", [(CHAT.match(/await zenCounterTaken\((actor|target)\)/g) ?? []).length, body("defendAgainst").includes("Object.assign(jolt, await zenCounterTaken(target));")], [3, true]);
+  check("Zen Counter (2): asked of a Dodge as of a Defend", [(CHAT.match(/await zenCounterTaken\((actor|target)\)/g) ?? []).length, body("defendAgainst").includes("Object.assign(jolt, await zenCounterTaken(target));"),
+    ["playEvasion", "playJudo", "playTechniqueBlock", "playDivineCounter", "playStardust", "playGodBindCounter"].filter(name => !body(name).includes(", ...zen"))], [9, true, []]);
+  // Telepathy's Passive (the owner's, 2026-12-27): both of them, while the one who has it is in the other's Melee Range.
+  {
+    const who = (uuid, telepathy, reach, links) => ({ uuid, reach, system: { baseTierOfPower: 2 }, links, items: telepathy ? [{ type: "maneuver", system: { unique: { telepathy: true } } }] : [] });
+    const run = (mine, theirs) => {
+      const all = { A: who("A", true, mine, ["B"]), B: who("B", false, theirs, ["A"]) };
+      const at = CHAT.indexOf("function telepathyBonus("), stop = CHAT.indexOf("\n}\n", at) + 3;
+      const bonus = new Function("telepathyLinks", "fromUuidSync", "whyNotWithinMelee", `${CHAT.slice(at, stop)}; return telepathyBonus;`)(
+        actor => actor.links, uuid => all[uuid], actor => (actor.reach >= 2) ? null : "too far");
+      return [all.A, all.B].map(each => bonus(each)[0]?.value ?? 0);
+    };
+    check("Telepathy: 2 Squares away, the other reaching 2 - both; only its owner reaching so far - neither", [run(1, 2), run(2, 1)], [[2, 2], [0, 0]]);
+  }
   check("Cerealian-Raised (2): asked, before its use is counted", body("cerealianBroken").indexOf("askPlayerChoice(") < body("cerealianBroken").indexOf("cerealianBrokenRound`]: roundKey()"), true);
   // Items of a character's written as Items: Foundry tells of an Item changed only so.
   const log = [];

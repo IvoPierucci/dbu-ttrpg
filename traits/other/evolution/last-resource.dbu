@@ -21,4 +21,4 @@ allow overwhelm.lastResource;
 
 # (2) Knocked through a Health Threshold: Overwhelm at its most. Automatic by default, its Triggered/Automatic button.
 [triggered/threshold, effect 2]
-overwhelm.stacks = 4;
+overwhelm.stacks = max(overwhelm.stacks, 4);
