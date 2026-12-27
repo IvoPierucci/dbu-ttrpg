@@ -3610,13 +3610,18 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     const stressFailures = ((this.effects?.slots?.["stressBonus.noThresholdPenalty"] === true) || !this.threshold.penalty) ? 0 : failures;
     // Tension (an Optional Rule): -4, and +2 for each Health Threshold below.
     const tension = optionalRule("tension") ? tensionStress(this.threshold.key) : null;
+    // Lent for a Transformation (Unleash Dormant Power): while it is being entered, then while one entered with it is in use.
+    const lent = this.parent?.getFlag?.("dbu-ttrpg", "stressLent") ?? null;
+    const lentNow = (lent && (!lent.through?.length || Array.from(this.parent.items ?? []).some(item => lent.through.includes(item.id) && item.system?.active)))
+      ? (Number(lent.amount) || 0) : 0;
     this.stressBonus = withEffects(this, "stressBonus",
-      (this.powerLevel + 1) - stressFailures + this.determination + (tension ?? 0), {
+      (this.powerLevel + 1) - stressFailures + this.determination + (tension ?? 0) + lentNow, {
         parts: [
           { label: "Power Level + 1", value: this.powerLevel + 1 },
           { label: `${stressFailures} Steadfast failure${stressFailures === 1 ? "" : "s"}`, value: -stressFailures },
           { label: "Determination", value: this.determination },
-          ...((tension === null) ? [] : [{ label: "Tension", value: tension }])
+          ...((tension === null) ? [] : [{ label: "Tension", value: tension }]),
+          ...(lentNow ? [{ label: lent.source || "Lent", value: lentNow }] : [])
         ]
       });
 

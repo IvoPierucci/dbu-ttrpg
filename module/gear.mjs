@@ -1164,11 +1164,14 @@ async function writeActor(actor, changes) {
  *
  * @returns {Promise<string>} what the table is told, or "" when nothing is worn.
  */
-export async function breakApparel(actor, getTrait, { amount = 1 } = {}) {
+export async function breakApparel(actor, getTrait, { amount = 1, times = 1, gone = [] } = {}) {
   // With no Apparel over it, the Natural Armor they were given - Integrated Armor, Apparel like any other to the rule (the owner's, 2026-12-25).
-  const items = Array.from(actor?.items ?? []);
+  // `times`: so many losses at once, one after another - on the next Layer once this one is broken (`gone`).
+  const items = Array.from(actor?.items ?? []).filter(item => !gone.includes(item.id));
   const top = topLayerPiece(items) ?? items.find(item => isNaturalArmor(item) && item.system?.equipped) ?? null;
   if (!top) return "";
+  let losses = Math.max(1, Number(times) || 1);
+  let spared = "";
   const reading = craftedReading(top.system.crafted, { getTrait, difficulties: {} });
   if (reading.breakLeft === 0) return "";
   if (reading.unbreakable) return `${top.name} cannot have its Break Value reduced.`;
@@ -1178,21 +1181,27 @@ export async function breakApparel(actor, getTrait, { amount = 1 } = {}) {
   const spareKey = `encounter:spare.${top.id}`;
   if (game.combat?.started && reading.sparesFirstBreak && (lost === 0) && !used.includes(spareKey)) {
     await writeActor(actor, { "system.usedManeuvers": [...used, spareKey] });
-    return `${top.name} keeps its Break Value: Joint Protection.`;
+    spared = `${top.name} keeps its Break Value: Joint Protection.`;
+    losses -= 1;
+    if (!losses) return spared;
+    spared += " ";
   }
 
   // Breaker's "double the loss of Break Value": 2, never more than there is.
-  const loss = Math.min(Math.max(1, Number(amount) || 1), reading.breakLeft);
+  const each = Math.max(1, Number(amount) || 1);
+  const loss = Math.min(each * losses, reading.breakLeft);
   const left = Math.max(0, reading.breakLeft - loss);
   await writeActor(actor, { items: [{ _id: top.id, "system.crafted.breakLost": lost + loss,
     ...(left ? {} : { "system.equipped": false, "system.layer": "" }) }] });
-  if (left) return `${top.name} loses ${loss} Break Value: ${left}/${reading.breakValue}.`;
-  let said = isNaturalArmor(top) ? `${top.name} breaks.` : `${top.name} breaks, and is taken off.`;
+  if (left) return `${spared}${top.name} loses ${loss} Break Value: ${left}/${reading.breakValue}.`;
+  let said = `${spared}${isNaturalArmor(top) ? `${top.name} breaks.` : `${top.name} breaks, and is taken off.`}`;
   if (top.system.crafted.category === "weights") {
     const doff = await grantDoffBonus(actor, top, getTrait);
     if (doff) said += ` ${doff}`;
   }
-  return said;
+  const over = losses - Math.ceil(reading.breakLeft / each);
+  const next = (over > 0) ? await breakApparel(actor, getTrait, { amount, times: over, gone: [...gone, top.id] }) : "";
+  return next ? `${said} ${next}` : said;
 }
 
 /**
@@ -1578,8 +1587,8 @@ function weaponReading(crafted, { getTrait, data = null, baseTier = 1 }) {
 
 /**
  * What a blow that lands on a Weapon does to it - a Called Shot at it, or a Block with it: the
- * Wound Roll, less the Weapon's own Damage Reduction of 6(bT) at its owner's base Tier. Breaker
- * adds "1/4 (rounded up)" to it first, the part of the blow it adds to. Unbreakable takes
+ * Wound Roll, less the Weapon's own Damage Reduction of 6(bT) at its owner's base Tier. Breaker's
+ * "increase the Damage dealt to that Weapon by 1/4 (rounded up)": of what is left (the owner's, 2026-12-27). Unbreakable takes
  * nothing: "You cannot use effects that would reduce the Life Points of this Weapon."
  */
 export function weaponHit(item, owner, wound, { getTrait, breaker = false } = {}) {
@@ -1587,12 +1596,12 @@ export function weaponHit(item, owner, wound, { getTrait, breaker = false } = {}
     data: owner?.system ?? null, baseTier: owner?.system?.baseTierOfPower ?? 1 });
   if (!reading) return null;
   const blow = Math.max(0, Number(wound) || 0);
-  const more = breaker ? Math.ceil(blow / 4) : 0;
+  const damage = Math.max(0, blow - reading.damageReduction);
   return {
     itemId: item.id,
     name: item.name,
     unbreakable: reading.unbreakable,
-    damage: reading.unbreakable ? 0 : Math.max(0, blow + more - reading.damageReduction)
+    damage: reading.unbreakable ? 0 : damage + (breaker ? Math.ceil(damage / 4) : 0)
   };
 }
 
@@ -2974,7 +2983,9 @@ export function buddyOnlyTechniques(items, getTrait) {
  * it "cannot be targeted by a Called Shot" (the Guiding Spirit, the Invincibuddy, Zen-O).
  */
 export function targetableBuddies(items, getTrait) {
-  return activeBuddies(items).filter(buddy => buddyHeader(buddy, getTrait, "calledShotImmune") !== true);
+  // Shapeshifted into a Weapon: hit as that Weapon - "isn't automatically destroyed if hit as a Weapon" (the owner's, 2026-12-27).
+  return activeBuddies(items).filter(buddy => (buddyHeader(buddy, getTrait, "calledShotImmune") !== true)
+    && !Array.from(items ?? []).some(item => item.system?.crafted?.fromBuddy && (item.system.crafted.fromBuddy === buddy.id)));
 }
 
 /**

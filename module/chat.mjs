@@ -6134,10 +6134,13 @@ export async function postGearHazard(actor, item) {
   });
 }
 
-/** Lower the Break Value of what they wear on top, and say what it came to. */
-export async function sayApparelBreak(target, amount = 1) {
+/**
+ * Lower the Break Value of what they wear on top, and say what it came to - `times` over: "if you are knocked through a Health Threshold", for
+ * each of them passed at once (the owner's, 2026-12-27).
+ */
+export async function sayApparelBreak(target, amount = 1, times = 1) {
   const { breakApparel } = await import("./gear.mjs");
-  const said = await breakApparel(target, getTrait, { amount });
+  const said = await breakApparel(target, getTrait, { amount, times });
   if (!said) return;
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: target }),
@@ -10364,6 +10367,29 @@ function offerFollowing(card, actor, maneuver) {
  * is on whose side, and inventing one to decide who may punish an opening would be
  * deciding more than the rules asked.
  */
+/**
+ * Whether an Opponent is where a Maneuver's Exploitable line says, on the map (the owner's, 2026-12-27): adjacent, one in whose Melee Range you are -
+ * or were, this turn, for one you leave: the token may be moved before the Maneuver is used -, not at Long Range, in a Standard Sphere. One that
+ * cannot be measured, with no token, is offered it: the table's.
+ */
+export function exploitReaches(line, actor, other) {
+  const said = String(line ?? "");
+  const away = squaresAway(actor, other);
+  if (away === null) return true;
+  const inMelee = () => {
+    if (!whyNotWithinMelee(other, actor, "")) return true;
+    if (!/\b(leave|left)\b/i.test(said)) return false;
+    const mine = actor.getActiveTokens?.(false, true)?.[0], theirs = other.getActiveTokens?.(false, true)?.[0];
+    return Array.from(mine?.movementHistory ?? []).some(spot => {
+      const gap = squaresBetween({ parent: mine.parent, x: spot.x, y: spot.y, width: spot.width ?? mine.width, height: spot.height ?? mine.height }, theirs);
+      return (gap !== null) && (gap <= Math.max(0, Number(other.system?.meleeRange) || 0));
+    });
+  };
+  const asked = [[/\badjacent\b/i, () => away <= 1], [/Melee Range/i, inMelee], [/Long Range/i, () => !atLongRange(actor, other)],
+    [/Sphere/i, () => away <= SPHERE_RADIUS.standard]].filter(([words]) => words.test(said));
+  return !asked.length || asked.some(([, reached]) => reached());
+}
+
 /** `not`: the one it opens none for - Heran-Raised (2)'s Opponent hit. */
 async function offerExploits(card, actor, maneuver, { not = "" } = {}) {
   const marked = offerMarkedExploits(card, actor, maneuver, not);
@@ -10430,6 +10456,7 @@ async function offerExploits(card, actor, maneuver, { not = "" } = {}) {
     if (!other.items.some(item => (item.type === "maneuver") && item.system.exploit)) continue;
     // "All adjacent Opponents", "any Opponent whose Melee Range you left": never an Ally (allies.mjs).
     if (!areOpponents(other, actor)) continue;
+    if (!exploitReaches(maneuver.exploitable, actor, other)) continue;
     // Hidden: "You do not trigger the Exploit Maneuver from any Oblivious Characters."
     if ((actor.system?.hiddenFrom ?? []).some(entry => entry?.uuid === other.uuid)) continue;
     if (outpaces && Number.isFinite(initiativeOf(other)) && Number.isFinite(initiativeOf(actor))
@@ -15543,7 +15570,7 @@ function rolledDice(roll, { rolled, natural, forcedNatural }, groups = [], criti
  * grow is not yet a result. Both outcomes are therefore applied here and now.
  */
 export async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combatRoll = false,
-                                           slot = null, collect = true, strikeAdapted = 0, strikeCritical = false, oneCharge = "", criticalCharge = "", signatureRoll = false,
+                                           slot = null, collect = true, outcomes = collect, strikeAdapted = 0, strikeCritical = false, oneCharge = "", criticalCharge = "", signatureRoll = false,
                                            tailRoll = false, ultimateRoll = false, strikeToppled = 0,
                                            attackingManeuver = false,
                                            minimumNatural = 0, criticalTarget = null,
@@ -15599,7 +15626,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
       forceCritical, armedRoll, urgent, criticalParts };
     const clone = () => ((typeof modifiers === "number") ? modifiers : modifiers.map(part => ({ ...part })));
     const spentOn = record ?? {};
-    const first = await rollSide(actor, clone(), { ...again, collect, record: spentOn, carried });
+    const first = await rollSide(actor, clone(), { ...again, collect, outcomes, record: spentOn, carried });
     const second = await rollSide(actor, clone(), { ...again, collect: false, carried: carried ?? (collect ? spentOn : null) });
     chargedAsFirst(first, second);
     const { kept, dropped } = linkedPick(first, second, linked);
@@ -15892,7 +15919,8 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   const botchedByRule = botchUnlessCritical && !critical && !againCritical;
   if (botchUnlessCritical) botch = botchedByRule;
   // Karmic Reflection (2): a Botch on a Combat Roll - said to whoever has an effect answering it.
-  if (botch && collect) await botchSeen(actor);
+  // `outcomes`: asked for by itself too - a Strike Roll of an attack made again, whose effects answered the first (strikeAgain).
+  if (botch && outcomes) await botchSeen(actor);
   // What the die actually showed, before an effect moved it. The shift is the whole of
   // the difference, so this is the one subtraction that recovers it.
   const rolled = natural - naturalShift;
@@ -15982,9 +16010,9 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // more, a Critical's 2(T) more again. A Combat Roll's, once - not again on a measurement of the same roll.
   // Asked there and then - before anybody knows how the Clash ends, which is not theirs to wait for (the user's).
   // Lucky (3)'s, a Botch on any roll of theirs - not a Combat Roll's alone.
-  const lucky = botch && collect && !combatRoll && triggersFor(actor, ["botch"]).some(entry => actor.items?.get(entry.sourceId)
+  const lucky = botch && outcomes && !combatRoll && triggersFor(actor, ["botch"]).some(entry => actor.items?.get(entry.sourceId)
     ?.flags?.[SCOPE]?.sourceId === "lucky");
-  const answeredOutcome = (collect && ((combatRoll && (botch || critical || againCritical)) || lucky))
+  const answeredOutcome = (outcomes && ((combatRoll && (botch || critical || againCritical)) || lucky))
     ? await outcomeTurn(actor, botch ? "botch" : "critical", { roll: true, rollKind: slot ?? "", attackRoll: attackingManeuver, absolute })
     : { add: 0, toCritical: false };
   const turned = answeredOutcome.add;
@@ -16064,7 +16092,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   lines.unshift(...rolledDice(roll, { rolled, natural, forcedNatural }, groups, criticalTerms));
   // "Each time you score a Critical Result on a Combat Roll" - Evolved Right Eye's Critical Eye. Once a roll.
   let criticalCharged = false, chargedRoll = null;
-  if (combatRoll && collect && (outcome === "critical")) {
+  if (combatRoll && outcomes && (outcome === "critical")) {
     // An attack's Strike or Wound: its Foundation, for what answers only one's - Archetype Focus (2).
     // And which roll it was - Offensive Design (3)'s Strike or Wound (`strikeOrWound`).
     const scored = await answerFor(actor, "critical-scored", { ...((attackingManeuver && foundation) ? { foundation } : {}), ...(slot ? { rollKind: slot } : {}),
@@ -19608,7 +19636,10 @@ export async function postEnhance(actor, maneuver, plan) {
     if (id) await requestTemporaryAwakening(ally, id, Number(level) || 2);
   }
   // The Transformation Maneuver, theirs to take on their card.
-  if (plan.unleash === "transformation") await offerPowerOrTransform(ally, `Unleash Dormant Power - Stress Bonus +${Math.ceil(Math.max(1, actor.system.tierOfPower ?? 1) / 2)}`, ["transformation"]);
+  if (plan.unleash === "transformation") {
+    const lent = Math.ceil(Math.max(1, actor.system.tierOfPower ?? 1) / 2);
+    await offerPowerOrTransform(ally, `Unleash Dormant Power - Stress Bonus +${lent}`, ["transformation"], null, { stressLent: lent });
+  }
   if (plan.unleash) {
     await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), "encounter:unleash",
       `encounter:unleash.${ally.uuid}`] });
@@ -21191,8 +21222,9 @@ export async function shapeDestroyed(actor, itemId) {
   if (!item?.system?.unique?.applied || !["vehicle", "weapon"].includes(form)) return;
   const to = shapeDestroyedLife(actor);
   if (to !== (Number(actor.system.life?.value) || 0)) {
+    const lines = Math.max(1, crossesThreshold(actor, Number(actor.system.life?.value) || 0, to));
     await actor.update({ "system.life.value": to });
-    await sayApparelBreak(actor);
+    await sayApparelBreak(actor, 1, lines);
   }
   await endShape(actor, item);
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
@@ -24223,11 +24255,11 @@ export async function weaponizedPower(actor) {
 }
 
 /** The Power Up and the Transformation out of sequence, offered on the latest card - one made for them where there is none. */
-async function offerPowerOrTransform(actor, reason, which = ["power-up", "transformation"], enteringThrough = null) {
+async function offerPowerOrTransform(actor, reason, which = ["power-up", "transformation"], enteringThrough = null, { stressLent = 0 } = {}) {
   if (!actor) return;
   const offers = [["power-up", "Power Up"], ["transformation", "Transformation"]].filter(([id]) => which.includes(id)).map(([id, name]) => ({ actorUuid: actor.uuid,
     actorName: actor.name, maneuverId: id, maneuverName: getManeuver(id)?.name ?? name, reason,
-    ownOutOfSequence: id, grants: { apart: reason }, ...((enteringThrough && (id === "transformation")) ? { enteringThrough } : {}) }));
+    ownOutOfSequence: id, grants: { apart: reason }, ...((stressLent && (id === "transformation")) ? { stressLent } : {}), ...((enteringThrough && (id === "transformation")) ? { enteringThrough } : {}) }));
   const card = (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
   if (card) {
     // One after the other: put on at once, the second took the first off the card.
@@ -27221,8 +27253,25 @@ function strikeAgain(attacker, attack, uuid) {
   const dice = attackStrikeDice(attacker, attack);
   const more = criticalPointParts(attacker, attack);
   return { lent: sufferingDice(attacker, [fromUuidSync(uuid ?? "")], "strike"),
-    rules: { ...(dice ? { extraDice: dice } : {}), ...(more.length ? { criticalParts: more } : {}), slot: "strike", foundation: attack?.foundation ?? "", signatureRoll: effectSignature(attacker, attack), minimumNatural: Number(rules.minimumNatural) || 0,
+    // A Critical or a Botch of its own, answered as any (the owner's, 2026-12-27); its Profile's "regardless of your Natural Result", as the first's.
+    rules: { outcomes: true, forceCritical: Boolean(attack?.profileCritical),
+      strikeCritical: Boolean(attack?.strikeWasCritical) || (attack?.result?.strike?.outcome === "critical"),
+      ...(dice ? { extraDice: dice } : {}), ...(more.length ? { criticalParts: more } : {}), slot: "strike", foundation: attack?.foundation ?? "", signatureRoll: effectSignature(attacker, attack), minimumNatural: Number(rules.minimumNatural) || 0,
       botchUnlessCritical: Boolean(rules.botchUnlessCritical), criticalTarget: rules.askedFor?.criticalTarget ?? null, naturalAdd: Number(rules.askedFor?.naturalAdd) || 0 } };
+}
+
+/** What an attack keeps of Strike Rolls of it made again: a Critical Result's Energy Charge, once an attack; a Botch turned into an Absolute Attack. */
+async function againCounted(attacker, attack, rolls) {
+  const out = {};
+  if (rolls.some(roll => roll.outcome === "critical")) out.strikeWasCritical = true;
+  if (rolls.some(roll => roll.criticalCharged) && !attack.criticalCharged) {
+    Object.assign(out, { criticalCharged: true, energyCharges: chargesHeld(attack, (Number(attack.energyCharges) || 0) + 1) });
+  }
+  if (rolls.some(roll => roll.madeAbsolute) && !attack.absolute) {
+    out.absolute = true;
+    await requestActorUpdate(attacker, { "system.absoluteAttacksThisRound": (Number(attacker.system?.absoluteAttacksThisRound) || 0) + 1 });
+  }
+  return out;
 }
 
 async function mishapRestrike(message, attacker, uuid) {
@@ -27245,7 +27294,8 @@ async function mishapRestrike(message, attacker, uuid) {
   // A Botch on any Strike Roll of it sets Hostile Chase off, once.
   const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase") && !attack.hostileChased;
   attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-  requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
+  const counted = await againCounted(attacker, attack, [roll]);
+  requestEdit(message, { type: "attack", attack: { ...attack, ...counted, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { mishapStrike: { total: roll.total, outcome: roll.outcome },
       ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
   if (hit) await hitAfterMiss(message, attack, uuid);
@@ -30076,8 +30126,9 @@ export async function threeEyesDrop(actor) {
     return UNSPENT;
   }
   // Written as it is - no Reduced Momentum (reducedMomentum is not asked), the Critical Check passed in the same write.
+  const lines = crossesThreshold(actor, now, to);
   await actor.update({ "system.life.value": to, "system.thresholdChecks.critical": "pass" });
-  await sayApparelBreak(actor);
+  await sayApparelBreak(actor, 1, lines);
   ui.notifications.info(`${actor.name}: Three-Eyes - ${to} Life Points, the Critical Steadfast Check passed.`);
   const own = Array.from(actor.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === "surge"));
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
@@ -30146,7 +30197,7 @@ export async function lifeToKi(actor, most, mode = "", context = {}) {
     ...(safe ? Object.fromEntries(crossed.filter(key => !actor.system.thresholdChecks?.[key])
       .map(key => [`system.thresholdChecks.${key}`, "pass"])) : {}) },
   ((by && (by !== "none")) ? { dbuKnockedAs: by } : {}));
-  if (crossed.length) await sayApparelBreak(actor);
+  if (crossed.length) await sayApparelBreak(actor, 1, crossed.length);
   if (crossed.length && !safe && !knocked) await reducedMomentum(actor);
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `${context?.use?.name || "Life for Ki"}: ${actor.name} loses ${paid} Life Points and regains ${(paid === lost) ? "as many" : lost} Ki Points`
@@ -35646,7 +35697,16 @@ async function takeOffer(message, actor, offer, undo = {}) {
   }
   if (offer.ownOutOfSequence) {
     // Taken once: the Power Up or the Transformation, not both, nor again (before, its button stayed).
+    // Unleash Dormant Power: the Stress Bonus higher "for the duration of this Transformation Maneuver and then until they leave that Transformation if
+    // they succeed" - read with it (actor-character.mjs), kept for what was entered, gone where nothing was.
+    const T = offer.stressLent ? await import("./transformations.mjs") : null;
+    const usingBefore = new Set(T ? T.transformationsInUse(actor).map(item => item.id) : []);
+    if (T) await requestActorUpdate(actor, { [`flags.${SCOPE}.stressLent`]: { amount: Number(offer.stressLent) || 0, source: "Unleash Dormant Power", through: [] } });
     const used = await ownOutOfSequence(actor, offer.ownOutOfSequence, "", { enteringThrough: offer.enteringThrough ?? null });
+    if (T) {
+      const entered = used ? T.transformationsInUse(actor).map(item => item.id).filter(id => !usingBefore.has(id)) : [];
+      await requestActorUpdate(actor, { [`flags.${SCOPE}.stressLent`]: entered.length ? { amount: Number(offer.stressLent) || 0, source: "Unleash Dormant Power", through: entered } : null });
+    }
     if (used) requestEdit(message, { type: "offerTaken", actorUuid: offerMark(offer) });
     return marksBack(used);
   }
@@ -36076,6 +36136,13 @@ async function takeOffer(message, actor, offer, undo = {}) {
       ui.notifications.warn(unseen);
       return;
     }
+  }
+
+  // An attack being charged: no other till it is thrown - what this took given back (takeOutOfSequence).
+  const charging = maneuver.reflect ? "" : (await import("./use-maneuver.mjs")).whyNotWhileCharging(actor, maneuver);
+  if (charging) {
+    ui.notifications.warn(charging);
+    return;
   }
 
   let declared = null;
@@ -42607,9 +42674,11 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
   // The line these are measured against, and what the Strike was worth against that
   // person - the Long Range penalty among it. These are three more Strike Rolls against
   // the same Character, so the distance costs them what it cost the first one.
-  const line = (attack.result?.targets ?? []).find(entry => entry.hit && entry.answer) ?? null;
+  const line = (attack.result?.targets ?? []).find(entry => entry.hit && entry.answer)
+    ?? (attack.result?.targets ?? []).find(entry => entry.hit) ?? null;
   const answer = line?.answer ?? null;
-  const beatable = answer ? (answer.total ?? 0) : null;
+  // Hit with no roll made - the Guard, nothing answered: measured against 0, so each of them lands (the owner's, 2026-12-27).
+  const beatable = answer ? (answer.total ?? 0) : 0;
   // The dice against whom they are measured, on each of them as on the first.
   const { lent, rules } = strikeAgain(attacker, attack, line?.uuid ?? attackTargets(attack)[0]?.uuid ?? "");
 
@@ -42655,10 +42724,11 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
 
   // Hostile Chase: "a Botch Result on any Strike Roll made for this Attacking Maneuver" - these too, once an attack.
   const chased = rolls.some(roll => roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase") && !attack.hostileChased;
+  const counted = await againCounted(attacker, attack, rolls);
   requestEdit(message, {
     type: "attack",
     attack: {
-      ...attack, ...(chased ? { hostileChased: true } : {}),
+      ...attack, ...counted, ...(chased ? { hostileChased: true } : {}),
       result: {
         ...attack.result,
         followUps: {
@@ -42761,7 +42831,8 @@ async function homingRetry(message, attack, uuid) {
     && !attack.hostileChased;
   // Read again, past the roll's window: what others put on the card meanwhile stands.
   attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-  requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
+  const counted = await againCounted(attacker, attack, [roll]);
+  requestEdit(message, { type: "attack", attack: { ...attack, ...counted, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { homingTries: misses - before,
       ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
   if (hit) await hitAfterMiss(message, attack, uuid);
@@ -42795,7 +42866,8 @@ async function focusedRetry(message, attacker, uuid, paid = null) {
   // A Botch on any Strike Roll of it sets Hostile Chase off, once.
   const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase") && !attack.hostileChased;
   attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-  requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
+  const counted = await againCounted(attacker, attack, [roll]);
+  requestEdit(message, { type: "attack", attack: { ...attack, ...counted, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { [paid ? "paidStrike" : "focused"]: { total: roll.total, outcome: roll.outcome },
       ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
   if (hit) await hitAfterMiss(message, attack, uuid);
@@ -44181,15 +44253,16 @@ export async function setOwnLife(actor, after, changes = {}, { momentum = true }
   await requestActorUpdate(actor, { "system.life.value": after, "flags.dbu-ttrpg.ownDefeat": (after < life) && (after <= least),
     ...(((after < life) && actor.getFlag?.("dbu-ttrpg", "lastAttackDamage")) ? { "flags.dbu-ttrpg.lastAttackDamage": null } : {}), ...changes });
   const through = !actor.dbuRehearsal && crossesThreshold(actor, life, after);
-  if (through) await sayApparelBreak(actor);
+  if (through) await sayApparelBreak(actor, 1, through);
   if (through && momentum) await reducedMomentum(actor);
-  return { lost: life - after, through };
+  return { lost: life - after, through: Boolean(through) };
 }
 
-/** Whether Life Points going from one value to another pass a Health Threshold. */
+/** How many Health Thresholds Life Points going from one value to another pass, 0 where none - a Minion has the one line. */
 export function crossesThreshold(actor, from, to, max = Number(actor?.system?.life?.max) || 0) {
-  const keys = Object.keys(DBUCharacterData.THRESHOLDS), at = value => keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor)));
-  return at(to) > at(from);
+  const minion = typicalMinion(actor);
+  const keys = Object.keys(DBUCharacterData.THRESHOLDS), at = value => keys.indexOf(DBUCharacterData.thresholdKey(value, max, minion));
+  return Math.min(minion ? 1 : keys.length, Math.max(0, at(to) - at(from)));
 }
 
 export async function reduceLifePoints(target, amount, { reason = "Life Point reduction", own = false, momentum = true, wakes = !own } = {}) {
@@ -44213,6 +44286,7 @@ export async function reduceLifePoints(target, amount, { reason = "Life Point re
   // Whether it knocked them through a Health Threshold - read off both sides of the one
   // write, as the Wound Roll does - for whoever asked for the reduction and cares: the
   // Shock Collar's Prone.
+  const linesCrossed = crossesThreshold(target, target.system.life.value, floor);
   const thresholds = Object.keys(DBUCharacterData.THRESHOLDS);
   const knockedThrough = thresholds.indexOf(
     DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)))
@@ -44233,7 +44307,7 @@ export async function reduceLifePoints(target, amount, { reason = "Life Point re
     flags: { "dbu-ttrpg": { poolLoss: { actorUuid: target.uuid, name: target.name, taken, pool: "life", reason } } }
   });
   // "Apparel loses 1 Break Value if you are knocked through a Health Threshold."
-  if (knockedThrough) await sayApparelBreak(target);
+  if (knockedThrough) await sayApparelBreak(target, 1, linesCrossed);
   // Of their own doing - Holstein Shock's: Reduced Momentum.
   // Not where the effect waives it - Questing Wisdom's.
   if (knockedThrough && own && momentum) await reducedMomentum(target);
@@ -46673,10 +46747,9 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     const least = Number(target.system.life?.min) || 0;
     const before = Number(target.system.life?.value) || 0;
     if (before > least) {
-      const thresholds = Object.keys(DBUCharacterData.THRESHOLDS);
-      const at = value => thresholds.indexOf(DBUCharacterData.thresholdKey(value, target.system.life.max, typicalMinion(target)));
+      const lines = crossesThreshold(target, before, least);
       await requestActorUpdate(target, { "system.life.value": least });
-      if (at(least) > at(before)) await sayApparelBreak(target);
+      if (lines) await sayApparelBreak(target, 1, lines);
     }
   }
   // A Protective Bubble they are in, its attacker outside of it: it "receives that Damage instead" - before anything of theirs is spent on it.
@@ -46743,6 +46816,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // leaves no record of having been crossed.
   const thresholds = Object.keys(DBUCharacterData.THRESHOLDS);
   // A Vehicle has no Health Thresholds (the user's): nothing to be knocked through.
+  const linesCrossed = crossesThreshold(target, target.system.life.value, floor);
   const knockedThrough = !isVehicle(target) && thresholds.indexOf(
     DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)))
     > thresholds.indexOf(DBUCharacterData.thresholdKey(target.system.life.value,
@@ -47057,7 +47131,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Breaker: "If you hit a piece of Apparel with this Weapon, double the loss of Break Value" -
   // both ways it loses some, by the table's ruling.
   const breaks = attack.weapon?.breaker ? 2 : 1;
-  if (knockedThrough) await sayApparelBreak(target, breaks);
+  if (knockedThrough) await sayApparelBreak(target, breaks, linesCrossed);
   if (atApparel) await sayApparelBreak(target, breaks);
   // Any Damage from an Attacking Maneuver, whoever made it, their Life Points where it leaves them - Pride of Sadala (4)'s.
   if ((damage > 0) && struck && !target.system.defeated) await answerFor(target, "attack-damage", { attackerUuid: attack.attackerUuid ?? "" });
@@ -48737,7 +48811,7 @@ async function desperateHalving(actor, into, total) {
   await actor.setFlag(SCOPE, "desperateStress", encounter);
   await actor.update({ "system.life.value": halved,
     ...Object.fromEntries(crossed.filter(key => !actor.system.thresholdChecks?.[key]).map(key => [`system.thresholdChecks.${key}`, "pass"])) });
-  if (crossed.length) await sayApparelBreak(actor);
+  if (crossed.length) await sayApparelBreak(actor, 1, crossed.length);
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `Desperate Transformation: ${actor.name} halves their Life Points - the Stress Test ${total + below} against ${into.requirement}`
     + `${makes ? "" : ", still failed"}`
@@ -49047,6 +49121,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     const T = await import("./transformations.mjs");
     const item = into.itemId ? actor.items.get(into.itemId) : null;
     const before = T.transformationsInUse(actor).map(each => each.id);
+    T.exhaustedEntering(actor);
     if (item) await T.enterTransformation(actor, item, into);
     // Evolved Stages entered with it (the Transformation window's): on the Form now in use, as one entering.
     for (const id of into.stageIds ?? []) {
@@ -49086,6 +49161,11 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
       await card.setFlag(SCOPE, MOMENT_FLAG, { moment: "transform", title: `${actor.name} enters ${into.name}`, quietTitle: true, subjectUuid: actor.uuid, subjectName: actor.name,
         subjects: [actor.uuid], pending: false, detail: "", applied: [], weathered: [], transformContext });
       await (await import("./effects/moments-runtime.mjs")).fireMoment(actor, "transform", { ...transformContext, cardId: card.id });
+    }
+    // Exhausting's Stress Exhaustion: "return to your Normal State" - out of the one just entered as well.
+    if (T.exhaustedEntering(actor)) {
+      ui.notifications.info(`${actor.name}: Stress Exhaustion (Exhausting) - back to the Normal State.`);
+      await T.returnToNormal(actor);
     }
     return card;
   };
@@ -51148,7 +51228,8 @@ export async function injuryTransfer(actor) {
     ui.notifications.warn(`${actor.name}'s Life Points are not higher than ${ally.name}'s: nothing to swap.`);
     return UNSPENT;
   }
-  const allyMax = Number(ally.system.life?.ceiling ?? ally.system.life?.max) || mine;
+  // "Their Maximum Life Points" as they are: over whatever else may hold them lower (the owner's, 2026-12-27).
+  const allyMax = Number(ally.system.life?.max) || mine;
   const { default: Data } = await import("./data/actor-character.mjs");
   const before = Data.thresholdKey(mine, Number(actor.system.life?.max) || 1, actor.system.typicalMinion);
   const after = Data.thresholdKey(theirs, Number(actor.system.life?.max) || 1, actor.system.typicalMinion);
@@ -52016,7 +52097,7 @@ async function lifeOnWoundAsked(actor, attack) {
  * your latest: one button each, one taken and the others gone (renderOutOfSequence). The effect is used as it is activated - what it gives
  * comes with that (Scarlet Multiplier's Life and Ki, regainAnyway beside it: the user's, 2026-11-21), the button only the Maneuver.
  */
-export async function offerOneOf(actor, ids, use, context = {}, charges = 0, { into = "", intoBy = "", determined = false } = {}) {
+export async function offerOneOf(actor, ids, use, context = {}, charges = 0, { into = "", intoBy = "", determined = false, thenState = null } = {}) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   if (!actor || !ids.length) return UNSPENT;
   // Energy Charges applied to the Attacking Maneuver taken (offerChargedOneOf - Directed Wrath (4)'s).
@@ -52028,7 +52109,9 @@ export async function offerOneOf(actor, ids, use, context = {}, charges = 0, { i
   const offers = ids.map(id => ({ actorUuid: actor.uuid, actorName: actor.name, maneuverId: id,
     maneuverName: ANY[id] ?? getManeuver(id)?.name ?? id, reason: `${use?.name ?? ""}${said}`,
     // `determined`: made in the Determined State, for its duration (offerDeterminedOneOf).
-    oneOf: { id, ...(extra ? { charges: extra } : {}), ...(determined ? { determined: true } : {}), ...(into ? { into, intoBy } : {}) },
+    oneOf: { id, ...(extra ? { charges: extra } : {}), ...(determined ? { determined: true } : {}), ...(into ? { into, intoBy } : {}),
+      // A State entered once it is used (offerPowerUpInto).
+      ...(thenState ? { thenState: { ...thenState, by: use?.name ?? "" } } : {}) },
     ...((id === "signature-technique") ? { technique: { via: "", any: true } } : {}),
     ...((extra && (id === "signature-technique")) ? { grants: { charges: extra } } : {}) }));
   const own = game.messages?.get(context?.cardId ?? "");
@@ -52096,6 +52179,9 @@ async function takeOneOf(message, actor, oneOf, grants = {}, mark = actor.uuid) 
   const used = kind ? (((await domainOutOfSequence(actor, kind)) !== "unspent") || null)
     : await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "",
       determined: Boolean(oneOf.determined) });
+  if (used && oneOf.thenState?.state) {
+    await (await import("./effects/moments-runtime.mjs")).enterState(actor, oneOf.thenState.state, 1, oneOf.thenState.until, oneOf.thenState.by);
+  }
   if (used && grants?.encounterFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${grants.encounterFlag}`]: game.combat?.id ?? "none" });
   if (used && grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${grants.roundFlag}`]: roundKey() });
   if (used) requestEdit(message, { type: "offerTaken", actorUuid: mark });

@@ -119,11 +119,11 @@ export async function settleBreath(actor) {
  * Both callers come through here, so the two rules cannot disagree about what losing a
  * stack does - and neither has to know that running out is what starts the drowning.
  */
-export async function loseBreath(actor, reason = "") {
+export async function loseBreath(actor, reason = "", times = 1) {
   if (!actor || !isUnbreathable(actor)) return false;
 
   const held = heldBreath(actor);
-  if (held > 0) await actor.update({ "system.battlefield.heldBreath": held - 1 });
+  if (held > 0) await actor.update({ "system.battlefield.heldBreath": Math.max(0, held - Math.max(1, Number(times) || 1)) });
 
   await settleBreath(actor);
   return held > 0;

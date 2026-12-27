@@ -306,7 +306,7 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
      // Granted for one thing only (maneuver.into, 2026-12-12): no other Maneuver at its foot.
      use.includes("const into = await askTransformation(actor, maneuver, actionsSpent, { choices: maneuver.into ? [] : await transformingChoices(actor, maneuver), vet });"),
      use.includes("if (maneuverUsesLeft(actor, picked) <= 0) {"), use.includes("const why = whyNotSpecial(actor, picked);"),
-     use.includes("if (!permitted(actor, picked)) return false;"),
+     use.includes("if (!permitted(actor, picked, { outOfSequence })) return false;"),
      use.includes("const needed = (outOfSequence ? enhanced : actions) + longLevel;")],
     [true, true, true, true, true, true]);
   // Held before anything is spent: the vet asked as the window closes, ahead of Enhanced Transformation's 2 Actions and its once an Encounter.

@@ -456,8 +456,8 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
   check("a blow on a Weapon: the Wound Roll less its 6(bT) Damage Reduction",
     [GEAR.weaponHit(weapon({ name: "Club" }), owner, 30, { getTrait }).damage,
      GEAR.weaponHit(weapon(), owner, 5, { getTrait }).damage], [18, 0]);
-  check("Breaker: a quarter more, rounded up, before the Damage Reduction",
-    GEAR.weaponHit(weapon(), owner, 30, { getTrait, breaker: true }).damage, 30 + 8 - 12);
+  check("Breaker: a quarter more, rounded up, of what is left after the Damage Reduction",
+    GEAR.weaponHit(weapon(), owner, 30, { getTrait, breaker: true }).damage, 18 + 5);
   const unbreakable = with_([{ id: "weapon-unbreakable" }]);
   check("Unbreakable: nothing, ever", [GEAR.weaponHit(unbreakable, owner, 300, { getTrait }).damage,
     GEAR.weaponHit(unbreakable, owner, 300, { getTrait }).unbreakable], [0, true]);

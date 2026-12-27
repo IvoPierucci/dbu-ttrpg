@@ -50,5 +50,5 @@ allout.stacks += 1;
 # the start of your next turn then and there, the Power Up out of sequence a button on that card (the user's, 2026-11-21).
 [triggered/transform, 1/encounter, outOfSequence, effect 7]
 requires enteredThrough("unleash-your-power");
-offerOneOf(power-up);
-enterState(superior, 1, start-of-next-turn);
+# The State once that Power Up is used - "If you do" (the owner's, 2026-12-27).
+offerPowerUpInto(superior, start-of-next-turn);

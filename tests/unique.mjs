@@ -854,7 +854,7 @@ const check = (label, actual, expected) => {
     .replace('const { UNSPENT } = await import("./effects/moments-runtime.mjs");', 'const UNSPENT = "unspent";')
     .replace('const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");', "");
   let written = null, surged = null;
-  const drop = new Function("DBUCharacterData", "SCOPE", "ui", "getManeuver", "useManeuver", "definitionOf", "sayApparelBreak", `${body}\nreturn threeEyesDrop;`)(
+  const drop = new Function("DBUCharacterData", "SCOPE", "ui", "getManeuver", "useManeuver", "definitionOf", "sayApparelBreak", `const crossesThreshold = () => 1;\n${body}\nreturn threeEyesDrop;`)(
     DBUCharacterData, "dbu-ttrpg", { notifications: { info: () => {} } }, () => ({ id: "surge" }), async (actor, maneuver) => { surged = maneuver.surgeKind; return true; }, item => item, async () => null);
   const holder = value => ({ name: "T", items: [], system: { life: { value, max: 100 } }, update: async data => { written = data; } });
   await drop(holder(20));

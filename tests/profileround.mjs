@@ -227,7 +227,7 @@ const LIMITED = Object.keys(PROFILES).find(id => id !== "simple");
   // Anchored on the calls this path actually makes, not the first of their name in the
   // file: the Surge and Energy Charge branches above pay for themselves too, and it was
   // those that the first version of these two assertions was measuring against.
-  const declaredPath = "maneuverKiCost(maneuver, declared, actor)";
+  const declaredPath = "kiCostForActions(maneuver, declared, actor, actionsSpent)";
   const takesActions = "await payActions(actor, maneuver, actionsSpent);";
   check("before anything is paid",
     USE.indexOf("const profileSpent") < USE.indexOf(declaredPath), true);

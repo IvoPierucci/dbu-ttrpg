@@ -361,7 +361,7 @@ check("and equalling what they rolled is not exceeding it",
 {
   const CHAT = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("the follow-ups are measured against the defence that was rolled",
-    /const beatable = answer [?] \(answer[.]total [?][?] 0\) : null/.test(CHAT), true);
+    /const beatable = answer [?] \(answer[.]total [?][?] 0\) : 0;/.test(CHAT), true);
   check("and nothing computes a Dice Score any more", /diceScore/.test(CHAT), false);
 }
 

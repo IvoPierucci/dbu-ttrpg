@@ -1607,7 +1607,7 @@ function standingOn(environment) {
     check("one goes when the Combat Round turns over",
       COMBAT.includes('if (roundOver) await loseBreath(actor, "the Combat Round ended");'), true);
     check("and one when a Health Threshold is crossed",
-      COMBAT.includes('await loseBreath(actor, "knocked through a Health Threshold");'),
+      COMBAT.includes('await loseBreath(actor, "knocked through a Health Threshold", typicalMinion(actor) ? 1 : keys.indexOf(now) - keys.indexOf(before));'),
       true);
     // In the one place that knows a Threshold was crossed downward: it is derived from
     // Life Points and leaves no record of its own.

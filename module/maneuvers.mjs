@@ -1369,6 +1369,17 @@ export function sizedMovement(moved, by, squares) {
 }
 
 /**
+ * What a Maneuver priced "for each Action spent" comes to: its price as many times, and what is taken off it - or put on it - once, not for each
+ * Action (the owner's, 2026-12-27: Diving into Instinct (3) on a Divine Pulse of 2).
+ */
+export function kiCostForActions(maneuver, declared, actor, actions = 1) {
+  const times = maneuver?.kiPerAction ? Math.max(1, Number(actions) || 1) : 1;
+  if (times === 1) return maneuverKiCost(maneuver, declared, actor);
+  return maneuverKiCost({ ...maneuver, ...Object.fromEntries(["kiCost", "kiCostPerTier", "kiCostPerBaseTier"].map(key => [key, (Number(maneuver[key]) || 0) * times])) },
+    declared, actor);
+}
+
+/**
  * Whether this target is at Long Range from this character. Longer Sight: "For every Size Category greater than Large
  * you are, increase the number of Squares until an Opponent is at Long Range by 2."
  */

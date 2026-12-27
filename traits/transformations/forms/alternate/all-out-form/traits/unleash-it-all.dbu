@@ -41,5 +41,5 @@ if (inState("superior")) {
 # Saiyan (7) has it: the user's, 2026-11-21).
 [triggered/transform, 1/encounter, outOfSequence, effect 5]
 requires enteredThrough("unleash-your-power");
-offerOneOf(power-up);
-enterState(superior, 1, start-of-next-turn);
+# The State once that Power Up is used - "If you do" (the owner's, 2026-12-27).
+offerPowerUpInto(superior, start-of-next-turn);

@@ -356,10 +356,22 @@ export function vehicleOf(actor) {
   return null;
 }
 
-/** Whether a character is Piloting a Vehicle - in it, or from afar by a Remote Control - the Vehicle, or null. */
+/** A Vehicle brought to 0 Life Points. */
+export const vehicleBroken = vehicle => Number.isFinite(vehicle?.system?.life?.value) && (vehicle.system.life.value <= 0);
+
+/**
+ * Whether a character is Piloting a Vehicle - in it, or from afar by a Remote Control - the Vehicle, or null. One destroyed is Piloted by nobody (the
+ * owner's, 2026-12-27).
+ */
 export function pilotedBy(actor) {
   if (!actor?.uuid) return null;
-  return allVehicles().find(vehicle => vehicle.system?.crew?.pilot === actor.uuid) ?? null;
+  return allVehicles().find(vehicle => (vehicle.system?.crew?.pilot === actor.uuid) && !vehicleBroken(vehicle)) ?? null;
+}
+
+/** Who is at a Vehicle's controls: nobody where it is destroyed, or its Pilot is Defeated (the owner's, 2026-12-27). */
+export function pilotOf(vehicle) {
+  const pilot = vehicleBroken(vehicle) ? null : actorAt(vehicle?.system?.crew?.pilot);
+  return pilot?.system?.defeated ? null : pilot;
 }
 
 /**
@@ -590,9 +602,12 @@ export async function doRide(actor, maneuver, plan) {
   }
 
   // "Attempt to become the Pilot of the Vehicle." Nobody at the controls: they are theirs.
-  const pilot = actorAt(crew.pilot);
+  const pilot = pilotOf(vehicle);
   if (!pilot) {
-    await takeControls(vehicle, actor, scene);
+    // One Defeated at them: a Passenger from here on.
+    const before = actorAt(crew.pilot);
+    await takeControls(vehicle, actor, scene, ...((before && (before.uuid !== actor.uuid) && !crew.remote)
+      ? [crewWith(crewWith(crew, before.uuid, "passenger"), actor.uuid, "pilot")] : []));
     return `${actor.name} becomes ${vehicle.name}'s Pilot.`;
   }
   // "If the current Pilot is willing, you become the Pilot in their place and swap which Squares you are occupying."
@@ -926,7 +941,7 @@ export async function vehicleDefences(everyone) {
   const out = { ready: [], defences: [], autoHit: [], dodges: [] };
   for (const vehicle of everyone.filter(each => each?.type === "vehicle")) {
     out.ready.push(vehicle.uuid);
-    const pilot = actorAt(vehicle.system.crew?.pilot);
+    const pilot = pilotOf(vehicle);
     if (!pilot) {
       out.autoHit.push(vehicle.uuid);
       continue;
@@ -971,7 +986,7 @@ export async function vehicleDefences(everyone) {
  */
 export async function energyShield(vehicle) {
   if ((vehicle?.type !== "vehicle") || !hasVehicleQuality(vehicle, "energy-shield")) return 0;
-  const pilot = actorAt(vehicle.system.crew?.pilot);
+  const pilot = pilotOf(vehicle);
   const most = Math.min(Number(vehicle.system.output) || 0, Number(vehicle.system.ki?.value) || 0);
   if (!pilot || (most <= 0) || !pilotHasCounter(pilot)) return 0;
   const { askPlayerAmount, requestActorUpdate } = await import("./chat.mjs");

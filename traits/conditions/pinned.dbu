@@ -23,9 +23,9 @@ text: >
 # the rule says the Pinned Character may repeat it as often as they like, so
 # it is their choice, and it costs the one Action they have.
 
+# "You only gain 1 Action each Combat Round": Actions - the Counter Actions as usual (the owner's, 2026-12-27).
 [passive]
 actions.standard max= 1;
-actions.counter max= 0;
 forbid attackingManeuvers;
 forbid movement;
 

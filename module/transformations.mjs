@@ -2295,6 +2295,8 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     // "Upon gaining this Combat Condition, return to your Normal State": whatever else was in use - where it is left by itself (`toNormal`: the Revert
     // Maneuver, an effect), not for one being entered, nor where what leaves it says what stays (a failed Stress Test, No Energy).
     if (toNormal && !into) await returnToNormal(actor);
+    // Into another that is no exception to it: that one left too, once entered - but one with the Natural Aspect (the owner's, 2026-12-27).
+    else if (into) EXHAUSTED_INTO.add(actor.uuid);
   }
   // Power and Payment: "After leaving this Transformation, gain the Drained Combat Condition and reduce your Life Points by 1/4 (rounded up)
   // of your Maximum Life Points" - owed by its Burst Limit (`paymentOnLeave`).
@@ -2803,6 +2805,10 @@ useTransformationQuestion("aspectOnlyThrough", (actor, name, traitId) => {
   const having = transformationsInUse(actor).filter(item => aspectsOf(item, actor.items).some(aspect => aspect.id === aspectId(name)));
   return (having.length > 0) && having.every(item => item.id === owner);
 });
+
+/** Who left one with Exhausting for another it is suffered for: asked once that one is entered (chat.mjs postTransformation), and forgotten. */
+const EXHAUSTED_INTO = new Set();
+export const exhaustedEntering = actor => EXHAUSTED_INTO.delete(actor?.uuid);
 
 /** Back to the Normal State (Stress Exhaustion ticked on the sheet): every Enhancement and Form left, but what stays through it - an Awakening, the Natural Aspect. */
 export async function returnToNormal(actor) {

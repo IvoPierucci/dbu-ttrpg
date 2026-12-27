@@ -20,31 +20,9 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ### Waiting for the owner's word (asked 2026-12-27, the review's passes)
 
-The code follows the first reading of each; none is to be changed without an answer.
+The code follows the first reading of each; none is to be changed without an answer. The others were answered (docs/RULINGS.md).
 
-1. **Slowed**: 3/4 for each stack, one after the other - or 1/4 of the total off for each.
-2. **Pinned**, "You only gain 1 Action each Combat Round": no Counter Actions either - or Counter Actions as usual.
-3. **Unleash It All (5)**, **All-Out Super Saiyan (7)**: Superior as the box is ticked - or once the Power Up is used.
-4. **Multi-Type Master (1)**: the Foundation of the new attack - or of the one concluded.
-5. **Inspiring / Overwhelming Transformation (2)**: the Legend Realized roll used for it, its healing forgone - or a roll more.
-6. **Exhausting** on passing to another Transformation: that one stays - or is left too.
-7. **God Finisher**: not one of the Signature Technique Maneuver's uses in the Round - or one.
-8. **Diving into Instinct (3)** with a Divine Pulse of 2 Actions: reduced for each Action - or once.
-9. **Unleash Dormant Power**'s Stress Bonus: said on the card - or added by itself.
-10. **Breaker**: 1/4 of the Wound Roll before Damage Reduction - or of the Damage after it.
-11. **Shifting Buddy** as a Weapon: a Called Shot at the Buddy destroys it - or it is only hit as a Weapon.
-12. **Held Breath** and a Natural Armor's Break Value, one hit through two Health Thresholds: one lost - or two.
-13. **Combination** against a Guard, which rolls nothing: none of the additional Strikes land - or something else to measure them by.
-14. **A Strike made again** (Combination, Homing, Focused Strike), a Critical or a Botch: answers nothing worded "when you score..." - or answers it as the first.
-15. **A Transformation's State** (God Ki, Innate State) as the Encounter ends with the Form still in use: gone with the durations - or kept while in the Form.
-16. **While charging an attack**, another offered out of sequence (the Exploit's Basic Attack): allowed - or "any other Attacking Maneuver".
-17. **The Exploit**: offered to every Opponent on the scene, the distance the table's - or measured.
-18. **Profile Focus (2)** on a Strike made again: rolled as any - or a Critical Result too.
-19. **A Vehicle destroyed** with its Pilot in it, and one whose Pilot is Defeated: still driven, still dodging with them - or as with no Pilot.
-20. **Free Flowing Stance (2)**, "increase the Ki Point Cost of Attacking Maneuvers that target you by 1(T)": at the Stance's user's Tier of Power as it is, a Transformation's with it - or never
-    above their base.
 21. **Like the Dead**, "spend 4(T) Ki Points": counted as a Ki Point Cost, which a Transformation does not raise - or at the Tier of Power as it is.
-22. **Injury Transfer**, "cannot allow your targeted Ally's Life Points to exceed their Maximum Life Points": up to what that Ally's own rules let them hold (Monstrous Vitality) - or the Maximum.
 23. **Two effects that each halve the same thing** (Collision Damage by Rubbery Body and Tough Warrior; the Draining Aspect by Dead (3) and High Power (1)): halved once - or a quarter, as doublings
     multiply.
 24. **Power of the Z-Warrior**, "set the Natural Result to 10", while Impaired: 10 - or 10 less what the Impaired takes.

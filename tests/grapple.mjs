@@ -116,7 +116,7 @@ const EN_DASH = "\u2013";
 
   // And it is asked before anything is paid, so a refused Maneuver costs nothing.
   check("asked before anything is paid",
-    USE.indexOf("const alreadyGrappling") < USE.indexOf("maneuverKiCost(maneuver, declared, actor)"),
+    USE.indexOf("const alreadyGrappling") < USE.indexOf("kiCostForActions(maneuver, declared, actor, actionsSpent)"),
     true);
 }
 
@@ -444,7 +444,7 @@ const EN_DASH = "\u2013";
 
   // Before anything is paid, with the rest of the refusals.
   check("asked before anything is paid",
-    USE.indexOf("const nobodyToThrow") < USE.indexOf("maneuverKiCost(maneuver, declared, actor)"),
+    USE.indexOf("const nobodyToThrow") < USE.indexOf("kiCostForActions(maneuver, declared, actor, actionsSpent)"),
     true);
   // A uuid can outlive the Actor it names, and a Grapple with nobody in it has nobody to
   // throw - found before the Action is spent rather than when the card reads a Tier of
@@ -698,7 +698,7 @@ const EN_DASH = "\u2013";
   // Refused before anything is paid, and the partner resolved there too - the guard the
   // Launch needed is now the one both of them use.
   check("asked before anything is paid",
-    USE.indexOf("const nobodyToPin") < USE.indexOf("maneuverKiCost(maneuver, declared, actor)"),
+    USE.indexOf("const nobodyToPin") < USE.indexOf("kiCostForActions(maneuver, declared, actor, actionsSpent)"),
     true);
   check("and one guard covers both aiming Maneuvers",
     USE.includes("if ((maneuver.launch || maneuver.pin || maneuver.choke || maneuver.suplex)"), true);

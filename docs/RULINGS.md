@@ -684,7 +684,7 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Dangerous Counter (4)** (*my reading*, 2026-12-26): offered as (3) made in the Determined State - one Adversary Action, one Basic Attack - in the place of (3).
 - **Performance Enhancer** (*my reading*, 2026-12-26): it has you enter Doping with no Stress Test - its text asks for none. Not had, it is lent till it is left.
 - **Superior with Impediment** (2026-12-26): each ignores the other's first effect only where the Impediment reaches them; one ignored already (Plastered, Heart of Courage) takes nothing.
-- **Exhausting's Stress Exhaustion** (*my reading*, 2026-12-26) comes once the Transformation is left, so it halves no Ki Points for that one's Ki Multiplier.
+- **Exhausting's Stress Exhaustion** (*my reading*, 2026-12-26; into another, see the answers of 2026-12-27) comes once the Transformation is left, so it halves no Ki Points for that one's Ki Multiplier.
 - **Long Shot** (*my reading*, 2026-12-26): "9+ Squares away" is that number, not Long Range: the attacker's Size and Second Sight do not move it.
 - **No Energy** (dbu-rpg.com/transformation-rules, read at the owner's word, 2026-12-26): "If your Ki Points reach 0, you will instantly leave any
   Form or Enhancement you are in and suffer from Stress Exhaustion until the end of your next turn (if your Ki Points reached 0 while using a
@@ -882,6 +882,25 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   their lowest value" with its own; a Combat Condition had from two effects stays till the later duration ends.
 - **Health Threshold Penalties** (the owner's, 2026-12-27): what a failed Steadfast Check takes off the Stress Bonus is one of them, so whatever ignores them all ignores it too (Under
   Pressure and Fused Transformation (3) name it so).
+- **Answers of 2026-12-27** (the owner's), to the readings the review asked about - run in tests/owner-answers.mjs:
+  - **Slowed**: 1/4 of the whole Speed for each stack (three quarters, a half, a quarter left). **Pinned**: 1 Action, the Counter Actions as usual.
+  - **Unleash It All (5)**, **All-Out Super Saiyan (7)**: the Superior State once the Power Up offered is used (`offerPowerUpInto`).
+  - **Multi-Type Master (1)**: the Foundation of the new attack. **Inspiring / Overwhelming Transformation (2)**: the Legend Realized roll itself is used, its healing forgone.
+  - **Exhausting** on passing to another Transformation that is no exception to it: that one is left too, back to the Normal State - but not one with the Natural Aspect.
+  - **God Finisher** is not one of the Signature Technique Maneuver's uses in the Round.
+  - **A price "for each Action spent"**: what is taken off it is taken off once (Diving into Instinct (3) on a Divine Pulse).
+  - **Unleash Dormant Power**: the Stress Bonus is added by itself, for that Transformation Maneuver and then until the Transformation entered is left.
+  - **Breaker**: 1/4 more of the Damage after the Damage Reduction. **Shifting Buddy** as a Weapon: a Called Shot hits the Weapon; the Buddy cannot be aimed at.
+  - **Two Health Thresholds passed at once** are two: Held Breath, Apparel and Natural Armor lose for each.
+  - **Combination** against one who rolled nothing (the Guard): measured against 0, so every additional Strike lands.
+  - **A Strike Roll made again** (Combination, Homing, Focused Strike, Majin Mishaps) scores its own Critical or Botch, answered as any; Profile Focus (2) makes it Critical too.
+  - **A State had while in a Transformation** stays as the Encounter ends, for as long as that Transformation is in use.
+  - **While charging an attack**, no other Attacking Maneuver, out of sequence either (the Exploit's Basic Attack). A Standard Maneuver made out of sequence is no Standard Maneuver for
+    that once, so it may be used - a Power Up.
+  - **The Exploit** is offered by distance, as the Maneuver's line says. *My reading:* the Movement's is offered to those in whose Melee Range you are or were this turn, whether or not you
+    leave it; the Triggered Maneuver's "Sphere AoE", which names no size, is a Standard one.
+  - **A Vehicle** destroyed, or whose Pilot is Defeated: as with no Pilot.
+  - **Free Flowing Stance (2)**: the Stance user's Tier of Power as it is, a Transformation's with it. **Injury Transfer**: up to the Ally's Maximum Life Points, no more.
 - **Combat Recovery** with Actions of the Watcher (3) and Incessant Monologue (2): both 1/2 Surgency, added (the owner's, 2026-12-27).
 - **Insult**: the Impaired and the Compelled both end at the end of your next turn (the owner's, 2026-12-27).
 - **Construct**'s "Life Points from the effects of Talents" (the owner's, 2026-12-27): only what gives Life Points themselves, as Diehard's for each Power Level. The Racial Life Modifier

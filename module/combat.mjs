@@ -13,7 +13,7 @@
 import { holdBy, holdersOf, holdersWithout } from "./holders.mjs";
 import { unset } from "./deletions.mjs";
 import { actsFreely, areAllies, areOpponents, masterOf, minionsOf, opponentsCountAsAllies } from "./allies.mjs";
-import { commandedNow, isAdversary, isCharacter, isMinion } from "./actor-types.mjs";
+import { commandedNow, isAdversary, isCharacter, isMinion, typicalMinion } from "./actor-types.mjs";
 import { adversaryEncounterEnd, adversaryEncounterStart } from "./adversary.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
 import { EDGES, allTimedEnded, clocksHandedOver, edgeReached, encounterEnded, endedBy } from "./durations.mjs";
@@ -1994,7 +1994,8 @@ async function announceThreshold(actor, before, knockedBy = "", pinpoint = false
   // Held Breath." Here rather than in breath.mjs's own hook, because this is the one place
   // in the system that knows a Threshold was crossed downward: it is derived from Life
   // Points and leaves no record of its own.
-  await loseBreath(actor, "knocked through a Health Threshold");
+  // Two passed at once are two of them (the owner's, 2026-12-27) - a Minion's one line, one.
+  await loseBreath(actor, "knocked through a Health Threshold", typicalMinion(actor) ? 1 : keys.indexOf(now) - keys.indexOf(before));
 
   // Power Duel's Shaken, on whoever lost to this character: "for the remainder of the Combat Encounter
   // or until you are knocked through a Health Threshold (whichever happens first)". Swept by the GM's

@@ -522,9 +522,10 @@ rulebook's own words - "All adjacent Opponents". Anybody holding the Exploit
 Maneuver is offered it off that Maneuver's card, and taking it spends a Counter
 Action and hands over the Basic Attack Maneuver as an Out-of-Sequence Maneuver.
 
-Whether somebody is in that range is the table's to say, as every question
-about where people stand is here. The wording is written on the offer so the
-ruling is easy to make.
+Who is in that range is measured on the map by its words: "adjacent", "Melee
+Range", "Long Range", "Sphere". One with no token, or a line with none of those
+words, is offered it: that is the table's to say. The wording is written on
+the offer.
 
 It is offered whatever type the Maneuver was played as: "various Standard
 Maneuvers (even if they are used as another type of Maneuver) ... trigger the

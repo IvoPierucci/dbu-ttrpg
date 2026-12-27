@@ -3573,7 +3573,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       ["regainAnyway", [15 * Math.max(1, who.system.baseTierOfPower), 15 * Math.max(1, who.system.baseTierOfPower)],
        "offerOneOf", ["power-up", "movement", "basic-attack"], "Scarlet Multiplier", true, true, true]);
     // And every other Triggered/Transform that hands over a Maneuver out of sequence: a button on that card, as it is activated.
-    const offersOf = id => (getTrait(id)?.script ?? "").match(/offer(?:Determined)?OneOf\(([^)]*)\)/)?.[1] ?? "";
+    const offersOf = id => (getTrait(id)?.script ?? "").match(/offer(?:Determined)?OneOf\(([^)]*)\)/)?.[1]
+      // The Power Up whose use enters a State (the owner's, 2026-12-27).
+      ?? ((getTrait(id)?.script ?? "").includes("offerPowerUpInto(superior, start-of-next-turn);") ? "power-up" : "");
     check("the other Burst Limits and Transform effects: their out-of-sequence Maneuvers buttons on the entering card",
       ["enraged-unleashed-rage", "evil-aura-dark-power-rising", "lightspeed-mode-lightspeed-assault", "seething-fury-you-must-die-by-my-hand",
        "full-power-super-saiyan-all-out-super-saiyan", "divinity-unleashed-true-god-of-wisdom"].map(offersOf),

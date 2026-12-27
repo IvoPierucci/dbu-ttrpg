@@ -482,7 +482,15 @@ export async function encounterEnded(actor) {
   // Every clock stops with the Encounter, not only the ones counting it: a turn edge that never arrives is a duration that never ends, and there
   // are no more turns. What was on them goes with them (found 2026-12-27: the clock went, and the State or Condition stayed for good) - a zone
   // opened before the Encounter too: left on the map, nothing would ever take it off.
+  // But what lasts as long as a Transformation (enterStateWhileIn): it counts no turn, and ends as that one is left (releaseStates) - the owner's, 2026-12-27.
   return allTimedEnded(actor);
+}
+
+/** The clocks held for as long as a Transformation still in use is. */
+export function heldByTransformation(actor) {
+  const items = Array.from(actor?.items ?? []);
+  return (actor?.system?.timed ?? []).filter(entry => entry.transformation
+    && items.some(item => (item.id === entry.transformation) && (item.system?.active === true)));
 }
 
 /**
@@ -491,9 +499,10 @@ export async function encounterEnded(actor) {
  * Drain - and the clocks stopped. What was put on by hand, with no clock, stays.
  */
 export async function allTimedEnded(actor) {
-  const held = actor.system.timed ?? [];
+  const kept = heldByTransformation(actor);
+  const held = (actor.system.timed ?? []).filter(entry => !kept.includes(entry));
   if (!held.length) return [];
-  await actor.update({ "system.timed": [] });
+  await actor.update({ "system.timed": kept });
   const ran = [];
   for (const entry of held) {
     await takeOff(actor, entry);

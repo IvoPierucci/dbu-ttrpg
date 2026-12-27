@@ -16,7 +16,7 @@ import { favoredChoiceOf } from "./data/item-maneuver.mjs";
 import { countsAsFavored as favoredOf } from "./favored.mjs";
 import { effectThreshold } from "./custom-buffs.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
-import { kiCostTier,
+import { kiCostForActions, kiCostTier,
   MANEUVER_TYPES,
   PROFILES,
   allManeuvers,
@@ -278,7 +278,21 @@ function bestialGrantOf(actor, maneuver) {
   return ((grantor.system?.other || getTrait(grantor.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.owner || "") === "bestial") ? grantor : null;
 }
 
-export function permitted(actor, maneuver) {
+/**
+ * Another Attacking Maneuver while one is being charged: "you cannot use any other Attacking Maneuver" - out of sequence as in it. A Standard Maneuver
+ * made out of sequence is no Standard Maneuver for that once, so it may be used - a Power Up (the owner's, 2026-12-27).
+ */
+export function whyNotWhileCharging(actor, maneuver) {
+  const charging = actor?.system?.charging;
+  const held = charging?.maneuverId ? actor.items?.get?.(charging.maneuverId) : null;
+  if (!charging?.maneuverId || !maneuver?.attacking || maneuver.charge) return "";
+  const itself = (maneuver.itemId === charging.maneuverId) || (maneuver.id && (held?.flags?.["dbu-ttrpg"]?.sourceId === maneuver.id));
+  if (itself || (maneuver.signatureTechnique && (held?.system?.tags ?? []).includes("signature"))) return "";
+  return `${actor.name} is charging ${held?.name ?? "an Attacking Maneuver"} and cannot use another Attacking Maneuver until it is thrown, out of `
+    + "sequence either.";
+}
+
+export function permitted(actor, maneuver, { outOfSequence = false } = {}) {
   const slots = actor.system.effects?.slots;
 
   if (actor.system.defeated) {
@@ -312,7 +326,8 @@ export function permitted(actor, maneuver) {
     // Power of Movement (1): "You can use the Movement Maneuver after using the Energy Charge Maneuver, even if you have not yet
     // used whatever attack you have declared."
     && !(maneuver.movement && (actor.system.effects?.slots?.["powerOfMovement.move"] === true))
-    && (maneuver.attacking || (maneuver.type === "standard"))) {
+    // Out of sequence a Standard Maneuver is none (whyNotWhileCharging).
+    && (maneuver.attacking || ((maneuver.type === "standard") && !outOfSequence))) {
     const held = actor.items.get(charging.maneuverId);
     ui.notifications.warn(
       `${actor.name} is charging ${held?.name ?? "an Attacking Maneuver"} and cannot use `
@@ -6681,7 +6696,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
   }
 
-  if (!permitted(actor, maneuver)) return false;
+  if (!permitted(actor, maneuver, { outOfSequence })) return false;
 
   // Checked here and spent further down, so that a Maneuver abandoned at the target or
   // Profile prompt costs nothing - the same way its Ki Point Cost is handled.
@@ -7157,7 +7172,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
           ui.notifications.warn(why);
           return false;
         }
-        if (!permitted(actor, picked)) return false;
+        if (!permitted(actor, picked, { outOfSequence })) return false;
       }
       // Long Transformation's Actions with its own, and Enhanced Transformation's (in `actions`) - those alone out of sequence, which spares the
       // Maneuver's and neither of them.
@@ -7174,8 +7189,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       maneuver = { ...definitionOf(other), ...(original.enteringThrough ? { enteringThrough: original.enteringThrough } : {}) };
     }
     if (Number(into.actionsSpent) > 0) actionsSpent = Number(into.actionsSpent);
-    const price = maneuverKiCost(maneuver, null, actor)
-      + (maneuver.kiPerAction ? (Math.max(1, Number(actionsSpent) || 1) - 1) * maneuverKiCost(maneuver, null, actor) : 0);
+    const price = kiCostForActions(maneuver, null, actor, actionsSpent);
     if ((price > 0) && !await spendManeuverCost(actor, maneuver, price)) return false;
     // Long Transformation: an Action more for each level - refused where they are not there to spend.
     const longLevel = Number(into.longLevel) || 0;
@@ -7594,9 +7608,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const answered = rehearsed.declared;
       const wagerPart = (answered.wagerFromLife || answered.wagerFromDivine) ? 0 : (Number(answered.kiWager) || 0);
       const workings = [];
-      let price = maneuverKiCost(made, answered, actor, workings)
-        + (targetActor ? (Number(targetActor.system?.conditions?.["free-flowing-stance-mark"]) || 0) * Math.max(1, Number(targetActor.system?.tierOfPower) || 1) : 0)
-        + (made.kiPerAction ? (Math.max(1, Number(actionsSpent) || 1) - 1) * maneuverKiCost(made, null, actor) : 0);
+      let price = (made.kiPerAction ? kiCostForActions(made, answered, actor, actionsSpent) : maneuverKiCost(made, answered, actor, workings))
+        + (targetActor ? (Number(targetActor.system?.conditions?.["free-flowing-stance-mark"]) || 0) * Math.max(1, Number(targetActor.system?.tierOfPower) || 1) : 0);
       // What this use changed of it, each named (the user's, 2026-12-05: Earthling-Raised's Efficiency) - not what its build or the
       // character always do.
       const forThisUse = /this use|as it was declared|its other Profile|Elemental Blade's Multi-Profile|Overwhelming Assault|Back Flip/;
@@ -8762,13 +8775,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // you decide to go faster. Everything else pays what its Profile and its effects say.
   let price = crossing
     ? movementKiCost(actor, crossing)
-    : maneuverKiCost(maneuver, declared, actor) + (Number(sustaining?.extraKi) || 0) + (Number(bubbling?.extraKi) || 0)
+    // "6(T) for each Action spent" - Explosion Sorcery's -, what is taken off it once.
+    : kiCostForActions(maneuver, declared, actor, actionsSpent) + (Number(sustaining?.extraKi) || 0) + (Number(bubbling?.extraKi) || 0)
       // Free Flowing Stance (2): "Increase the Ki Point Cost of Attacking Maneuvers that target you by 1(T) for each Action
       // spent" - the one aimed at, their Tier.
       + ((declared && targetActor) ? (Number(targetActor.system?.conditions?.["free-flowing-stance-mark"]) || 0)
-        * Math.max(1, Number(targetActor.system?.tierOfPower) || 1) : 0)
-      // "6(T) for each Action spent" - Explosion Sorcery's.
-      + (maneuver.kiPerAction ? (Math.max(1, Number(actionsSpent) || 1) - 1) * maneuverKiCost(maneuver, null, actor) : 0);
+        * Math.max(1, Number(targetActor.system?.tierOfPower) || 1) : 0);
   // Piloting a Vehicle: its Movement priced at its Tier and Speeds (the user's) - paid by it, as its attacks are (spendManeuverCost).
   if (crossing && pilotedBy(actor)) price = movementKiCost(pilotedBy(actor), crossing);
   // Energy Control: 2(T) off, a rank of Homing - asked before anything is paid.

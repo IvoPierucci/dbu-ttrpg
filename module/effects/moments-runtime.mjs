@@ -464,8 +464,9 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   // Reduced Momentum - but Kaioken's (2), said in its script (`life.noReduced`), and Deep Red (7)'s, answered as an Opponent's.
   if (!actor.dbuRehearsal && (updates["system.life.value"] < lifeWas)) {
     const chat = await import("../chat.mjs");
-    if (chat.crossesThreshold(actor, lifeWas, updates["system.life.value"])) {
-      await chat.sayApparelBreak(actor);
+    const lines = chat.crossesThreshold(actor, lifeWas, updates["system.life.value"]);
+    if (lines) {
+      await chat.sayApparelBreak(actor, 1, lines);
       if (lifeOwn && !by && (slots["life.noReduced"] !== true)) await chat.reducedMomentum(actor);
     }
   }
@@ -1453,6 +1454,8 @@ async function runVerb(actor, call, context) {
     case "offerOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean),
       call?.use ?? null, context);
     case "offerTransformationInto": return (await import("../chat.mjs")).offerTransformationInto(actor, String(args[0] ?? ""), call?.use ?? null, context);
+    case "offerPowerUpInto": return (await import("../chat.mjs")).offerOneOf(actor, ["power-up"], call?.use ?? null, context, 0,
+      { thenState: { state: String(args[0] ?? ""), until: String(args[1] ?? "") } });
     case "offerDeterminedOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean),
       call?.use ?? null, context, 0, { determined: true });
     case "offerChargedOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.slice(1).map(each => String(each ?? "")).filter(Boolean),

@@ -886,6 +886,13 @@ export const VERBS = Object.freeze({
     doc: "Buttons on the card of the moment (the Transformation Maneuver's, entering): one of these Maneuvers of yours out of sequence - one "
        + "taken, the others gone (chat.mjs offerOneOf) - Scarlet Multiplier's."
   },
+  offerPowerUpInto: {
+    args: [2, 2],
+    names: [0, 1],
+    wantsUse: true,
+    doc: "The Power Up out of sequence, a button on the card of the moment; used, the State named entered for so long: "
+       + "`offerPowerUpInto(superior, start-of-next-turn)` - Unleash It All (5), All-Out Super Saiyan (7)."
+  },
   offerDeterminedOneOf: {
     args: [1, 5],
     names: [0, 1, 2, 3, 4],

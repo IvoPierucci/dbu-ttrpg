@@ -179,7 +179,7 @@ check("and the list is what says so",
   check("the Encounter ending stops every clock",
     /await encounterEnded\(actor\);/.test(COMBAT), true);
   check("all of them, not only the ones counting it",
-    /await actor\.update\(\{ "system\.timed": \[\] \}\);/.test(DURATIONS), true);
+    /const kept = heldByTransformation\(actor\);[\s\S]{0,160}await actor\.update\(\{ "system\.timed": kept \}\);/.test(DURATIONS), true);
 }
 
 // --- What runs out is said out loud -------------------------------------------------

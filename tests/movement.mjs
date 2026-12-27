@@ -219,7 +219,7 @@ const someone = (tier = 3, normal = 6, boosted = 12) => ({
   check("the price is what was chosen",
     USE.includes("let price = crossing\n    ? movementKiCost(actor, crossing)"), true);
   check("and everything else still pays what its Profile says",
-    USE.includes(": maneuverKiCost(maneuver, declared, actor) + (Number(sustaining?.extraKi) || 0)"), true);
+    USE.includes(": kiCostForActions(maneuver, declared, actor, actionsSpent) + (Number(sustaining?.extraKi) || 0)"), true);
 }
 
 // --- Rapid Movement's Strike bonus --------------------------------------------------------------
