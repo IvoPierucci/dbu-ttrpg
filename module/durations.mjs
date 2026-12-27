@@ -442,7 +442,7 @@ function clockKeepers(subject) {
 }
 
 /** How many clocks still run on this thing of theirs, whoever keeps them. */
-function clocksAbout(subject, kind, key) {
+export function clocksAbout(subject, kind, key) {
   return clockKeepers(subject).reduce((sum, owner) => sum + (owner.system?.timed ?? [])
     .filter(entry => (entry.kind === kind) && (entry.key === key) && ((entry.on || owner.uuid) === subject.uuid)).length, 0);
 }
@@ -508,6 +508,8 @@ async function takeOff(owner, entry) {
     const others = clocksAbout(actor, KINDS.CONDITION, entry.key);
     if (getTrait(entry.key)?.stacksAnAmount === true) return others ? false : setCondition(actor, entry.key, 0, { ended: true });
     const left = Math.max(held - 1, Math.min(held, others));
+    // The last of it, and something without a clock gives it too - a held Energy Charge's Guard Down, a Binding's Pinned: theirs still.
+    if (!left && await (await import("./conditions.mjs")).stillHeldBy(actor, entry.key, "clock")) return false;
     return (left < held) ? setCondition(actor, entry.key, left, { ended: true }) : false;
   }
 

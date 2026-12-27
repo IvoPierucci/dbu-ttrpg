@@ -878,7 +878,8 @@ function standingOn(environment) {
   // No other clock on it here (two of them: tests/clocks.mjs).
   const takeOff = new Function("KINDS", "setState", "setCondition", "replaceObject",
     "fromUuidSync", "console", "getTrait", "clocksAbout",
-    `${DURATIONS.slice(from, to).replace('const { getTrait } = await import("./effects/traits.mjs");', "")}\nreturn takeOff;`)(
+    `${DURATIONS.slice(from, to).replace('const { getTrait } = await import("./effects/traits.mjs");', "")
+      .replace('(await import("./conditions.mjs")).stillHeldBy(', "(async () => false)(")}\nreturn takeOff;`)(
       KINDS, async () => true,
       async (actor, key, stacks) => { asked = [key, stacks]; return true; },
       v => v, () => null, { warn: () => {} }, getTrait, () => 0);
@@ -1604,7 +1605,7 @@ function standingOn(environment) {
   // --- The four places a stack moves -----------------------------------------------------------------
   {
     check("one goes when the Combat Round turns over",
-      COMBAT.includes('await loseBreath(actor, "the Combat Round ended");'), true);
+      COMBAT.includes('if (roundOver) await loseBreath(actor, "the Combat Round ended");'), true);
     check("and one when a Health Threshold is crossed",
       COMBAT.includes('await loseBreath(actor, "knocked through a Health Threshold");'),
       true);

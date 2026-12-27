@@ -118,6 +118,12 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Breaking free** of a Binding or a Debilitate works when it is the player held who settles the Clash. A **Sharp** Feature's Damage Over Time reaches another player's character.
 - What pays for a hold kept (Time Lag, Time Prison) and for an Automatic effect's Ki is asked on the player's screen.
 
+- **A Grapple's end:** it takes off only what it gave. A Binding's or a God Bind's Pinned stays, and so does the Guard Down of an Energy Charge still held. Let go by a player, another's character
+  no longer stays Guard Down for good. An Encounter ending in the middle of one leaves nobody Pinned, Suffocating or with their Tail held.
+- **An Encounter ended:** the last Round's Diminishing Offense and Defense, and the Capacity spent in it, no longer stay on the sheet; whoever God Bind, Time Lag or Time Prison held is freed.
+- **The first Combat Round** no longer counts as one that ended: Held Breath, a False Moon and a Timed Item placed before the fight lose nothing as it begins.
+- **Deeper Enhancement** with 2 additional Actions: both stacks end with the Ally's turn; one stayed for good.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

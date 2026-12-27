@@ -1901,7 +1901,7 @@ async function settleClashEffects(messageId, clash) {
     await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, godBindEscape: { ...clash.godBindEscape, applied: true } });
     // Pinned's Might Clash: the one who pinned them initiates it, the Pinned defends - their win frees them.
     if (whoWonClash(clash.result) === "defender") {
-      await godBindRelease(fromUuidSync(clash.challengerUuid), { said: false });
+      await godBindRelease(fromUuidSync(clash.challengerUuid), { said: false, won: true });
       await settledNote(message, `${clash.defenderName} breaks free.`);
     }
   }
@@ -5240,7 +5240,7 @@ async function settleGrapple(message, clash) {
     }
 
     const { setCondition } = await import("./conditions.mjs");
-    await setCondition(grappled, "pinned", 1);
+    if (await setCondition(grappled, "pinned", 1) !== false) await requestActorUpdate(grappled, { [`flags.${SCOPE}.grapplePinned`]: true });
     await settledNote(message,
       `${grappled.name} is Pinned, for as long as this Grapple lasts.`);
     return;
@@ -5467,33 +5467,35 @@ async function beginGrapple(grappler, grappled) {
 /**
  * Let go. Both sides, because a Grapple is a pair and half of one is nothing.
  *
- * The Guard Down comes off with it. It was the Grapple that put it there and the Grapple
- * that held it, so ending the Grapple ends both - a character who was already Guard Down
- * for a reason of their own is the case this gets wrong, and the sheet is one click away.
+ * The Guard Down comes off with it: it was the Grapple that put it there and the Grapple
+ * that held it. Had for a reason of its own too - a held Energy Charge, a clock - it stays
+ * (conditions.mjs stillHeldBy).
  */
 export async function endGrapple(grappler, grappled) {
-  const { setCondition } = await import("./conditions.mjs");
+  const { setCondition, stillHeldBy } = await import("./conditions.mjs");
   const { NOT_GRAPPLING } = await import("./combat.mjs");
+  // Read before it is written: whose Pinned was this Grapple's.
+  const pinnedHere = [grappler, grappled].filter(actor => actor?.getFlag?.(SCOPE, "grapplePinned"));
 
   for (const actor of [grappler, grappled]) {
     if (!actor) continue;
     // A Tail held goes with the Grapple holding it - the Tail Attack back, the Prone free to come off.
     await requestActorUpdate(actor, { ...NOT_GRAPPLING,
-      ...(actor.getFlag?.(SCOPE, "tailRestrained") ? { [`flags.${SCOPE}.tailRestrained`]: false } : {}) });
+      ...(actor.getFlag?.(SCOPE, "tailRestrained") ? { [`flags.${SCOPE}.tailRestrained`]: false } : {}),
+      ...(pinnedHere.includes(actor) ? { [`flags.${SCOPE}.grapplePinned`]: false } : {}) });
   }
   // After they are out of it, or the refusal that holds it in place refuses this too.
   for (const actor of [grappler, grappled]) {
-    if (actor) await setCondition(actor, "guard-down", 0);
+    if (actor && !await stillHeldBy(actor, "guard-down", "grapple")) await setCondition(actor, "guard-down", 0, { letGo: true });
     // Saiyan Heritage's hold on the Prone, "until you escape the Grapple".
     if (actor?.system?.conditions?.["tail-held"]) await setCondition(actor, "tail-held", 0);
   }
 
   // "They gain the Pinned Combat Condition while in this Grapple." Tied to the hold
   // rather than to a clock, so it goes wherever a Grapple ends - escaped, let go, thrown,
-  // or the Encounter over. Taken off both, since only one of them can have it and asking
-  // which is a question with no better answer than doing it twice.
-  for (const actor of [grappler, grappled]) {
-    if (actor) await setCondition(actor, "pinned", 0);
+  // or the Encounter over. Only the one it gave: a Binding's, a God Bind's stays.
+  for (const actor of pinnedHere) {
+    if (!await stillHeldBy(actor, "pinned", "grapple")) await setCondition(actor, "pinned", 0);
   }
   // Heel (2)'s Suffocating, "until they escape the Grapple" - however it ends.
   for (const actor of [grappler, grappled]) {
@@ -7203,16 +7205,17 @@ export async function endVolleyball(binder, { release = false, quiet = false } =
  * Binding let go - not paid for, stopped, Released as an Instant, or the one held free: the Condition it put on them
  * comes off with Energy Web's Guard Down, and the mark with it.
  */
-export async function releaseBinding(binder, item, { said = true } = {}) {
+export async function releaseBinding(binder, item, { said = true, won = false } = {}) {
   const target = boundTo(binder, item);
   // The binder's Item: won by the one held, on a client that may not write it.
   await requestItemUpdate(item, { "system.unique.applied": false, "system.unique.boundUuid": "" });
   if (!target) return;
   const mark = target.getFlag(SCOPE, "boundBy");
   await requestActorUpdate(target, { [`flags.${SCOPE}.boundBy`]: null });
-  const { setCondition } = await import("./conditions.mjs");
-  await setCondition(target, mark.condition, 0);
-  if (mark.web) await setCondition(target, "guard-down", 0);
+  const { setCondition, stillHeldBy } = await import("./conditions.mjs");
+  // `won`: the Pinned's own Might Clash - "If they win, they stop being Pinned", whatever else gave it.
+  if (won || !await stillHeldBy(target, mark.condition, "binding")) await setCondition(target, mark.condition, 0);
+  if (mark.web && !await stillHeldBy(target, "guard-down", "binding")) await setCondition(target, "guard-down", 0);
   if (said) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: binder }),
       content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(target.name)} is released.</div>` });
@@ -7228,7 +7231,7 @@ async function settleBindEscape(message, clash) {
   if (whoWonClash(clash.result) !== "defender") return;
   const binder = fromUuidSync(clash.challengerUuid);
   const item = binder?.items?.get(clash.bindEscape.itemId);
-  if (binder && item) await releaseBinding(binder, item, { said: false });
+  if (binder && item) await releaseBinding(binder, item, { said: false, won: true });
   await settledNote(message, `${clash.defenderName} breaks free.`);
 }
 
@@ -19492,15 +19495,16 @@ export async function postEnhance(actor, maneuver, plan) {
     await actor.update({ "system.ki.value": Math.max(0, actor.system.ki.value - plan.moreKi - plan.unleashKi),
       "system.capacity.spent": actor.system.capacity.spent + plan.moreKi });
   }
-  const { gainCondition } = await import("./effects/moments-runtime.mjs");
-  const { lasting, EDGES, KINDS } = await import("./durations.mjs");
+  const { noteConditionGained, setCondition } = await import("./conditions.mjs");
+  const { clockOff, lasting, EDGES, KINDS } = await import("./durations.mjs");
   const marks = [["magically-enhanced", 1], ...(plan.extra ? [["deeper-enhanced", plan.extra]] : [])];
   for (const [key, stacks] of marks) {
-    const before = Number(ally.system.conditions?.[key]) || 0;
-    if (before) await gainCondition(ally, key, -before);
-    if (await gainCondition(ally, key, stacks) === false) continue;
-    // "Until the end of their turn" - theirs, so the clock is theirs.
-    await lasting(ally, { kind: KINDS.CONDITION, key, edge: EDGES.END, source: maneuver.name });
+    // Its number written once, not taken off and gained: from an Ally's player's side the first is not back when the second reads it.
+    await clockOff(ally, KINDS.CONDITION, [key]);
+    if (await setCondition(ally, key, stacks) === false) continue;
+    noteConditionGained(ally, key, stacks);
+    // "Until the end of their turn" - theirs, so the clock is theirs; one for each stack, or the second stays for good.
+    for (let n = 0; n < stacks; n += 1) await lasting(ally, { kind: KINDS.CONDITION, key, edge: EDGES.END, source: maneuver.name });
   }
   const notes = [];
   // Unleash Dormant Power's Unlocked Potential: given, as a Level 2 Temporary Awakening.
@@ -31816,9 +31820,11 @@ async function settleAngelicOffense(message, clash) {
 /** The Guard Down Angelic Offense (2) left on them, gone with the Attacking Maneuver it was for. */
 async function endAngelicGuardDown(target) {
   if (!target?.getFlag?.(SCOPE, "angelicGuardDown")) return;
-  await requestActorUpdate(target, { [`flags.${SCOPE}.angelicGuardDown`]: null });
-  const { setCondition } = await import("./conditions.mjs");
-  await setCondition(target, "guard-down", 0);
+  // Its clock with it, or it would take off one gained since as the Round ends.
+  await requestActorUpdate(target, { [`flags.${SCOPE}.angelicGuardDown`]: null,
+    "system.timed": (target.system.timed ?? []).filter(entry => !((entry.key === "guard-down") && (entry.source === "Angelic Offense"))) });
+  const { setCondition, stillHeldBy } = await import("./conditions.mjs");
+  if (!await stillHeldBy(target, "guard-down")) await setCondition(target, "guard-down", 0);
 }
 
 /**
@@ -34952,15 +34958,15 @@ async function settleGodBind(message, clash) {
 }
 
 /** God Bind let go - not kept, chosen not to, or broken free of: the one it held is Pinned no longer. */
-export async function godBindRelease(binder, { said = true } = {}) {
+export async function godBindRelease(binder, { said = true, won = false } = {}) {
   const held = binder?.getFlag?.(SCOPE, "godBind");
   if (!held) return;
   await requestActorUpdate(binder, { [`flags.${SCOPE}.godBind`]: null });
   const target = fromUuidSync(held.targetUuid ?? "");
   if (!target || (target.getFlag?.(SCOPE, "godBoundBy")?.by !== binder.uuid)) return;
   await requestActorUpdate(target, { [`flags.${SCOPE}.godBoundBy`]: null });
-  const { setCondition } = await import("./conditions.mjs");
-  await setCondition(target, "pinned", 0);
+  const { setCondition, stillHeldBy } = await import("./conditions.mjs");
+  if (won || !await stillHeldBy(target, "pinned", "godBind")) await setCondition(target, "pinned", 0);
   if (said) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: binder }),
       content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${target.name} is freed from ${held.name}.`)}</div>` });
@@ -52682,9 +52688,10 @@ export async function escapeTimeHolds(prisoner) {
 /** What a hold gave, taken off - a stack of each - and said. */
 async function endTimeHold(actor, hold, target) {
   if (!target) return;
-  const { setCondition } = await import("./conditions.mjs");
+  const { setCondition, stillHeldBy } = await import("./conditions.mjs");
   for (const key of hold.conditions ?? []) {
     const now = Number(target.system?.conditions?.[key]) || 0;
+    if ((now === 1) && await stillHeldBy(target, key, "time")) continue;
     if (now > 0) await setCondition(target, key, now - 1);
   }
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(

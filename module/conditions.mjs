@@ -301,8 +301,9 @@ export async function toggleState(actor, key) {
  *
  * @returns {string} the reason it cannot be removed, or "" when nothing holds it
  */
-function heldInPlace(actor, key, wanted = 0) {
-  if ((key === "guard-down") && actor.system?.grapple?.partner) {
+function heldInPlace(actor, key, wanted = 0, letGo = false) {
+  // `letGo`: the Grapple just ended, whose own end may be on its way to the GM still - a character not this client's reads as held till it is back.
+  if (!letGo && (key === "guard-down") && actor.system?.grapple?.partner) {
     return `${actor.name} cannot remove Guard Down while in a Grapple.`;
   }
   // "This Combat Condition cannot be removed through any means except leaving the
@@ -381,6 +382,31 @@ export function conditionGainedLast(actor, key) {
   return GAINED_LAST.get(`${actor?.uuid}:${key}`)?.stacks;
 }
 
+/**
+ * Whether something else than `but` still gives them this Combat Condition: a clock of its own, a held Energy Charge ("Until you use the chosen
+ * Attacking Maneuver"), a Grapple and its Pin, a Binding, a God Bind, a hold through time. What ends takes off only what it gave - a Grapple
+ * escaped freed them of a Binding's Pinned, and a held Charge of its Guard Down (found 2026-12-27). `but`: "clock", "charge", "grapple",
+ * "binding", "godBind", "time".
+ */
+export async function stillHeldBy(actor, key, but = "") {
+  const { clocksAbout, KINDS } = await import("./durations.mjs");
+  const flag = name => actor?.getFlag?.("dbu-ttrpg", name);
+  const bound = flag("boundBy");
+  const holders = Array.from(globalThis.game?.combat?.combatants ?? []).map(each => each?.actor).filter(Boolean);
+  const gives = {
+    clock: () => clocksAbout(actor, KINDS.CONDITION, key) > 0,
+    // Power of Movement (1): "You do not suffer from the Guard Down Combat Condition through the effects of the Energy Charge Maneuver."
+    charge: () => (key === "guard-down") && Boolean(actor.system?.charging?.maneuverId)
+      && (actor.system?.effects?.slots?.["powerOfMovement.move"] !== true),
+    grapple: () => Boolean(actor.system?.grapple?.partner) && ((key === "guard-down") || ((key === "pinned") && Boolean(flag("grapplePinned")))),
+    binding: () => Boolean(bound) && ((bound.condition === key) || ((key === "guard-down") && Boolean(bound.web))),
+    godBind: () => (key === "pinned") && Boolean(flag("godBoundBy")),
+    time: () => holders.some(each => Array.from(each.getFlag?.("dbu-ttrpg", "timeHolds") ?? [])
+      .some(hold => (hold.uuid === actor.uuid) && (hold.conditions ?? []).includes(key)))
+  };
+  return Object.entries(gives).some(([kind, asks]) => (kind !== but) && asks());
+}
+
 /** `released`: taken off its clock to be set on another (durations.mjs clockOff) - kept through a gain of it that adds nothing (a Doff Bonus's). */
 export function noteConditionGained(actor, key, stacks, { released = false } = {}) {
   const added = Math.max(0, Number(stacks) || 0);
@@ -394,7 +420,7 @@ export function conditionClocked(actor, key) {
   if (left >= 0) GAINED_LAST.set(`${actor?.uuid}:${key}`, { stacks: left, released: false });
 }
 
-export async function setCondition(actor, key, stacks, { ended = false } = {}) {
+export async function setCondition(actor, key, stacks, { ended = false, letGo = false } = {}) {
   const definition = allConditions().find(c => c.key === key);
   if (!definition) {
     ui.notifications?.warn(`"${key}" is not a Combat Condition this system knows.`);
@@ -411,7 +437,7 @@ export async function setCondition(actor, key, stacks, { ended = false } = {}) {
   // Grapple" - which is not the same as being immune to it, and is the first rule here
   // that stops a Condition being taken off rather than put on.
   if (wanted < current) {
-    const held = heldInPlace(actor, key, wanted) || (ended ? "" : keptThere(actor, key, definition.name));
+    const held = heldInPlace(actor, key, wanted, letGo) || (ended ? "" : keptThere(actor, key, definition.name));
     if (held) {
       ui.notifications?.warn(held);
       return false;

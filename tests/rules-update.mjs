@@ -69,7 +69,7 @@ check("Possess: the Possessing Character met first; lost, the next Clash failed;
   check("Pinned: the inflicter initiates the Might Clash, the Pinned's win frees them (Binding, God Bind)", [
     runtime.includes("return postMightClash(against, actor, {"), runtime.includes("return postMightClash(actor, against, {"),
     CHAT.includes("  if (whoWonClash(clash.result) !== \"defender\") return;\n  const binder = fromUuidSync(clash.challengerUuid);"),
-    CHAT.includes("    if (whoWonClash(clash.result) === \"defender\") {\n      await godBindRelease(fromUuidSync(clash.challengerUuid), { said: false });"),
+    CHAT.includes("    if (whoWonClash(clash.result) === \"defender\") {\n      await godBindRelease(fromUuidSync(clash.challengerUuid), { said: false, won: true });"),
     read("traits", "conditions", "pinned.dbu").includes("to force the character\n  who inflicted this Combat Condition to initiate a Might Clash against them.")],
     [true, false, true, true, true]);
 }

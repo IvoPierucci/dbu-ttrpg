@@ -303,6 +303,9 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   write on a character who may be another player's goes through `writeOn` (conditions.mjs) - the States, the clocks and `setResource` do already; a Maneuver out of sequence may be
   `uncounted`, `each-turn` or `determined` (`maneuverOutOfSequence`), a use comes back with `useBack`, a Trait lets an Aspect past its most with `aspectMax:`. `X.uses +=` is for a
   [passive] alone: in a triggered block nothing keeps it. Checked by the harnesses; not tried in Foundry.
+- **2026-12-27 (Ivo's Claude):** the review's thirteenth pass. For whoever writes code: what ends takes off only what it gave - ask `stillHeldBy(actor, key, "<what is ending>")`
+  (conditions.mjs) before taking off a Guard Down or a Pinned; a new thing that holds one is a line in it. A Grapple's Pin is marked (`grapplePinned`). `endGrapple` is what ends a
+  Grapple, never `NOT_GRAPPLING` alone.
 - **2026-12-27 (Ivo's Claude):** the review's twelfth pass, several players again. For whoever writes code: `system.timed` written on another's character goes as what is added and taken off
   (requestActorUpdate, clocksChanged), so two in a row are both kept; any other list written so is still sent whole. `askPlayersKiPool` asks what pays on the player's screen.
 - **2026-12-27 (Ivo's Claude):** the review's eleventh pass, several players at one table. For whoever writes code: a button on a card writes its flag with `setCardFlag(message, KEY, value)`

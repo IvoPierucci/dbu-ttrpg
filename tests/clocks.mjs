@@ -143,6 +143,74 @@ const has = (actor, key) => Number(actor.system.conditions?.[key]) || 0;
      COMBAT.includes("/ Math.max(1, Number(actor.system.lifeDivisor) || 1));")], [true, true]);
 }
 
+// --- What ends takes off only what it gave (2026-12-27) ----------------------------------------------------------------------------
+{
+  const CHAT = await import(modUrl("chat.mjs"));
+  const flagged = (actor, flags) => {
+    foundry.utils.setProperty(actor, "flags.dbu-ttrpg", flags);
+    actor.getFlag = (scope, key) => actor.flags?.[scope]?.[key];
+    return actor;
+  };
+  // `extra`: beside the Grapple. Theirs, not this client's, where `away`: what is written on them goes to the GM and is not back yet.
+  const ended = async ({ conditions, flags = {}, charging = "", away = false }) => {
+    const holder = flagged(who("holder", { "guard-down": 1 }), {});
+    const held = flagged(who("held", conditions), flags);
+    holder.system.grapple = { partner: held.uuid, role: "grappler" };
+    held.system.grapple = { partner: holder.uuid, role: "grappled" };
+    held.system.charging = { maneuverId: charging };
+    const sent = [];
+    const users = globalThis.game.users;
+    if (away) {
+      held.isOwner = false;
+      globalThis.game.users = { activeGM: {} };
+      globalThis.game.socket = { emit: (channel, request) => sent.push(...Object.keys(request.changes ?? {})) };
+    }
+    await CHAT.endGrapple(holder, held);
+    globalThis.game.users = users;
+    return away ? sent : [has(held, "guard-down"), has(held, "pinned"), held.system.grapple.partner, has(holder, "guard-down")];
+  };
+  check("a Grapple over: its Guard Down and its Pinned off both", await ended({ conditions: { "guard-down": 1, pinned: 1 }, flags: { grapplePinned: true } }), [0, 0, "", 0]);
+  check("a Binding's Pinned stays", await ended({ conditions: { "guard-down": 1, pinned: 1 }, flags: { boundBy: { condition: "pinned" } } }), [0, 1, "", 0]);
+  check("and with the Grapple's Pin on it too", await ended({ conditions: { "guard-down": 1, pinned: 1 }, flags: { grapplePinned: true, godBoundBy: { by: "x" } } }), [0, 1, "", 0]);
+  check("a held Energy Charge keeps its Guard Down", await ended({ conditions: { "guard-down": 1 }, charging: "m" }), [1, 0, "", 0]);
+  check("another's character: the Guard Down is asked off though its Grapple reads as on still",
+    (await ended({ conditions: { "guard-down": 1 }, away: true })).some(key => key.includes("guard-down")), true);
+
+  // A clock run out while a charge gives it too.
+  const charging = who("charging");
+  charging.system.charging = { maneuverId: "" };
+  await setCondition(charging, "guard-down", 1);
+  await lasting(charging, { kind: KINDS.CONDITION, key: "guard-down", edge: EDGES.END });
+  charging.system.charging.maneuverId = "m";
+  await edgeReached(charging, EDGES.END);
+  const kept = has(charging, "guard-down");
+  charging.system.charging.maneuverId = "";
+  await (await import(modUrl("combat.mjs"))).stopCharging(charging);
+  check("a clock's end leaves the charge's Guard Down; the charge's takes it", [kept, has(charging, "guard-down")], [1, 0]);
+
+  // Deeper Enhancement bought twice: a clock for each stack, and cast again it is what was bought, not added.
+  const caster = who("caster"), ally = who("ally");
+  Object.assign(caster.system, { ki: { value: 50 }, capacity: { spent: 0 }, usedManeuvers: [], tierOfPower: 1 });
+  globalThis.ChatMessage = { create: async () => null, getSpeaker: () => ({}) };
+  globalThis.Handlebars ??= { escapeExpression: text => String(text) };
+  const enhance = extra => CHAT.postEnhance(caster, { name: "Magical Enhancement" }, { allyUuid: ally.uuid, extra, moreActions: 0, moreKi: 0, unleashKi: 0, unleash: "" });
+  await enhance(2);
+  const twice = [has(ally, "deeper-enhanced"), ally.system.timed.length];
+  await enhance(1);
+  const again = [has(ally, "deeper-enhanced"), ally.system.timed.length];
+  await enhance(2);
+  await edgeReached(ally, EDGES.END);
+  check("Deeper Enhancement: every stack off at the end of their turn", [twice, again, has(ally, "deeper-enhanced"), has(ally, "magically-enhanced")], [[2, 3], [1, 2], 0, 0]);
+
+  const COMBAT = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
+  const ending = COMBAT.slice(COMBAT.indexOf("export async function endEncounterFor("));
+  check("an Encounter over: out of a Grapple with what it gave, the last Round's counts gone, nobody held by one who pays each turn", [
+    ending.indexOf("await outOfGrapple(actor);") < ending.indexOf("...NOT_GRAPPLING"), ending.includes('"system.diminishingDefense": 0,'),
+    ending.includes("await godBindRelease(actor, { said: false });"), ending.includes("await releaseTimeHolds(actor);")], [true, true, true, true]);
+  check("the first Round begun, none has ended: no Held Breath, False Moon or Timed Item counted", ["if (roundOver) await loseBreath(", "if (roundOver) await tickFalseMoons(",
+    "if (roundOver && updates.length)"].map(each => COMBAT.includes(each)), [true, true, true]);
+}
+
 // --- Act Again's turn, and a Counter Maneuver's cost spared ------------------------------------------------------------------------
 {
   const COMBAT = await import(modUrl("combat.mjs"));

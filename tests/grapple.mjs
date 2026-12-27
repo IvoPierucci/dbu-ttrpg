@@ -322,18 +322,18 @@ const EN_DASH = "\u2013";
   // Letting go takes both out of it and the Guard Down with it - and in that order,
   // since the refusal that holds it would otherwise refuse this too.
   check("ending it takes them both out",
-    CHAT.indexOf("await requestActorUpdate(actor, { ...NOT_GRAPPLING });")
-      < CHAT.indexOf('await setCondition(actor, "guard-down", 0);'), true);
+    [(text => text.indexOf("...NOT_GRAPPLING") < text.indexOf('await setCondition(actor, "guard-down", 0, { letGo: true });'))(
+      CHAT.slice(CHAT.indexOf("export async function endGrapple("))), CHAT.includes('await setCondition(actor, "guard-down", 0, { letGo: true });')], [true, true]);
 }
 
 // --- The Guard Down that will not come off ------------------------------------------------
 {
   check("something can hold a Condition in place",
-    CONDITIONS.includes("function heldInPlace(actor, key, wanted = 0)"), true);
+    CONDITIONS.includes("function heldInPlace(actor, key, wanted = 0, letGo = false)"), true);
   check("and a Grapple holds Guard Down",
     /key === "guard-down"\) && actor\.system\?\.grapple\?\.partner/.test(CONDITIONS), true);
   check("only against taking it off, not against gaining it",
-    /if \(wanted < current\) \{\s*\n\s*const held = heldInPlace\(actor, key, wanted\) \|\| /.test(CONDITIONS),
+    /if \(wanted < current\) \{\s*\n\s*const held = heldInPlace\(actor, key, wanted, letGo\) \|\| /.test(CONDITIONS),
     true);
   // Said, not silently refused: a toggle that does nothing looks exactly like a bug.
   check("and it says why", /ui\.notifications\?\.warn\(held\);/.test(CONDITIONS), true);
@@ -786,7 +786,7 @@ const EN_DASH = "\u2013";
 
   // Winning the second is the whole point.
   check("winning the second Pins them",
-    holdOutcome.includes('await setCondition(grappled, "pinned", 1);'), true);
+    holdOutcome.includes('if (await setCondition(grappled, "pinned", 1) !== false) await requestActorUpdate(grappled, { [`flags.${SCOPE}.grapplePinned`]: true });'), true);
   check("and says it lasts as long as the Grapple",
     holdOutcome.includes("for as long as this Grapple lasts"), true);
 
@@ -794,7 +794,7 @@ const EN_DASH = "\u2013";
   // Tied to the hold rather than to a clock, so it goes wherever a Grapple ends.
   const ending = CHAT.slice(CHAT.indexOf("export async function endGrapple("));
   check("ending a Grapple takes the Condition off",
-    ending.slice(0, 1400).includes('await setCondition(actor, "pinned", 0);'), true);
+    ending.slice(0, ending.indexOf("\n}\n")).includes('await setCondition(actor, "pinned", 0);'), true);
   check("after they are out of it, like the Guard Down beside it",
     ending.indexOf("requestActorUpdate(actor, { ...NOT_GRAPPLING })")
       < ending.indexOf('setCondition(actor, "pinned", 0)'), true);

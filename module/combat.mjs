@@ -145,17 +145,19 @@ async function startRound(combat) {
     // "At the end of each Combat Round ... you lose a stack of Held Breath." The end of
     // the last Round and the start of this one are the same moment from here - nothing
     // happens between them - which is the same reading the Round edge above rests on.
-    await loseBreath(actor, "the Combat Round ended");
+    // Not as the first begins: no Round has ended yet - nor for what is counted in Rounds below.
+    const roundOver = (combat.round ?? 0) > 1;
+    if (roundOver) await loseBreath(actor, "the Combat Round ended");
 
     // A False Moon one Round closer to disappearing - Fake Moon's.
     const { tickFalseMoons } = await import("./chat.mjs");
-    await tickFalseMoons(actor);
+    if (roundOver) await tickFalseMoons(actor);
 
     // A placed Timed Item comes one Round closer. The Round's card offers the ones that
     // have got there.
     const { tickCountdowns } = await import("./gear.mjs");
     const { updates } = tickCountdowns(actor.items.filter(item => item.type === "gear"));
-    if (updates.length) await actor.updateEmbeddedDocuments("Item", updates);
+    if (roundOver && updates.length) await actor.updateEmbeddedDocuments("Item", updates);
 
     // Short Delay: a Delayed Technique left two Rounds goes off by itself.
     const { shortDelays } = await import("./chat.mjs");
@@ -334,7 +336,14 @@ export const NOT_CHARGING = Object.freeze({
  * leave the Condition on the character for good.
  */
 export async function stopCharging(actor) {
-  if (actor.system.conditions?.["guard-down"]) await setCondition(actor, "guard-down", 0);
+  const { stillHeldBy } = await import("./conditions.mjs");
+  if (actor.system.conditions?.["guard-down"] && !await stillHeldBy(actor, "guard-down", "charge")) await setCondition(actor, "guard-down", 0);
+}
+
+/** Out of a Grapple as the Encounter begins or ends: both sides, and what it put on them - its Pinned, a Tail held, Heel's Suffocating. */
+async function outOfGrapple(actor) {
+  if (!actor.system.grapple?.partner) return;
+  await (await import("./chat.mjs")).endGrapple(actor, fromUuidSync(actor.system.grapple.partner));
 }
 
 /** The Signature Techniques made for a turn alone (moments-runtime.mjs turnTechnique) gone with it - and a charge held for one let go. */
@@ -471,6 +480,7 @@ async function startEncounter(combat) {
     // Power Regulation's "When entering a Combat Encounter, you choose if you maintain or lose these
     // stacks of Holding Back." Read before every Resource is cleared below, and asked on a card.
     const regulated = Number(actor.system.resources?.holdingback?.stacks) || 0;
+    await outOfGrapple(actor);
     await actor.update({
       "system.talentUses.encounter": [],
       "system.armedTalents": [],
@@ -1239,7 +1249,17 @@ export async function endEncounterFor(actor) {
   const kiNow = Number(actor.system.ki?.value) || 0;
   const kiMax = Number(actor.system.ki?.max) || 0;
   if (actor.getFlag?.("dbu-ttrpg", "defeatSettled")) await actor.unsetFlag("dbu-ttrpg", "defeatSettled");
+  await outOfGrapple(actor);
+  // Whom they held by paying at the start of each of their turns: no turns more (God Bind; Time Lag, Time Prison).
+  const { godBindRelease, releaseTimeHolds } = await import("./chat.mjs");
+  await godBindRelease(actor, { said: false });
+  await releaseTimeHolds(actor);
   await actor.update({
+    // The last Combat Round's counts, over with it: its Diminishing Offense and Defense stood on the sheet's rolls after.
+    "system.attacksThisRound": 0,
+    "system.absoluteAttacksThisRound": 0,
+    "system.diminishingDefense": 0,
+    "system.capacity.spent": 0,
     "system.life.value": Math.max(lifeNow, Math.min(lifeMax, lifeNow + Math.floor(lifeMax / 10))),
     "system.ki.value": Math.max(kiNow, Math.min(kiMax, kiNow + Math.floor(kiMax / 10))),
     "system.talentUses.encounter": [],
