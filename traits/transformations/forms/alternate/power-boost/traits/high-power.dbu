@@ -14,7 +14,7 @@ text: >
 
 # (1) The Draining Aspect's Ki Points halved, rounded down (traits/aspects/draining.dbu).
 [passive, effect 1]
-allow draining.half;
+draining.half += 1;
 
 # (2) The Power Up as an Instant, once a Round - its own Maneuver (maneuvers/).
 [passive, effect 2]

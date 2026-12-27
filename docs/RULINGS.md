@@ -14,6 +14,18 @@ the rule and how it is applied in the code.
   Full Power, is 0 and takes nothing off the others. A penalty, or a size step down, is no value of its own and stays negative.
 - **Doublings stack.** Two *different* effects that each double the same value multiply (×4). Build them as a
   multiplier per source, not a boolean.
+- **Halvings too** (the owner's, 2026-12-27): two different effects that each halve the same thing leave a quarter - Collision Damage by Rubbery Body
+  and Tough Warrior, the Draining Aspect by Dead (3) and High Power (1). A Slot that counts them (`collision.halved += 1`), never a flag.
+- **"Set the Natural Result to 10" is 10** (the owner's, 2026-12-27): nothing moves it, Impaired included, unless the effect says that bonuses and penalties come
+  after (Power of the Z-Warrior (2)).
+- **"Spend x(T) Ki Points" in an effect is no Ki Point Cost** (the owner's, 2026-12-27, of Like the Dead): that is a Maneuver's. So it is counted at the Tier of Power as it is, a
+  Transformation's with it, and nothing that lowers a Ki Point Cost lowers it. *My reading:* on an attack it is paid on top of the Cost, past its Minimum, and still
+  paid where the Cost is not (Last Resort) - `kiSpent`, apart from `kiSurcharge`, which is "increase the Ki Point Cost" (Giga Flare).
+- **Effect Priority** (the site's text, given by the owner 2026-12-27): "An effect with a higher priority will supersede an effect with a lower priority and thus remain dominant. In
+  ascending order of priority, there are: Base values, Aspects, States, Transformation Traits of a Core Transformation, Transformation Traits, Racial Traits, Talents,
+  Combat Conditions, Unique Abilities." And: "Multiple effects might occur simultaneously that have set minimums. In this case, always use the minimum set by the effect with the
+  highest priority." interpreter.mjs `PRIORITY`, `highest`, `joinSlots`. Its example is King's Stature: Enormous, whatever Size a Stage of Metamorphosis chose. Which Transformations
+  are Core ones is not written in the system: every Transformation Trait is on the same rung.
 - **Double Dip goes by name, not by effect.**
   - The same Trait, Talent, Quality, Advantage or Disadvantage counts once per character.
   - Two differently named things that both give +2(T) give +4(T).
@@ -909,8 +921,10 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Archetype Focus (2)**: once an attack, however many of its rolls are Critical (the owner's, 2026-12-27).
 - **Telepathy**'s Passive (the owner's, 2026-12-27): while the one who has it stands in the Melee Range of a Character they are linked with, both get the 1(bT) on their Defense Values -
   the other too, with no Telepathy of their own. Each once.
-- **What a Signature Technique does to its user "after" it** (Backlash, Stat Drain... 2026-12-27) - *my reading*: an attack cancelled (Divine Counter, Time Reversion) was not concluded, so none
-  of it; one lost in a Duel, tied or escaped was.
+- **What a Signature Technique does to its user "after" it** (Backlash, Stat Drain... 2026-12-27): an attack cancelled (Divine Counter, Time Reversion) was not concluded, so none
+  of it (the owner's); one lost in a Duel, tied or escaped was (*my reading*).
+- **As the Encounter ends** (the owner's, 2026-12-27): God Bind, Time Lag and Time Prison end with it. **Somebody gone from the Encounter**: what they had on others, till a turn of theirs, ends with
+  the Combat Round.
 - **Dedicated Spotter (3)** (the owner's, 2026-12-27): the Ally ticks the Called Shot and its area in their window, and the Spectator makes it one without the Action.
 - **An attack's Clashes** (Majin See, Majin Do, Stealth Strike (2), Surprise Tactics - the owner's, 2026-12-27): made too at those its area catches later, as part of the same use.
 - **Natural Armor** loses 1 Break Value as its owner is knocked through a Health Threshold (the owner's, 2026-12-25). *My reading:* with Apparel worn over it, that piece loses it

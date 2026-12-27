@@ -35,7 +35,7 @@ might.againstPin += 2(bT);
 reflect.kiCost *= 0.5;
 
 # (5) Every Collision Damage taken - a Feature's, the ground's, a thrown thing's (chat.mjs).
-allow collision.halved;
+collision.halved += 1;
 
 # (6) Damage there already is, from an attack of Direct or Lethal (chat.mjs, where the Damage is worked out).
 incoming.damage.directOrHigher += 5(bT);

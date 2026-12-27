@@ -202,7 +202,7 @@ const ITEM = read("module", "data", "item-maneuver.mjs");
       { create: async ({ content }) => { calls.push(["card", content]); }, getSpeaker: () => ({}) },
       { escapeExpression: String },
       async (a, t, spec) => { calls.push(["clash", spec.thrownProne, spec.reason]); },
-      () => null, "dbu-ttrpg", "oosOffers", who => who?.system?.effects?.slots?.["collision.halved"] === true, (who, amount) => (who?.system?.effects?.slots?.["collision.halved"] === true) ? Math.floor(amount / 2) : amount,
+      () => null, "dbu-ttrpg", "oosOffers", who => (who?.system?.effects?.slots?.["collision.halved"] === true) ? 1 : 0, (who, amount) => (who?.system?.effects?.slots?.["collision.halved"] === true) ? Math.floor(amount / 2) : amount,
       async () => false, async (who, damage) => ({ left: Math.max(0, damage - bubble), said: bubble ? "the Bubble takes it" : "" }));
   const target = { name: "Raditz", system: { baseTierOfPower: 3 } };
   const thrower = { name: "Kale" };

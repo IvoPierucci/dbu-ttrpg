@@ -1140,7 +1140,8 @@ async function askPowerOfMovement(actor, maneuver) {
     || (maneuver.advantages ?? []).includes("charging-assault")) return maneuver;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "powerOfMovementRound") === round) return maneuver;
-  const ki = 2 * kiCostTier(actor);
+  // Spent by an effect, no Ki Point Cost: the Tier of Power as it is.
+  const ki = 2 * Math.max(1, Number(actor.system.tierOfPower) || 1);
   if ((Number(actor.system.ki?.value) || 0) < ki) return maneuver;
   const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Power of Movement` },
     content: `<p data-tooltip="Once a Round">${ki} Ki: Charging Assault on this attack?</p>`, rejectClose: false });
@@ -2344,7 +2345,7 @@ export function whyNotFocus(actor, maneuver, declared, target) {
 /**
  * What may be bought onto an attack's Area as it is declared, in order: an AoE where there is none - Greed of the Hera (3)
  * on a Basic Attack, Mage (3) on a Magic Attack - then Magnitudes on the one it has - Greed of the Hera (4), Mage (4). Each
- * asked once a Round, paid with the attack (`kiSurcharge`); the Magnitudes carried as `boughtMagnitude` (chat.mjs
+ * asked once a Round, paid with the attack (`kiSpent`); the Magnitudes carried as `boughtMagnitude` (chat.mjs
  * postAttack), so a Signature Technique's Area takes them too. Not where what offered it forbids an AoE - a Feint's.
  */
 export async function askBoughtAreas(actor, maneuver, declared, { noArea = false } = {}) {
@@ -2576,7 +2577,7 @@ async function askAddedArea(actor, declared, { title, flag, slot, ki, encounter 
   // Once a Round - or, Elementalist's, once an Encounter.
   const round = encounter ? (game.combat?.id ?? "none") : `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", flag) === round) return declared;
-  if (((Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0)) < ki) return declared;
+  if (((Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0) - (Number(declared.kiSpent) || 0)) < ki) return declared;
   // Or Adaptation Points - Heran Genes', spent as it is taken.
   const held = Number(actor.system.resources?.adaptation?.stacks) || 0;
   if (held < adaptation) return declared;
@@ -2590,14 +2591,14 @@ async function askAddedArea(actor, declared, { title, flag, slot, ki, encounter 
   if (!["cone", "line"].includes(shape)) return declared;
   await actor.setFlag("dbu-ttrpg", flag, round);
   if (adaptation) await (await import("./chat.mjs")).setResource(actor, "adaptation", held - adaptation);
-  return { ...declared, area: { shape }, kiSurcharge: (Number(declared.kiSurcharge) || 0) + ki };
+  return { ...declared, area: { shape }, kiSpent: (Number(declared.kiSpent) || 0) + ki };
 }
 
 /**
  * Artillery Shot (2): "If you make an Energy Attack that does not possess an AoE, you may apply an AoE of your choice to that
  * Attacking Maneuver. The Target Square of that AoE can be any Square that is outside of your Melee Range. The Magnitude of
  * that AoE starts at Large, but you may spend up to 4(bT) Ki Points to increase the Magnitude of that AoE by 1 for every
- * 2(bT) Ki Points spent." The shape, then the Ki - paid with the attack (`kiSurcharge`); once an Encounter.
+ * 2(bT) Ki Points spent." The shape, then the Ki - paid with the attack (`kiSpent`); once an Encounter.
  */
 async function askArtilleryArea(actor, declared, bT) {
   const encounter = game.combat?.id ?? "none";
@@ -2613,7 +2614,7 @@ async function askArtilleryArea(actor, declared, bT) {
   const probing = Array.isArray(declared.probe);
   if (!probing && !["sphere", "cone", "line"].includes(shape)) return declared;
   const step = 2 * bT;
-  const ki = (Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0);
+  const ki = (Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0) - (Number(declared.kiSpent) || 0);
   const steps = (ki < step) ? 0 : (Number(await declareWait(actor, probing ? { ...declared, probeWhen: "ask-artillery-on" } : declared, "artilleryMagnitude", {
     classes: ["dbu-dialog"], window: { title: "Artillery Shot" },
     content: `<p data-tooltip="${step} Ki for each Magnitude.">Its Magnitude?</p>`,
@@ -2624,7 +2625,7 @@ async function askArtilleryArea(actor, declared, bT) {
   if (probing) return declared;
   await actor.setFlag("dbu-ttrpg", "artilleryEncounter", encounter);
   return { ...declared, area: { shape, magnitude: "large", magnitudeSteps: steps, outsideMelee: true }, areaAdded: true,
-    kiSurcharge: (Number(declared.kiSurcharge) || 0) + (steps * step) };
+    kiSpent: (Number(declared.kiSpent) || 0) + (steps * step) };
 }
 
 /** 1 or 2 Magnitudes on the Area it has, `step` Ki each: asked, once a Round. */
@@ -2633,7 +2634,7 @@ async function askBoughtMagnitude(actor, declared, area, { title, flag, slot, st
   if (actor.getFlag?.("dbu-ttrpg", flag) === round) return declared;
   // Paid in Adaptation Points, 1 each - Heran Genes' - spent as it is taken; in Ki, with the attack.
   const held = Number(actor.system.resources?.adaptation?.stacks) || 0;
-  const ki = adaptation ? held : ((Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0));
+  const ki = adaptation ? held : ((Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0) - (Number(declared.kiSpent) || 0));
   const unit = adaptation ? "Adaptation Point" : "Ki";
   if (ki < step) return declared;
   const steps = Number(await declareWait(actor, declared, flag, {
@@ -2653,13 +2654,13 @@ async function askBoughtMagnitude(actor, declared, area, { title, flag, slot, st
     return { ...declared, boughtMagnitude: (Number(declared.boughtMagnitude) || 0) + steps };
   }
   return { ...declared, boughtMagnitude: (Number(declared.boughtMagnitude) || 0) + steps,
-    kiSurcharge: (Number(declared.kiSurcharge) || 0) + (steps * step) };
+    kiSpent: (Number(declared.kiSpent) || 0) + (steps * step) };
 }
 
 /**
  * Burrowed Strike's 2nd: "When making an Attacking Maneuver of the Simple Profile, you may spend 2(bT) Ki Points to double
  * the amount of Diminishing Defense your Opponent suffers from that Attacking Maneuver" - asked, paid with the attack
- * (`kiSurcharge`), once a Round. The declaration as it then stands.
+ * (`kiSpent`), once a Round. The declaration as it then stands.
  */
 export async function askBurrowedDiminishing(actor, declared) {
   if (!declared || (declared.profile !== "simple") || (actor?.system?.effects?.slots?.["burrowed.diminishing"] !== true)) return declared;
@@ -2670,7 +2671,7 @@ export async function askBurrowedDiminishing(actor, declared) {
     tip: (await import("./racial.mjs")).traitEffectLine(actor, "burrowed-strike", 2), text: `${ki} Ki: double the Diminishing Defense this gives?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "burrowedDoubled", round);
-  return { ...declared, kiSurcharge: (Number(declared.kiSurcharge) || 0) + ki, doublesDiminishing: true };
+  return { ...declared, kiSpent: (Number(declared.kiSpent) || 0) + ki, doublesDiminishing: true };
 }
 
 /**
@@ -3717,7 +3718,7 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
     ...(declared.entrustedAllIn
       ? { entrustedAllIn: true, ...(declared.tensionCharges ? { tensionCharges: declared.tensionCharges } : {}) } : {}),
     // Power of Movement (2)'s Ki, paid with the attack.
-    ...(maneuver.powerOfMovementKi ? { kiSurcharge: maneuver.powerOfMovementKi } : {}),
+    ...(maneuver.powerOfMovementKi ? { kiSpent: maneuver.powerOfMovementKi } : {}),
     // What its chips chose to pay with - the Ki Point Cost's and the Ki Wager's (the user's report, 2026-11-29: left behind here, the
     // Narrative Stamina on Auto paid the whole of it, whatever the chips said). And the Life Points Desperation adds to the wager: left behind,
     // they counted in it and were paid in Ki.
@@ -6339,6 +6340,11 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
   // Spiritual Warrior (5): the Basic Attack's, the wager still paid.
   if (declared?.spiritualFree) cost = 0;
   mark(declared?.lastResort ? "Last Resort" : "Spiritual Warrior", before);
+  before = cost;
+  // What an effect has you spend on it - "you may spend 2(bT) Ki Points to..." - is no part of its Ki Point Cost: nothing lowers it, no Minimum takes it
+  // in, and it is paid where the Cost is not (the owner's, 2026-12-27).
+  cost = Math.max(0, cost) + (Number(declared?.kiSpent) || 0);
+  mark("Ki Points spent on its effects", before);
   // A wager in Life or in Divine Ki is paid on its own (spendLifeWager), not with the cost - and Desperation's Life Points with it.
   return Math.max(0, cost) + ((declared?.wagerFromLife || declared?.wagerFromDivine) ? 0
     : Math.max(0, (declared?.kiWager ?? 0) - desperationLifeOf(declared)));

@@ -14,7 +14,7 @@ text: >
 
 [passive]
 # (1)
-allow collision.halved;
+collision.halved += 1;
 # (2) Hit, asked as the hit is settled, once a Round: up to 4(bT) Ki - as much Damage Reduction for that attack (chat.mjs
 # toughReductionFor).
 allow reduction.byKi;

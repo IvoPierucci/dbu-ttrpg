@@ -28,6 +28,6 @@ allow life.ownLossHalved;
 combatRolls -= 1(bT);
 soakValue -= 1(bT);
 # (3) The Draining Aspect's Ki Points halved (traits/aspects/draining.dbu).
-allow draining.half;
+draining.half += 1;
 # (5) Dying again on a Defeated card: erased, said there
 # (chat.mjs deathButtons).

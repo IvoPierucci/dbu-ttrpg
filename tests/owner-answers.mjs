@@ -180,6 +180,33 @@ const { getTrait } = await import(modUrl("effects/traits.mjs"));
   check("a Shifting Buddy that is a Weapon now: hit as that Weapon, no Buddy to aim at", /fromBuddy === buddy\.id/.test(source(GEAR, "targetableBuddies")) && (G.targetableBuddies([], getTrait).length === 0), true);
 }
 
+// --- Two halving the same thing; what an effect has you spend; Priority ----------------------------------------------------------
+{
+  const amount = new Function(`${source(CHAT, "collisionHalved")}\n${source(CHAT, "collisionAmount")}\nreturn collisionAmount;`)();
+  const hit = (halvings, shell = false) => amount({ system: { effects: { slots: { ...(halvings ? { "collision.halved": { add: halvings } } : {}), ...(shell ? { "shell.collision": true } : {}) } }, naturalArmor: { active: true } } }, 41);
+  check("Collision Damage: whole, halved, a quarter by two, an eighth with the Shell", [hit(0), hit(1), hit(2), hit(1, true), hit(2, true)], [41, 20, 10, 10, 5]);
+  const { compile } = await import(modUrl("effects/registry.mjs")).then(async R => R.compile ? R : import(modUrl("effects/parser.mjs")));
+  const { resolvePath } = await import(modUrl("effects/amounts.mjs"));
+  const by = add => resolvePath("halved.draining", { data: { effects: { slots: add ? { "draining.half": { add } } : {} } } });
+  check("the Draining Aspect: its Ki whole, by High Power or Dead a half, by both a quarter - and its script compiling", [by(0), by(1), by(2),
+    typeof compile === "function" ? compile(getTrait("aspect-draining").script.replaceAll("$level", "1").replaceAll("$topReq", "2")).errors.length : 0], [1, 2, 4, 0]);
+  check("each of the effects one of them", ["rubbery-body", "damage-inhibitor", "tough-warrior"].map(id => getTrait(id).script.includes("collision.halved += 1;")), [true, true, true]);
+
+  const M = await import(modUrl("maneuvers.mjs"));
+  const raised = { items: [], getFlag: () => undefined, system: { tierOfPower: 4, baseTierOfPower: 2, kiCostTier: 2, conditions: {}, resources: {}, effects: { slots: { "attack.kiCost": { add: -20, multiply: 0.5, parts: [] } } } } };
+  const blow = { id: "probe", attacking: true, kiCost: 4, tags: [] };
+  const declared = more => M.maneuverKiCost(blow, { profile: "simple", foundation: "physical", ...more }, raised);
+  check("Ki Points an effect has you spend: paid whole on top - lowered by nothing, taken in by no Minimum, and with the Cost not paid", [declared({ kiSpent: 6 }) - declared({}), declared({ kiSpent: 6, lastResort: true })], [6, 6]);
+  check("Like the Dead's 4(T) at the Tier of Power as it is; so Power of Movement (2)'s 2(T)", [CHAT.includes("offer.like.kiPerTier * Math.max(1, Number(target.system.tierOfPower) || 1);"),
+    read("module", "maneuvers.mjs").includes("const ki = 2 * Math.max(1, Number(actor.system.tierOfPower) || 1);")], [true, true]);
+
+  const { joinSlots, PRIORITY } = await import(modUrl("effects/interpreter.mjs"));
+  const least = (min, priority) => ({ parts: [{ op: "min", value: min, priority }], add: 0, multiply: 1, set: null, min, max: null, clamp: null });
+  check("Priority: the rulebook's ladder; of two minimums the higher one's, whichever comes first and whichever is more", [Object.entries(PRIORITY).sort((a, b) => a[1] - b[1]).map(([key]) => key),
+    joinSlots({ a: least(3, PRIORITY.unique) }, { a: least(9, PRIORITY.state) }).a.min, joinSlots({ a: least(9, PRIORITY.state) }, { a: least(3, PRIORITY.unique) }).a.min],
+    [["base", "aspect", "state", "coreTransformation", "transformation", "racial", "talent", "condition", "unique", "custom"], 3, 3]);
+}
+
 // --- Exhausting into another ------------------------------------------------------------------------------------------------------
 {
   const text = read("module", "transformations.mjs");

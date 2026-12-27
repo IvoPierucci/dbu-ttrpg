@@ -446,7 +446,7 @@ function makeItem({ id, name, system = {} }) {
   check("offered back on the card that announced it",
     USE.includes("offerDelayed(card, actor, maneuver, held.note ?? \"\");"), true);
   check("free, which waives the Ki that out-of-sequence does not",
-    CHAT.includes("  let price = offer.free\n    // What was bought on top of it all the same - Greed of the Hera's AoE and Magnitude.\n    ? (Number(declared?.kiSurcharge) || 0)"), true);
+    CHAT.includes("  let price = offer.free\n    // What was bought on top of it all the same - Greed of the Hera's AoE and Magnitude.\n    ? (Number(declared?.kiSurcharge) || 0) + (Number(declared?.kiSpent) || 0)"), true);
   check("and taking it stops the holding",
     CHAT.includes("if (offer.free && actor.system.delayed?.itemId) {"), true);
 

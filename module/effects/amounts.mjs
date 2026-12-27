@@ -225,6 +225,8 @@ export function resolvePath(p, scope) {
     const attacker = globalThis.fromUuidSync?.(scope.context?.attackerUuid ?? "");
     return attacker ? Math.max(0, (Number(attacker.system?.threshold?.depth) || 0) - effectDepth(scope.data)) : 0;
   }
+  // What so many effects halving the same thing leave it divided by - 1, 2, 4 (the owner's, 2026-12-27): `halved.draining` reads `draining.half`.
+  if (root === "halved") return 2 ** Math.max(0, Number(scope.data?.effects?.slots?.[`${parts.slice(1).join(".")}.half`]?.add) || 0);
   // "For each Health Threshold you are below", as their effects find them - read before the Thresholds are settled too.
   if (p === "threshold.depth") return effectDepth(scope.data);
 

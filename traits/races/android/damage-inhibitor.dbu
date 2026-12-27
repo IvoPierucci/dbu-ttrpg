@@ -16,7 +16,7 @@ text: >
 # (1) Every Collision Damage taken halved, as Rubbery Body's (chat.mjs).
 [passive]
 damageReduction += 2(T);
-allow collision.halved;
+collision.halved += 1;
 
 # (2) Direct Hit: the Category one lower for your Damage alone, where the hit is settled (chat.mjs). No toggle (the user's):
 # ticked in Respond as you Defend, and spent only where it was used.

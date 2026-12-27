@@ -284,7 +284,7 @@ const check = (label, actual, expected) => {
      [ask("inSky", [], { battlefield: { highEnvironment: 1 } }), ask("inSky", [], { battlefield: { highEnvironment: 3 } }),
       ask("inWeather", ["hot-weather"], { battlefield: { weather: { id: "hot-weather" } } })],
      compile(getTrait("underwater-environment").script).errors.length,
-     CH.includes('return (slots["collision.halved"] === true) || ((slots["shell.collision"] === true) && Boolean(target.system.naturalArmor?.active));'),
+     CH.includes('(((slots["shell.collision"] === true) && Boolean(target.system.naturalArmor?.active)) ? 1 : 0);'),
      !CH.includes('shellSpent') && read("module", "dbu-ttrpg.mjs").includes('const mark = dodge ? "shell-dodge" : "shell-burst";')
        && compile(getTrait("shell-dodge").script).errors.length === 0, CH.includes("if (clash.quills && clash.result && !clash.quills.applied) await settleQuills(message, clash);"),
      read("module", "dbu-ttrpg.mjs").includes('return shellBroken(item);'), read("module", "use-maneuver.mjs").includes('await actor.update({ ...outOfSequenceGranted(1), "flags.dbu-ttrpg.wingedEncounter": encounter });')],

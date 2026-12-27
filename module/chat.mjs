@@ -6149,12 +6149,13 @@ export async function sayApparelBreak(target, amount = 1, times = 1) {
 }
 
 /**
- * Whether Collision Damage is halved for them: Rubbery Body's "Halve any Collision Damage you receive" - or Sturdy Shell (3)'s
- * "While your Shell is unbroken", its Natural Armor Active and not broken.
+ * How many effects halve Collision Damage for them, each on what the other left - two are a quarter (the owner's, 2026-12-27): Rubbery Body's "Halve
+ * any Collision Damage you receive", Tough Warrior's, Damage Inhibitor's - and Sturdy Shell (3)'s "While your Shell is unbroken", its Natural
+ * Armor Active and not broken.
  */
 function collisionHalved(target) {
   const slots = target?.system?.effects?.slots ?? {};
-  return (slots["collision.halved"] === true) || ((slots["shell.collision"] === true) && Boolean(target.system.naturalArmor?.active));
+  return Math.max(0, Number(slots["collision.halved"]?.add) || 0) + (((slots["shell.collision"] === true) && Boolean(target.system.naturalArmor?.active)) ? 1 : 0);
 }
 
 /**
@@ -6200,7 +6201,7 @@ function collisionAmount(target, amount) {
   if ((Number(target?.system?.states?.incorporeal) || 0) > 0) return 0;
   // Full Metal Body (2): "While you are above the Injured Health Threshold, ignore all Collision Damage."
   if (target?.system?.effects?.slots?.["fullMetal.noCollision"] === true) return 0;
-  return collisionHalved(target) ? Math.floor(amount / 2) : amount;
+  return Math.floor(amount / (2 ** collisionHalved(target)));
 }
 
 /**
@@ -6228,7 +6229,7 @@ async function landThrown(attack, thrower, target) {
   // Rubbery Body: "Halve any Collision Damage you receive." Sturdy Shell (3) too.
   const rubbery = collisionHalved(target);
   const taken = collisionAmount(target, value);
-  const received = await takeCollision(target, taken, `${thrown.name} (Collision Damage${rubbery ? ", halved" : ""})`);
+  const received = await takeCollision(target, taken, `${thrown.name} (Collision Damage${rubbery ? `, halved${(rubbery > 1) ? ` ${rubbery} times` : ""}` : ""})`);
   // Bouncy Physique (3): Collision Damage received - the Movement, out of sequence, on this note.
   const bounce = (received.taken > 0) ? bouncyMovementOffer(target) : null;
   await ChatMessage.create({
@@ -26576,7 +26577,8 @@ function renderFakeDeath(message, html) {
     container.append(button);
   }
   if (offer.like) {
-    const ki = offer.like.kiPerTier * kiCostTier(target);
+    // "Spend 4(T) Ki Points": what an effect has you spend is no Ki Point Cost - at the Tier of Power as it is (the owner's, 2026-12-27).
+    const ki = offer.like.kiPerTier * Math.max(1, Number(target.system.tierOfPower) || 1);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "dbu-clash-button";
@@ -36340,7 +36342,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
   // an offer that was already paid for carries it.
   let price = offer.free
     // What was bought on top of it all the same - Greed of the Hera's AoE and Magnitude.
-    ? (Number(declared?.kiSurcharge) || 0)
+    ? (Number(declared?.kiSurcharge) || 0) + (Number(declared?.kiSpent) || 0)
     : crossing
     ? movementKiCost(actor, crossing)
     : maneuverKiCost(maneuver, reflecting ? null : declared, actor);
@@ -45334,7 +45336,7 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
   const changed = [
     doubled ? `doubled by ${doubledBy}` : "",
     halved ? `halved by ${halvedBy}` : "",
-    ownHalving ? "halved (Rubbery Body)" : "",
+    ownHalving ? `halved by their own effects${(ownHalving > 1) ? ` (${ownHalving} times)` : ""}` : "",
     ...applied.filter(quality => quality.collision.halves)
       .map(quality => `halved by ${quality.name}`),
     ...fromGround.map(quality =>

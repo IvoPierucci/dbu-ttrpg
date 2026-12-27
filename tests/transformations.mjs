@@ -264,7 +264,7 @@ check("capped at the Aspect's maximum (Growth 3 + 3)",
   const saves = T.combineAspects({ items: [ssj1, transformation("god-like-state", { active: true })] }).find(a => a.id === "enhanced-save");
   check("Enhanced Save (All) beside another's: All alone - shared, not duplicated", [saves.params, T.aspectScript(saves).split("\n").filter(l => l.startsWith("save.")).length], [["All"], 1]);
   const drained = T.aspectScript(T.combineAspects({ items: [ssj2] }).find(a => a.id === "draining"));
-  check("Draining in the God Ki State: Divine Ki Points down half of the Ki Points lost with it", [drained.includes('if (inState("god-ki")) {'), drained.includes("divineKi.value -= floor(min(ki.value, 3 * ")], [true, true]);
+  check("Draining in the God Ki State: Divine Ki Points down half of the Ki Points lost with it", [drained.includes('if (inState("god-ki")) {'), drained.includes("divineKi.value -= floor(min(ki.value, floor(3 * ")], [true, true]);
   // Bulky, ignored on entering a Mastered one; Rampaging, for a Karma Point.
   const bulk = transformation("oozaru", { active: true });
   const bulked = { items: [bulk] };
@@ -644,7 +644,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   ssj3.parent = owner;
   const draining = T.combineAspects(owner).find(a => a.id === "draining");
   check("Draining: 3 x its level x the highest Tier of Power Requirement in use (SSJ3: Draining 4, Tier 4)",
-    T.aspectScript(draining).includes("ki.value -= 3 * 4 * 4;"), true);
+    T.aspectScript(draining).includes("ki.value -= floor(3 * 4 * 4 / halved.draining);"), true);
   const innate = T.combineAspects({ items: [transformation("oozaru", { active: true })] }).find(a => a.id === "innate-state");
   check("Innate State: each State in brackets entered", T.aspectScript(innate).split("\n").filter(l => l.startsWith("enterState")),
     ["enterStateWhileIn(feral);", "enterStateWhileIn(raging);"]);
@@ -4698,14 +4698,14 @@ allow counter.free;`).program.blocks[0].requires;
   const ids = ["improved-power", "overflowing-power", "initial-power", "high-power", "maximum-power"];
   const slots = holding([pb, ...ids.map(id => traitItem(pb, `power-boost-${id}`))]).system.effects?.slots ?? {};
   check("its Traits: Power's most 2 higher with Maximum Power; Power on a Save Clash; Draining halved; Power kept M times; the Power Up as an Instant",
-    [Object.values(T.bonusesOf(pb)).map(T.bonusWritten), slots["power.max"]?.add, slots["clash.powerSpend"], slots["draining.half"],
+    [Object.values(T.bonusesOf(pb)).map(T.bonusWritten), slots["power.max"]?.add, slots["clash.powerSpend"], slots["draining.half"]?.add,
      slots["power.delayLoss"]?.add, slots["maneuver.high-power-power-up"]],
-    [["1(T)", "1(T)", "1(T)", "1(T)", "1(T)"], 2, true, true, 3, true]);
+    [["1(T)", "1(T)", "1(T)", "1(T)", "1(T)"], 2, true, 1, 3, true]);
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), DU = fs.readFileSync(path.join(ROOT, "module", "durations.mjs"), "utf8");
   check("its machinery: Power boxes in a Clash's window; Power kept a Round; the Draining Aspect halved; the Resource filled on its clock",
     [CH.includes("const powered = powerClashOpen(actor, opened);") && CH.includes('if (powerSpent) await setResource(actor, "power", powerHeld - powerSpent, { options: { dbuOverflowing: true } });'),
      DU.includes("if (powerDone.length && await powerDelayed(actor, powerDone.length)) {"),
-     getTrait("aspect-draining").script.includes('if (flagged("draining.half")) {'),
+     getTrait("aspect-draining").script.includes("ki.value -= floor(3 * $level * $topReq / halved.draining);"),
      getTrait("power-boost-improved-power").script.includes("fillResourceFor(power, next-turn);")],
     [true, true, true, true]);
 }
@@ -5000,7 +5000,7 @@ allow counter.free;`).program.blocks[0].requires;
     [true, true, 1, 1, true]);
   const DU = fs.readFileSync(path.join(ROOT, "module", "durations.mjs"), "utf8");
   check("its machinery: the Draining Aspect's Life; the stacks of Power kept, a clock to the end of the next turn, once a stack",
-    [getTrait("aspect-draining").script.includes('if (flagged("draining.toLife")) {') && getTrait("aspect-draining").script.includes("life.value -= 3 * $level * $topReq;"),
+    [getTrait("aspect-draining").script.includes('if (flagged("draining.toLife")) {') && getTrait("aspect-draining").script.includes("life.value -= floor(3 * $level * $topReq / halved.draining);"),
      DU.includes("...lifeDone.map(entry => ({ ...entry, edge: EDGES.END, edges: 1, lifeKept: true }))")], [true, true]);
   // The user's, 2026-11-28: spent or taken off by an effect too - Initial Power (4) as well, but not Overflowing Power (2)'s spending.
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), DT = fs.readFileSync(path.join(ROOT, "module", "dbu-ttrpg.mjs"), "utf8");

@@ -18,19 +18,11 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## Open items
 
-### Waiting for the owner's word (asked 2026-12-27, the review's passes)
+### Waiting for the owner's word
 
-The code follows the first reading of each; none is to be changed without an answer. The others were answered (docs/RULINGS.md).
-
-21. **Like the Dead**, "spend 4(T) Ki Points": counted as a Ki Point Cost, which a Transformation does not raise - or at the Tier of Power as it is.
-23. **Two effects that each halve the same thing** (Collision Damage by Rubbery Body and Tough Warrior; the Draining Aspect by Dead (3) and High Power (1)): halved once - or a quarter, as doublings
-    multiply.
-24. **Power of the Z-Warrior**, "set the Natural Result to 10", while Impaired: 10 - or 10 less what the Impaired takes.
-25. **King's Stature (1)**, "Your base Size Category becomes Enormous", in a Stage of Metamorphosis with a Size chosen ("This replaces your base Size Category"): Enormous - or the Stage's, where
-    King's Stature is not one of the Evolution Traits picked for that Stage.
-
-My own readings to confirm: what somebody gone from the Encounter had on others till a turn of theirs ends with the Combat Round; God Bind, Time Lag and Time Prison end with the Encounter; a cancelled attack brings none of its "after using" effects; the initiator of a Duel has their
-Technique's after-effects only by winning it.
+- **A Duel's initiator who loses it**: their Technique's after-effects (Backlash, Exhaustive, Stat Drain, Hit and Run...) come only by winning it today - or either way, "as if you had used your
+  Initiating Attack". The attacker's come either way. Power Shot, Energy Charges and the like count during the Duel, as the rule says.
+- **Which Transformations are Core ones**, for Effect Priority (RULINGS).
 
 ### Optional Rules: untried in Foundry (Ivo's Claude)
 
@@ -313,6 +305,9 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-27 (Ivo's Claude):** the last four answers, and Effect Priority as the site has it (RULINGS, Numbers). For whoever writes code: `kiSpent` for what an effect has you spend on an
+  attack, `kiSurcharge` for what raises its Ki Point Cost; `collision.halved` and `draining.half` count, `halved.<what>` in a script is what to divide by. tests/owner-answers.mjs was
+  left out of tests/check.sh in 0.3.86: in it now.
 - **2026-12-27 (Ivo's Claude):** in 0.3.86. The owner's answers to the review's readings, seventeen of them changed in the code (RULINGS, "Answers of 2026-12-27"; tests/owner-answers.mjs). The passes stopped
   there by the owner's word, after twenty-three. For whoever writes code: `permitted` takes `{ outOfSequence }`; `whyNotWhileCharging`; `exploitReaches` measures an `exploitable:` line by its words;
   `kiCostForActions`; `crossesThreshold` counts; `pilotOf(vehicle)` for who is at the controls; `rollSide`'s `outcomes`. Tried in the simulator with blank characters, not in Foundry.

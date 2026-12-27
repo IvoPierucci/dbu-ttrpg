@@ -353,7 +353,7 @@ function source(text, name) {
   // Out of sequence waives the Action Cost and nothing else - the Basic Attack's own KP is
   // still paid, and an offer that is not `free` is not free.
   check("the Action Cost is waived and the Ki is not",
-    CHAT.includes("  let price = offer.free\n    // What was bought on top of it all the same - Greed of the Hera's AoE and Magnitude.\n    ? (Number(declared?.kiSurcharge) || 0)"), true);
+    CHAT.includes("  let price = offer.free\n    // What was bought on top of it all the same - Greed of the Hera's AoE and Magnitude.\n    ? (Number(declared?.kiSurcharge) || 0) + (Number(declared?.kiSpent) || 0)"), true);
   check("and it counts as an Out-of-Sequence Maneuver",
     CHAT.includes('await recordManeuverType(actor, "outOfSequence", { messageId: message.id });'),
     true);

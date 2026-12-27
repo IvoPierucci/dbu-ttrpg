@@ -363,7 +363,9 @@ function resolveNumber(entries, scope) {
     // Which of these actually bit is not decided here - a `set` that lost on Priority
     // is still a contribution somebody made, and saying so is more use than silently
     // dropping it.
-    parts: entries.map(e => ({ op: e.op, value: e.value, written: e.written ?? "", source: e.source ?? "", sourceId: e.sourceId ?? "", block: e.block })),
+    parts: entries.map(e => ({ op: e.op, value: e.value, written: e.written ?? "", source: e.source ?? "", sourceId: e.sourceId ?? "", block: e.block,
+      // Of those that contradict, whose Priority (joinSlots).
+      ...(CONFLICTING.includes(e.op) ? { priority: e.priority ?? 0 } : {}) })),
     // Dice rolled onto a number - Combat Recovery's `life.value += 1d10(bT)` - are added as what they rolled; a dice Slot
     // keeps its dice as dice (its value is not a number), and is left to whatever rolls them.
     add: entries.filter(e => (e.op === "add") || ((e.op === "add-dice") && (typeof e.value === "number")))
@@ -384,17 +386,20 @@ function resolveNumber(entries, scope) {
 /**
  * What two passes of one Moment put on the same Slots, together: what the player chose, then what fires by itself. One laid over the other, an Automatic
  * effect took the place of a Triggered one that wrote the same Slot - an Energy Charge from each came to one, both used (found 2026-12-27).
- * Numbers added and multiplied, dice beside dice, a limit or a flag the later one's where both say.
+ * Numbers added and multiplied, dice beside dice; of two that contradict - a value set, a minimum, a maximum - the higher Priority's.
  */
 export function joinSlots(chosen, byItself) {
   const out = { ...(chosen ?? {}) };
+  const rank = (slot, op) => Math.max(-1, ...(slot.parts ?? []).filter(part => part.op === op).map(part => Number(part.priority) || 0));
+  const settled = (first, later, op) => ((later[op] ?? null) === null) ? (first[op] ?? null)
+    : (((first[op] ?? null) === null) || (rank(later, op) >= rank(first, op))) ? later[op] : first[op];
   for (const [key, later] of Object.entries(byItself ?? {})) {
     const first = out[key];
     if (Array.isArray(first) && Array.isArray(later)) out[key] = [...first, ...later];
     else if (first && later && (typeof first === "object") && (typeof later === "object") && !Array.isArray(first) && !Array.isArray(later)) {
       out[key] = { ...first, ...later, parts: [...(first.parts ?? []), ...(later.parts ?? [])], add: (Number(first.add) || 0) + (Number(later.add) || 0),
-        multiply: (first.multiply ?? 1) * (later.multiply ?? 1), set: later.set ?? first.set ?? null, min: later.min ?? first.min ?? null,
-        max: later.max ?? first.max ?? null, clamp: later.clamp ?? first.clamp ?? null };
+        multiply: (first.multiply ?? 1) * (later.multiply ?? 1), set: settled(first, later, "set"), min: settled(first, later, "min"),
+        max: settled(first, later, "max"), clamp: later.clamp ?? first.clamp ?? null };
     }
     else out[key] = later;
   }
