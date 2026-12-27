@@ -104,6 +104,10 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Concealed** Clashes with every target. **Magical Materialization** makes no Grandmaster Scouter. **Fake Out** has 1 Energy Charge at the most, whatever gives it. **Restricted - Stance** and
   **Untransformed** say what they require. A Reflect reflected again keeps the first attacker's Wound Roll. An Intervene with no Ki for its option spends no once-a-Round effect.
 
+- **Rebound:** Homing's tries and its bonus go on from one target to the next. Each new target had them all again, with no end.
+- **Energy-Suction Device** pays for Unarmed attacks only. **Throwing Technique** asks for the Throwing Weapon to be in hand.
+- A Signature Technique at a **Feature** or a **God Meteor** has its Backlash, Stat Drain and the rest too.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

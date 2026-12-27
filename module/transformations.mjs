@@ -2277,7 +2277,7 @@ export async function leaveItsStates(actor, item) {
  * "Stress Exhaustion and Impediment until the end of your next turn" - not into one of a higher Tier of Power Requirement through the
  * Transformation Maneuver. Fading 1: not again this Encounter (said); Fading 2: access lost.
  */
-export async function leftTransformation(actor, item, { into = null, intoTier = undefined } = {}) {
+export async function leftTransformation(actor, item, { into = null, intoTier = undefined, toNormal = false } = {}) {
   const items = Array.from(actor.items);
   const aspects = aspectsOf(item, items);
   const level = id => aspects.find(aspect => aspect.id === id)?.level ?? (aspects.some(aspect => aspect.id === id) ? 1 : 0);
@@ -2292,8 +2292,9 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     const { untilNextTurnEnds } = await import("./durations.mjs");
     await untilNextTurnEnds(actor, "stress-exhaustion", "Exhausting");
     await untilNextTurnEnds(actor, "impediment", "Exhausting");
-    // "Upon gaining this Combat Condition, return to your Normal State": whatever else was in use - not one it was left for, being entered.
-    if (!into) await returnToNormal(actor);
+    // "Upon gaining this Combat Condition, return to your Normal State": whatever else was in use - where it is left by itself (`toNormal`: the Revert
+    // Maneuver, an effect), not for one being entered, nor where what leaves it says what stays (a failed Stress Test, No Energy).
+    if (toNormal && !into) await returnToNormal(actor);
   }
   // Power and Payment: "After leaving this Transformation, gain the Drained Combat Condition and reduce your Life Points by 1/4 (rounded up)
   // of your Maximum Life Points" - owed by its Burst Limit (`paymentOnLeave`).
@@ -2496,7 +2497,7 @@ function alongsideLeaving(actor, leavingIds, enteringId = null) {
 }
 
 /** Leave Transformations - the Revert Maneuver's, a failed Stress Test's: put by, and what leaving each does. The States left with them (releaseStates). */
-export async function leaveTransformations(actor, ids) {
+export async function leaveTransformations(actor, ids, { toNormal = false } = {}) {
   const leavingIds = new Set(ids);
   for (let size = -1; size !== leavingIds.size;) {
     size = leavingIds.size;
@@ -2517,7 +2518,7 @@ export async function leaveTransformations(actor, ids) {
   await actor.updateEmbeddedDocuments("Item", [...items.map(item => ({ _id: item.id, "system.active": false, "system.prelude": false })),
     ...extra]);
   const states = await releaseStates(actor);
-  for (const item of items) await leftTransformation(actor, actor.items.get(item.id) ?? item);
+  for (const item of items) await leftTransformation(actor, actor.items.get(item.id) ?? item, { toNormal });
   return states;
 }
 

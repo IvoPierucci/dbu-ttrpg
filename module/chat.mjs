@@ -448,7 +448,7 @@ function applyRequest(request) {
     case "duelHit": return applyDuelHit(request.messageId, request.uuid, request.hit);
     // Marked on the card, apart from the attack itself: its Overwhelm gone, what concluding it charges taken; that its
     // Strike left a Wound Roll to make (runHitAnswers).
-    case "cardMark": return ["overwhelmGone", "woundOwed", "missedOver", "chargesTaken", "techniqueAfter"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
+    case "cardMark": return ["overwhelmGone", "woundOwed", "missedOver", "chargesTaken", "techniqueAfter", "techniqueWaits"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
     // Terrain Slam's Clash at this one, posted.
     case "slammed": return game.messages.get(request.messageId)?.update({ flags: { [SCOPE]: { slammed: { [dealtKey(request.uuid)]: true } } } });
     // What its maker said to having hit (answerHit): asked and spent once, whoever's client rolls the Wound.
@@ -3721,7 +3721,7 @@ export async function postFeatureAttack(actor, maneuver, declared, charges = 0) 
   // The Features targeted on the map: the damage taken off them from this card (feature-tokens.mjs).
   const features = targetedFeatures().map(token => ({ uuid: token.uuid, name: token.name }));
 
-  return ChatMessage.create({
+  const card = await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     content: `
       <div class="dbu-maneuver">
@@ -3749,6 +3749,13 @@ export async function postFeatureAttack(actor, maneuver, declared, charges = 0) 
       }
     }
   });
+  // Through a Signature Technique, and over with it - hit automatically, no roll: what it does to its user.
+  if (maneuver.signature && !maneuver.signatureTechnique) {
+    const { profile: id = "", foundation = "", advantages = [], weapon = null, featureChoices = null } = declared ?? {};
+    await techniqueAfterCard(actor, { maneuverName: maneuver.name, targetName: "the Feature",
+      technique: techniqueAttack(actor, maneuver, { profile: id, foundation, advantages, weapon, charges, featureChoices }, { targets: [], shaken: [] }) });
+  }
+  return card;
 }
 
 /**
@@ -9231,7 +9238,7 @@ export async function criticalTurned(attack, actor, before, after, rollKind, { f
     const scored = await answerFor(actor, "critical-scored", { rollKind, ...((attackRoll && (attack.strikeWasCritical || ((rollKind === "wound") && (attack.result?.strike?.outcome === "critical")))) ? { strikeCritical: true } : {}), ...(attackRoll ? { attackRoll: true, ...(attack.foundation ? { foundation: attack.foundation } : {}) } : {}) });
     const charged = attackRoll && !attack.criticalCharged && ((Number(scored?.slots?.["attack.energyCharges"]?.add) || 0) > 0);
     const was = (attackRoll && (rollKind === "strike")) ? { strikeWasCritical: true } : {};
-    if (charged) return { ...was, criticalCharged: true, ...((rollKind === "strike") ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}) };
+    if (charged) return { ...was, criticalCharged: true, ...((rollKind === "strike") ? { energyCharges: chargesHeld(attack, (Number(attack.energyCharges) || 0) + 1) } : {}) };
     return was;
   }
   if (attackRoll && (rollKind === "strike") && attack.criticalCharged && (before?.outcome === "critical") && (after?.outcome !== "critical")) {
@@ -12947,7 +12954,14 @@ function concludeLeft() {
   for (const message of (game.messages?.contents ?? []).slice(-60)) {
     const attack = message.getFlag(SCOPE, ATTACK_FLAG);
     if (turnedAside(message, attack)) concludeTurned(message, attack);
+    else if (techniqueWaiting(message, attack)) techniqueConcluded(message, attack);
   }
+}
+
+/** One that missed, what its Technique does to its user kept while a Strike again was open (frozenTurnAfterAttack) - its maker's client's to conclude. */
+function techniqueWaiting(message, attack) {
+  const maker = message?.getFlag?.(SCOPE, "techniqueWaits") ? fromUuidSync(attack?.attackerUuid ?? "") : null;
+  return Boolean(maker) && !attack.result?.wound && !message.getFlag(SCOPE, "techniqueAfter") && (playerOf(maker) === game.user);
 }
 
 /** Or its maker goes on to another Maneuver (use-maneuver.mjs): concluded before anything of that one - what lasted for the attack is not on it.
@@ -12956,6 +12970,7 @@ export async function concludeLeftOf(actor, { marked = false } = {}) {
   for (const message of (game.messages?.contents ?? []).slice(-60)) {
     const attack = message.getFlag(SCOPE, ATTACK_FLAG);
     if (turnedAside(message, attack) && (woundRoller(attack)?.uuid === actor?.uuid)) await concludeTurned(message, attack, { marked });
+    else if ((attack?.attackerUuid === actor?.uuid) && techniqueWaiting(message, attack)) await techniqueConcluded(message, attack);
   }
 }
 
@@ -18330,9 +18345,11 @@ async function rollMeteorWound(message, actor, hit) {
   const damage = Math.max(0, (Number(wound.total) || 0) - fresh.dr);
   const life = Math.max(0, fresh.life - damage);
   // On their row: the Wound Roll, its workings, what it took off (renderMeteor says each to whoever may see it).
-  return requestEdit(card, { type: "meteor", meteor: { ...fresh, life,
+  await requestEdit(card, { type: "meteor", meteor: { ...fresh, life,
     entries: fresh.entries.map(entry => (entry.uuid === actor.uuid) ? { ...entry, choice: "attack", done: true,
       wound: wound.total, lines: wound.lines ?? [], damage } : entry) } });
+  // Concluded: what its Signature Technique does to its user.
+  await techniqueAfterCard(actor, { ...attack, targetName: "the God Meteor" });
 }
 
 /**
@@ -21687,7 +21704,12 @@ async function frozenTurnAfterAttack(attack, message = null, { marked = false, l
   // Glass Shards (5), (7): "After concluding that Attacking Maneuver, that Character stops being a Shard Carrier."
   if (attack?.shardEnds) await shardsSpent(attack.shardEnds);
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
-  await techniqueConcluded(message, attack);
+  // Homing's, Focused Strike's or a Reroll's Strike is this same attack's: while its maker may make one, what it does to them waits (concludeLeft).
+  const card = message?.getFlag?.(SCOPE, ATTACK_FLAG) ?? attack;
+  if (game.combat?.started && attack?.technique && message?.id && !frozenTurnOf(attacker)?.closing && strikeAgainOpen(message, card)) {
+    await requestEdit(message, { type: "cardMark", key: "techniqueWaits" });
+  }
+  else await techniqueConcluded(message, attack);
   if (frozenTurnOf(attacker)?.closing) await endFrozenTurn(attacker);
   await mirrorEnds(attack, message);
   // With no Damage to come of it, its held Defeat now - in a Combat, where nobody was hit and no Strike again is open: a Wound Roll that dealt
@@ -37032,7 +37054,7 @@ export async function postAttack(actor, target, maneuver,
           // out a second time.
           energyCharges: reflecting
             ? (reflecting.energyCharges ?? 0)
-            : Math.min(
+            : chargesHeld({ technique }, Math.min(
                 charges + (PROFILES[profile].grantsEnergyCharge ?? 0)
                   + (Number(weapon?.energyCharges) || 0)
                   // What the Technique's features bring: Concentrated Strike, the Ultimate's
@@ -37044,7 +37066,7 @@ export async function postAttack(actor, target, maneuver,
                   + (technique?.chargeCeilingBonus ?? 0)
               ) + (PROFILES[profile].grantsUncappedEnergyCharge ?? 0)
                 // Eye of the Dragon's Way of the Warrior: "this Energy Charge does not count towards your maximum".
-                + (Number(uncappedCharges) || 0),
+                + (Number(uncappedCharges) || 0)),
           // Dice Categories the Technique's features add to each Charge: Maximum Charge, Super Beam.
           chargeCategories: reflecting ? (reflecting.chargeCategories ?? 0)
             : ((technique?.chargeCategories ?? 0) + blaster.dice + gambitDice(actor)
@@ -37955,9 +37977,13 @@ async function maybeShakeAttacker(attacker, attack, defence, damage, defender = 
  * three charges at Tier 4 is 12 of them. An empty string when there are none, so the
  * formula it joins does not end up with a stray plus.
  */
+/** Its Energy Charges - Fake Out's no more than 1: "you cannot apply more than 1 Energy Charge to this Attacking Maneuver", whatever gives it. */
+function chargesHeld(attack, charges = attack?.energyCharges ?? 0) {
+  return Math.min(Number(charges) || 0, (attack?.technique?.features ?? []).includes("fake-out") ? 1 : Infinity);
+}
+
 function energyChargeDice(attacker, attack) {
-  // Fake Out: "you cannot apply more than 1 Energy Charge to this Attacking Maneuver", whatever gives it.
-  const charges = Math.min(attack.energyCharges ?? 0, (attack.technique?.features ?? []).includes("fake-out") ? 1 : Infinity);
+  const charges = chargesHeld(attack);
   if (charges <= 0) return "";
 
   // One charge's dice, which past a d10 is more than one die - "1d10+1d4" - and each of them
@@ -40009,9 +40035,9 @@ async function resolveAttackWork(message, attack) {
     type: "attack",
     attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
       // Combat Blueprint's Genetic Aggressor: "apply an Energy Charge to that Attacking Maneuver" - one more, as Ki Deception's.
-      ...(strike.blueprintCharge ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}),
+      ...(strike.blueprintCharge ? { energyCharges: chargesHeld(attack, (Number(attack.energyCharges) || 0) + 1) } : {}),
       // A Critical Result's (rollSide): one more - and no second one for its Wound Roll's, "you cannot apply more than 1".
-      ...(strike.criticalCharged ? { criticalCharged: true, energyCharges: (Number(attack.energyCharges) || 0) + 1 + (strike.blueprintCharge ? 1 : 0) } : {}),
+      ...(strike.criticalCharged ? { criticalCharged: true, energyCharges: chargesHeld(attack, (Number(attack.energyCharges) || 0) + 1 + (strike.blueprintCharge ? 1 : 0)) } : {}),
       ...((strike.outcome === "critical") ? { strikeWasCritical: true } : {}),
       result: { strike, targets: branches, wound: null, ...(critSpecialist ? { critSpecialist } : {}) } }
   });
@@ -41417,7 +41443,8 @@ export function strikeAgainOffers(message, attack, attacker) {
     // And a Boomerang of 2 Slots thrown: "apply the Homing Advantage to any Attacking Maneuver made with this Weapon through the Throw Maneuver".
     (attack.shardHoming || ((Number(attack.thrown?.returns) >= 2) && !attackArea(attack))) ? 1 : 0);
   for (const branch of homingRanks ? missed : []) {
-    const tries = Number(branch.homingTries) || 0;
+    // Those before a Rebound with them: "an additional time equal to the ranks of this Advantage", whomever it is at.
+    const tries = (Number(attack.homing?.misses) || 0) + (Number(branch.homingTries) || 0);
     if (branch.homingDone || (tries >= homingRanks)) continue;
     add(`homing:${branch.uuid}`, `Homing at ${nameOf(branch.uuid)} (${homingRanks - tries} left)`, "Advantage", "dbu-trait-tag",
       `the Strike again, +${tries + 1}(T), against the defence they made`, () => homingRetry(message, message.getFlag(SCOPE, ATTACK_FLAG) ?? attack, branch.uuid));
@@ -42392,7 +42419,9 @@ async function homingRetry(message, attack, uuid) {
   const own = targetResult(attack, uuid);
   if (!attacker || !own || own.hit) return;
   const tier = Math.max(1, attacker.system.tierOfPower ?? 1);
-  const misses = (Number(own.homingTries) || 0) + 1;
+  // "For each time you've missed": those before a Rebound too.
+  const before = Number(attack.homing?.misses) || 0;
+  const misses = before + (Number(own.homingTries) || 0) + 1;
 
   if (attack.technique?.features?.includes("rebound")) {
     const where = await foundry.applications.api.DialogV2.wait({
@@ -42417,7 +42446,7 @@ async function homingRetry(message, attack, uuid) {
       // Read again, past the two windows.
       attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
       requestEdit(message, { type: "attack", attack: { ...attack, result: { ...attack.result,
-        targets: replaceTarget(attack, uuid, { homingTries: misses, homingDone: true }) } } });
+        targets: replaceTarget(attack, uuid, { homingTries: misses - before, homingDone: true }) } } });
       await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: attacker }), content: "",
         flags: { [SCOPE]: { [RESPONDABLE_FLAG]: false, [ATTACK_FLAG]: {
           ...attack,
@@ -42432,6 +42461,7 @@ async function homingRetry(message, attack, uuid) {
     }
   }
 
+  // The misses before a Rebound are in that Strike's own bonus already (`attack.homing`).
   // From its window: the first Strike's parts, Homing's, and the Long Range it pays as the first did.
   const again = strikeAgain(attacker, attack, uuid);
   const ready = await prepareRoll(attacker, [], `${attack.maneuverName} - Homing`,
@@ -42439,13 +42469,13 @@ async function homingRetry(message, attack, uuid) {
       base: baseDieFormula(attacker, "strike"), dice: combatDiceGroups(attacker, null, "strike"), parts: [
         ...(attack.result?.strike?.lines ?? []).filter(entry => (entry.kind === "part") && !entry.outcome && entry.value)
           .map(entry => ({ label: entry.source, value: entry.value })), ...again.lent,
-        { label: `Homing (${misses} missed)`, value: misses * tier },
+        { label: `Homing (${misses} missed)`, value: (misses - before) * tier },
         ...againstRows(own)
       ] } });
   if (!ready) return;
   const roll = await rollSide(attacker, [
     { label: "Strike", value: attack.result?.strike?.bonus ?? 0 }, ...again.lent,
-    { label: `Homing (${misses} missed)`, written: `+${misses}(T)`, value: misses * tier }
+    { label: `Homing (${misses} missed)`, written: `+${misses - before}(T)`, value: (misses - before) * tier }
   ], {
     extraDice: attacker.system.dice.extra.formula,
     criticalDice: attacker.system.dice.critical.formula,
@@ -42459,7 +42489,7 @@ async function homingRetry(message, attack, uuid) {
   const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase")
     && !attack.hostileChased;
   requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
-    result: { ...attack.result, targets: replaceTarget(attack, uuid, { homingTries: misses,
+    result: { ...attack.result, targets: replaceTarget(attack, uuid, { homingTries: misses - before,
       ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
   if (hit) await hitAfterMiss(message, attack, uuid);
   await settledNote(message, `Homing: Strike ${against} against ${own.answer?.total ?? 0} - `

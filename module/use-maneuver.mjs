@@ -3252,6 +3252,12 @@ export async function payFromStore(actor, maneuver, declared, price) {
   if (pilotedBy(actor)) return false;
   const { canPayAttack, drainStore } = await import("./gear.mjs");
   const store = drainStore(actor.items);
+  // "An Unarmed Energy or Magic Attacking Maneuver": none made with a Weapon.
+  if (declared.weapon && !declared.weapon.unarmed) {
+    if (declared.costPool !== "sk") return false;
+    ui.notifications.warn(`${actor.name}: ${store?.name ?? "the Stored Ki"} pays for Unarmed attacks only.`);
+    return null;
+  }
   if (!canPayAttack(store, declared.foundation, price)) return false;
 
   const chosen = (declared.costPool === "sk") ? "store" : await foundry.applications.api.DialogV2.wait({
@@ -7224,7 +7230,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     await recordManeuverUse(actor, maneuver);
     const left = picked.map(id => actor.items.get(id)).filter(Boolean);
     const names = left.map(item => item.name);
-    await T.leaveTransformations(actor, picked);
+    await T.leaveTransformations(actor, picked, { toNormal: true });
     const note = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${escape(
       `${maneuver.name}: ${actor.name} leaves ${names.join(", ")}.`)}</div>` });
     await recordManeuverType(actor, maneuver.type);
@@ -7490,7 +7496,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Technique Maneuver's limits are the ones that count.
     // Offered in the attack window's Attacking Maneuver list (the user's, 2026-12-04 - its window before it gone): picked, the use is made
     // again as that Technique, through the Throw.
-    if (!presetThrown && thrown.throwing) {
+    if (!presetThrown && thrown.throwing && thrown.wielded) {
       throwingTechniques = actor.items.filter(item => (item.type === "maneuver")
         && (item.system.advantages ?? []).includes("throwing-technique")
         && ((item.system.signature?.profile !== "combination") || thrown.barrage));

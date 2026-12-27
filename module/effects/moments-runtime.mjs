@@ -1408,7 +1408,7 @@ async function runVerb(actor, call, context) {
       const T = await import("../transformations.mjs");
       const held = T.transformationsInUse(actor).filter(each => each.system?.transformationId === String(args[0] ?? ""));
       if (!held.length) return UNSPENT;
-      return T.leaveTransformations(actor, held.map(each => each.id));
+      return T.leaveTransformations(actor, held.map(each => each.id), { toNormal: true });
     }
     case "enterStateWhileLine": {
       const state = String(args[0] ?? "").toLowerCase();

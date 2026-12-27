@@ -230,7 +230,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      CH.includes("categoryShift: shift + stepsOn(attack, -tough.step - adapt.step),"),
      // Offered in Apply effects since 2026-12-12 (hitSpends), with 2+ Adaptation Points spent there.
      CH.includes('follow: ((slots["blueprint.survivor"] === true) && (actor.getFlag?.(SCOPE, "blueprintSurvivorRound") !== roundKey()))'),
-     CH.includes("...(strike.blueprintCharge ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}),"),
+     CH.includes("...(strike.blueprintCharge ? { energyCharges: chargesHeld(attack, (Number(attack.energyCharges) || 0) + 1) } : {}),"),
      CH.includes('if (String(parts[index].label).startsWith("Dim. Defense")) parts.splice(index, 1);'),
      CH.includes("if (first.blueprintCharge) kept.blueprintCharge = true;")],
     [true, true, true, true, true, true, true, true]);

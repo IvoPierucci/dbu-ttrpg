@@ -5015,7 +5015,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       wireKiChips(root, actor, {
         wagerPool: () => ({ use: "wager", amount: typedWager(), lifeWager: lifeAllowed(), title: "the Ki Wager" }),
         costPool: () => ({ use: "cost", amount: pickedCost(), evilResource: evilPoints, foundation: pickedFoundation(),
-          store: maneuver?.attacking ? suctionStore : null, title: "the Ki Point Cost" })
+          // The Stored Ki for an Unarmed attack alone.
+          store: (maneuver?.attacking && !root.querySelector('select[name="awWeapon"]')?.value) ? suctionStore : null, title: "the Ki Point Cost" })
       });
     },
     buttons: [

@@ -162,7 +162,10 @@ function source(text, name) {
     await concluded(card("2"), attack({ reflectedFrom: "X" })); await concluded(card("3"), attack({ icCancelled: true })); await concluded(card("4"), attack({ chargesTaken: true }));
     await concluded(card("5"), attack({ attackerUuid: "B" })); await concluded(card("6"), { attackerUuid: "A" });
     check("once an attack; none of a Reflect, one cancelled or one another's use paid; by the GM where the client may not write its maker", [done, sent], [["A"], ["techniqueConcluded"]]);
-    check("as the attack is concluded, a Duel tied, lost or escaped", (CHAT.match(/await techniqueConcluded\((attackMessage|message), attack\);/g) ?? []).length, 4);
+    check("as the attack is concluded, a Duel tied, lost or escaped", (CHAT.match(/await techniqueConcluded\((attackMessage|message), attack\);/g) ?? []).length, 5);
+    // A Strike again still open (Homing's): it waits, and comes as its maker goes on or the turn passes.
+    check("kept while a Strike again is open", [CHAT.includes('await requestEdit(message, { type: "cardMark", key: "techniqueWaits" });'),
+      CHAT.includes("else if (techniqueWaiting(message, attack)) techniqueConcluded(message, attack);")], [true, true]);
   }
 
   check("Stat Drain is a program on the character",
