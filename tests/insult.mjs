@@ -222,19 +222,19 @@ const check = (label, actual, expected) => {
       + "    await settledNote(message, `${target.name} does not rise to it.`);"), true);
 
   check("winning puts both on the target",
-    CHAT.includes('  await setCondition(target, "impaired", 1);\n'
+    CHAT.includes('  await markUntilNextTurn(insulter, target, "impaired", 1, "end", "Insult");\n'
       + '  await setCondition(target, "compelled", 1);'), true);
 
-  // Only one of the two is timed, and its clock is the insulter's.
+  // Both timed (the owner's, 2026-12-27), their clocks the insulter's.
   const settle = CHAT.slice(CHAT.indexOf("async function settleInsult("));
   const body = settle.slice(0, settle.indexOf("\n}\n"));
-  check("only the Compelled is put on a clock",
+  check("the Compelled is put on its clock",
     (body.match(/await lasting\(/g) ?? []).length, 1);
   check("which is the insulter's next turn, over the target",
     body.includes('    key: "compelled",\n    edge: EDGES.END,\n    next: true,\n'
       + "    on: target.uuid,"), true);
-  check("and the Impaired is not, which the card says out loud",
-    body.includes("The Impaired stays until something takes it off."), true);
+  check("and the card says it of both",
+    body.includes("is Impaired, and Compelled against ${insulter.name}, until the end of `"), true);
 
   // "Against you", said rather than tracked - which is what Compelled's Slot has always
   // said about itself.

@@ -46,6 +46,16 @@ check("compiles; chosen at a Threshold, the (2) answers and queues a Ki Surge, t
   [errors.length, spent.length, scope.queue.map(call => [call.verb, call.args])],
   [0, 1, [["surge", ["ki"]], ["gainOneOf", ["battlebornstrike", "battleborndodge", "battlebornwound"]]]]);
 
+// Archetype Focus (2), once an attack (the owner's, 2026-12-27): its Strike's Critical Result, or its Wound's where the Strike had none.
+{
+  const focus = compile(getTrait("archetype-focus").script.replaceAll("$choice", "energy"));
+  const fires = context => { const at = { data: { resources: {}, baseTierOfPower: 2, ki: { value: 0, max: 99 } }, errors: [], context: { foundation: "energy", ...context }, queue: [] };
+    const got = collectReactive([{ program: focus.program, armed: true, available: true, sourceId: "archetype-focus", sourceName: "Archetype Focus" }], "critical-scored", at, { mode: "triggered" });
+    return got.spent.length; };
+  check("Archetype Focus (2): the Strike's; the Wound's alone; not the Wound's after the Strike's; not another Foundation's",
+    [focus.errors.length, fires({ rollKind: "strike" }), fires({ rollKind: "wound" }), fires({ rollKind: "wound", strikeCritical: true }), fires({ foundation: "magic" })], [0, 1, 1, 0, 0]);
+}
+
 // The stack verb as it runs: the one chosen gets one.
 const RT = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8").replace(/\r\n/g, "\n");
 const gain = RT.slice(RT.indexOf('    case "gainOneOf": {'), RT.indexOf('    case "surge": {'));

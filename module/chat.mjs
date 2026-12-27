@@ -4238,8 +4238,8 @@ async function settleMagicTrick(message, clash) {
     if (!both) return;
   }
   else if (impairs) {
-    const { setCondition } = await import("./conditions.mjs");
-    await setCondition(target, "impaired", 1);
+    const { gainCondition } = await import("./effects/moments-runtime.mjs");
+    await gainCondition(target, "impaired", 1);
     await lasting(caster, {
       kind: KINDS.CONDITION,
       key: "impaired",
@@ -4454,10 +4454,8 @@ async function burstOut(message, clash) {
  * What a won Insult leaves on the Opponent it was aimed at.
  *
  * "The target suffers from the Impaired Combat Condition and gains the Compelled Combat
- * Condition against you until the end of your next turn." Two Conditions, and only one of
- * them is timed: the clause at the end belongs to the Compelled, which is the half it also
- * gives a subject to. Impaired is stated flat, and a Combat Condition with no duration on
- * it stays until something takes it off.
+ * Condition against you until the end of your next turn." Two Conditions, and the clause at
+ * the end is both's: they end together (the owner's, 2026-12-27).
  *
  * "Until the end of YOUR next turn" is the insulter's turn, so that clock is kept by them
  * and the Condition sits on the target - the split Analysis and Dirty Trick already use.
@@ -4484,7 +4482,8 @@ async function settleInsult(message, clash) {
   }
 
   const { setCondition } = await import("./conditions.mjs");
-  await setCondition(target, "impaired", 1);
+  // A stack of it, on top of what they have, on the same clock as the Compelled below.
+  await markUntilNextTurn(insulter, target, "impaired", 1, "end", "Insult");
   await setCondition(target, "compelled", 1);
 
   await lasting(insulter, {
@@ -4497,8 +4496,8 @@ async function settleInsult(message, clash) {
   });
 
   await settledNote(message,
-    `${target.name} is Impaired, and Compelled against ${insulter.name} until the end of `
-    + `${insulter.name}'s next turn. The Impaired stays until something takes it off.`);
+    `${target.name} is Impaired, and Compelled against ${insulter.name}, until the end of `
+    + `${insulter.name}'s next turn.`);
   // What answers winning it - Taunt (2)'s.
   await answerFor(insulter, "insult-won", { opponentUuid: target.uuid });
 }
@@ -9228,7 +9227,7 @@ export async function criticalTurned(attack, actor, before, after, rollKind, { f
   // Its Wound Roll is whoever's it is (Reflect) - not a Power Flare at it.
   const attackRoll = !flare && (actor.uuid === ((rollKind === "wound") ? (attack.woundBy || attack.attackerUuid) : attack.attackerUuid));
   if ((after?.outcome === "critical") && (before?.outcome !== "critical")) {
-    const scored = await answerFor(actor, "critical-scored", { rollKind, ...(attackRoll ? { attackRoll: true, ...(attack.foundation ? { foundation: attack.foundation } : {}) } : {}) });
+    const scored = await answerFor(actor, "critical-scored", { rollKind, ...(((rollKind === "wound") && attackRoll && (attack.result?.strike?.outcome === "critical")) ? { strikeCritical: true } : {}), ...(attackRoll ? { attackRoll: true, ...(attack.foundation ? { foundation: attack.foundation } : {}) } : {}) });
     const charged = attackRoll && !attack.criticalCharged && ((Number(scored?.slots?.["attack.energyCharges"]?.add) || 0) > 0);
     if (charged) return { criticalCharged: true, ...((rollKind === "strike") ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}) };
   }
@@ -15356,7 +15355,7 @@ function rolledDice(roll, { rolled, natural, forcedNatural }, groups = [], criti
  * grow is not yet a result. Both outcomes are therefore applied here and now.
  */
 export async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combatRoll = false,
-                                           slot = null, collect = true, strikeAdapted = 0, oneCharge = "", criticalCharge = "", signatureRoll = false,
+                                           slot = null, collect = true, strikeAdapted = 0, strikeCritical = false, oneCharge = "", criticalCharge = "", signatureRoll = false,
                                            tailRoll = false, ultimateRoll = false, strikeToppled = 0,
                                            attackingManeuver = false,
                                            minimumNatural = 0, criticalTarget = null,
@@ -15404,7 +15403,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // Twin-Linked keeps the higher of two, Dead-Link the lower. The second is made without offering
   // the triggered effects again - they answered the first - and the one set aside is named.
   if (linked) {
-    const again = { extraDice, criticalDice, combatRoll, slot, attackingManeuver, minimumNatural, strikeAdapted, oneCharge, criticalCharge, signatureRoll,
+    const again = { extraDice, criticalDice, combatRoll, slot, attackingManeuver, minimumNatural, strikeAdapted, strikeCritical, oneCharge, criticalCharge, signatureRoll,
       tailRoll, ultimateRoll, strikeToppled,
       // And which Foundation's it is: what is a Wound Roll's by its Foundation is the second roll's too.
       criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks };
@@ -15888,7 +15887,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     // An attack's Strike or Wound: its Foundation, for what answers only one's - Archetype Focus (2).
     // And which roll it was - Offensive Design (3)'s Strike or Wound (`strikeOrWound`).
     const scored = await answerFor(actor, "critical-scored", { ...((attackingManeuver && foundation) ? { foundation } : {}), ...(slot ? { rollKind: slot } : {}),
-      ...(attackingManeuver ? { attackRoll: true } : {}) });
+      ...(attackingManeuver ? { attackRoll: true } : {}), ...(strikeCritical ? { strikeCritical: true } : {}) });
     // "Apply an Energy Charge to that Attacking Maneuver": a Strike's on the attack (resolveAttackWork), a Wound's own dice rolled now.
     criticalCharged = attackingManeuver && ((Number(scored?.slots?.["attack.energyCharges"]?.add) || 0) > 0);
     if (criticalCharged && (slot === "wound") && criticalCharge) {
@@ -42632,6 +42631,8 @@ async function rollAttackWoundWork(message, attack) {
   const woundOptions = {
     // Arcosian Genes' Genetic Aggressor: what was spent on its Strike Roll.
     strikeAdapted: Number(attack.result?.strike?.adapted) || 0,
+    // Archetype Focus (2): once an attack, its Strike's Critical Result the first.
+    strikeCritical: attack.result?.strike?.outcome === "critical",
     // Power of the Bottle (4): the Toppling spent on its Strike.
     strikeToppled: Number(attack.result?.strike?.toppled) || 0,
     // Android Cybernetics (5): one Energy Charge's dice, for a Signature Technique's.

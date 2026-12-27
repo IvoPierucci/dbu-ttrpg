@@ -882,6 +882,12 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   their lowest value" with its own; a Combat Condition had from two effects stays till the later duration ends.
 - **Health Threshold Penalties** (the owner's, 2026-12-27): what a failed Steadfast Check takes off the Stress Bonus is one of them, so whatever ignores them all ignores it too (Under
   Pressure and Fused Transformation (3) name it so).
+- **Combat Recovery** with Actions of the Watcher (3) and Incessant Monologue (2): both 1/2 Surgency, added (the owner's, 2026-12-27).
+- **Insult**: the Impaired and the Compelled both end at the end of your next turn (the owner's, 2026-12-27).
+- **Construct**'s "Life Points from the effects of Talents" (the owner's, 2026-12-27): only what gives Life Points themselves, as Diehard's for each Power Level. The Racial Life Modifier
+  is another value that more Life comes of; a Talent that raises it is not doubled.
+- **Copyman (2)**: its Racial Life Modifier never gives Life Points (the owner's, 2026-12-27).
+- **Archetype Focus (2)**: once an attack, however many of its rolls are Critical (the owner's, 2026-12-27).
 - **Telepathy**'s Passive (the owner's, 2026-12-27): while the one who has it stands in the Melee Range of a Character they are linked with, both get the 1(bT) on their Defense Values -
   the other too, with no Telepathy of their own. Each once.
 - **Dedicated Spotter (3)** (the owner's, 2026-12-27): the Ally ticks the Called Shot and its area in their window, and the Spectator makes it one without the Action.

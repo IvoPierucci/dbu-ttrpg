@@ -41,22 +41,12 @@ text: >
 #
 # --- What winning leaves --------------------------------------------------------------------
 #
-# Two Combat Conditions, and only one of them is timed.
-#
 # "The target suffers from the Impaired Combat Condition and gains the Compelled Combat
-# Condition against you until the end of your next turn." Read as: the clause at the end
-# belongs to the Compelled, which is the half it also gives a subject to - "against you".
-# Impaired is stated flat, and a Combat Condition with no duration stated is one that stays
-# until something takes it off, which is what Condition Recovery is for.
+# Condition against you until the end of your next turn": both of them until then (the owner's,
+# 2026-12-27).
 #
-# The other reading is that the clause covers both. It will carry that - it is one sentence
-# with an "and" in the middle - and if that is what your table takes it to mean, the change
-# is one line beside the Compelled's clock. The narrower one is built because it is the one
-# that cannot quietly make the Maneuver weaker than printed: a wrongly-timed Impaired wears
-# off and nobody notices, where a wrongly-permanent one gets argued about and settled.
-#
-# "Until the end of YOUR next turn" is the insulter's turn, so that clock is kept by them
-# and the Condition sits on the target - the same split Analysis and Dirty Trick use.
+# "Until the end of YOUR next turn" is the insulter's turn, so those clocks are kept by them
+# and the Conditions sit on the target - the same split Analysis and Dirty Trick use.
 #
 # "Against you" is said and not tracked, which is what Compelled's own Slot has said since
 # it was written: who you were told to attack is the table's to keep. The card gives them

@@ -613,6 +613,8 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   "byInferior", "struckInferior",
   // In your Ball Form (Personified Dragon Ball's).
   "inBallForm",
+  // An attack's first Critical Result, not its Wound's after its Strike's (Archetype Focus's).
+  "firstCritical",
   // Knocked through by your Favored Element's Profile (Draconic Physique's).
   "knockedFavored",
   // A Botch yours or an Opponent's near (Karmic Reflection's).

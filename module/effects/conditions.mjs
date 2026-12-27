@@ -1048,6 +1048,9 @@ const PREDICATES = {
   weatherUnfelt: scope => Boolean(scope.data?.battlefield?.weather?.id)
     && (Number(scope.data?.battlefield?.weather?.felt ?? NaN) === 0),
 
+  /** The attack's first Critical Result, of its Strike and its Wound - `critical-scored`'s `strikeCritical` (Archetype Focus (2), once an attack). */
+  firstCritical: scope => scope.context?.strikeCritical !== true,
+
   /** The attack whose roll answers this Moment is of that Foundation - `critical-scored`'s `foundation` (Archetype Focus's). */
   ofFoundation: (scope, name) => Boolean(scope.context?.foundation)
     && (String(scope.context.foundation).toLowerCase() === String(name?.value ?? name ?? "").toLowerCase()),

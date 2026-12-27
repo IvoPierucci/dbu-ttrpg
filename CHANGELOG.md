@@ -86,6 +86,9 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Switch to a Hero (2)** takes the durations of your Combat Conditions to the Avatar: they never ended there. **Patient Fighter (1)** is asked once your Allies have rolled too.
   **Dragon of Light (6)** saves an Ally from any loss of Life Points, not only an attack's.
 
+- **Insult:** the Impaired ends with the Compelled, at the end of your next turn. It and the **Magic Trick** add a stack of Impaired: they left one with 2 or 3 at 1.
+- **Archetype Focus (2)** regains its Ki once an attack.
+
 ## 0.3.85
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan

@@ -216,7 +216,7 @@ function source(text, name) {
   // Winning the first: Impaired "until the start of your next turn" - the caster's turn, so
   // their clock over the target.
   check("impairing puts the Condition on the target",
-    settle.includes('await setCondition(target, "impaired", 1);'), true);
+    settle.includes('await gainCondition(target, "impaired", 1);'), true);
   check("on a start edge, which is the caster's next turn",
     settle.includes('      key: "impaired",\n      edge: EDGES.START,\n      next: true,\n'
       + "      on: target.uuid,"), true);
