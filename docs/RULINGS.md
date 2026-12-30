@@ -918,6 +918,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Construct**'s "Life Points from the effects of Talents" (the owner's, 2026-12-27): only what gives Life Points themselves, as Diehard's for each Power Level. The Racial Life Modifier
   is another value that more Life comes of; a Talent that raises it is not doubled.
 - **Copyman (2)**: its Racial Life Modifier never gives Life Points (the owner's, 2026-12-27).
+- **Critical Wound (1) with Barrier Blow** (the owner's, 2026-12-29): "Roll your Base Die twice for any Wound Roll and use the highest result" goes for the additional Base Die too -
+  each of the two is rolled twice, the higher kept (chat.mjs `baseDieFormula`, `woundDice`).
 - **Archetype Focus (2)**: once an attack, however many of its rolls are Critical (the owner's, 2026-12-27).
 - **Telepathy**'s Passive (the owner's, 2026-12-27): while the one who has it stands in the Melee Range of a Character they are linked with, both get the 1(bT) on their Defense Values -
   the other too, with no Telepathy of their own. Each once.
