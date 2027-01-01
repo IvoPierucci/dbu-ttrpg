@@ -16,7 +16,7 @@ import { favoredChoiceOf } from "./data/item-maneuver.mjs";
 import { countsAsFavored as favoredOf } from "./favored.mjs";
 import { effectThreshold } from "./custom-buffs.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
-import { kiCostForActions, kiCostTier,
+import { allOutWager, kiCostForActions, kiCostTier,
   MANEUVER_TYPES,
   PROFILES,
   allManeuvers,
@@ -845,6 +845,9 @@ export function priceShort(actor, maneuver, declared, price, modifierKi = Number
   const need = Math.max(0, Number(price) || 0);
   if (!need || pilotedBy(actor) || maneuver?.godManeuver || ["ep", "sk"].includes(declared?.costPool)) return "";
   const perfect = maneuver?.ultimate && (declared?.advantages ?? []).includes("perfect-strike");
+  // All Out's Ki Wager ignores the Capacity: what of the price is that wager.
+  const beyond = (!declared?.wagerIgnoresCapacity || declared.wagerFromLife || declared.wagerFromDivine) ? 0
+    : Math.max(0, (Number(declared.kiWager) || 0) - desperationLifeOf(declared));
   // The Ki Point Cost in Divine Ki with a Ki Wager in Ki: two instances of paying, each asked of its own - the two together were asked of the Divine Ki, and
   // the window would not declare it (found playing Sereh, 2026-12-25). What the Modifiers cost is Ki. An effect that takes some off it paid so, taken off.
   if ((declared?.costPool === "dkp") && actor?.system?.divineKi?.active && ["ki", "ns"].includes(declared.wagerPool)) {
@@ -856,10 +859,10 @@ export function priceShort(actor, maneuver, declared, price, modifierKi = Number
     const inDivine = listed - off;
     const asked = (id, amount, capacity) => kiPayers(actor, { amount, capacity: perfect ? 0 : capacity }).find(each => each.id === id);
     // The wager's own pool: Ki, or an Adversary's Narrative Stamina and Ki past it.
-    const divine = asked("dkp", inDivine, inDivine), ki = asked((declared.wagerPool === "ns") ? "ns" : "ki", inKi, inKi + Math.ceil(inDivine / 2));
+    const divine = asked("dkp", inDivine, inDivine), ki = asked((declared.wagerPool === "ns") ? "ns" : "ki", inKi, Math.max(0, inKi - beyond) + Math.ceil(inDivine / 2));
     return (divine && !divine.ok && divine.why) || (inKi && ki && !ki.ok && ki.why) || "";
   }
-  const payers = kiPayers(actor, { amount: need, capacity: perfect ? 0 : need });
+  const payers = kiPayers(actor, { amount: need, capacity: perfect ? 0 : Math.max(0, need - beyond) });
   // The Ki Wager by a chip of its own (the user's, 2026-11-29): where either is Narrative Stamina, the two together as Stamina and Ki.
   const split = declared?.wagerPool && (declared.wagerPool !== (declared.costPool || "ki")) && [declared.costPool, declared.wagerPool].includes("ns");
   const pool = split ? "ns" : declared?.costPool;
@@ -8745,17 +8748,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     return false;
   }
 
-  // All Out: "You must Ki Wager all of your Ki Points on this Attacking Maneuver. This Ki Wager ignores
-  // your Capacity, but the amount of Ki Points spent cannot exceed your Max Capacity." What is left
-  // once the Technique's own cost is paid, held to the Max Capacity, and only the cost is taken off
-  // what Capacity is left. Its Prerequisite - Injured or worse - is the Super Profile's own.
+  // All Out (maneuvers.mjs allOutWager): all of it, up to the Max Capacity, the cost aside - and only the cost is taken off what Capacity is left. Its
+  // Prerequisite - Injured or worse - is the Super Profile's own.
   if (declared && (maneuver.superProfile === "all-out")
     && ["injured", "critical"].includes(effectThreshold(actor))) {
-    const cost = maneuverKiCost(maneuver, { ...declared, kiWager: 0 }, actor);
-    const wager = Math.max(0, Math.min((Number(actor.system.ki?.value) || 0) - cost,
-      (Number(actor.system.capacity?.max) || 0) - cost));
-    declared = { ...declared, kiWager: wager, wagerFromLife: false };
-    maneuver = { ...maneuver, capacityCost: cost };
+    const cost = maneuverKiCost(maneuver, { ...declared, kiWager: 0, desperationLife: 0 }, actor);
+    const wager = allOutWager(actor, declared, cost, { godManeuver: Boolean(maneuver.godManeuver),
+      modifiersKi: modifiers.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0) });
+    declared = { ...declared, kiWager: wager + desperationLifeOf(declared), wagerFromLife: false, wagerIgnoresCapacity: true };
+    maneuver = { ...maneuver, capacityCost: cost, wagerIgnoresCapacity: true };
   }
 
   // Hidden: an attack at an Oblivious one's Hidden - only as an AoE that targets another too, or a Sphere of Huge or more on its

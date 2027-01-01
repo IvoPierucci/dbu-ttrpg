@@ -918,6 +918,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Construct**'s "Life Points from the effects of Talents" (the owner's, 2026-12-27): only what gives Life Points themselves, as Diehard's for each Power Level. The Racial Life Modifier
   is another value that more Life comes of; a Talent that raises it is not doubled.
 - **Copyman (2)**: its Racial Life Modifier never gives Life Points (the owner's, 2026-12-27).
+- **All Out**, "the amount of Ki Points spent cannot exceed your Max Capacity" (the owner's, 2026-12-31): the limit is the Ki Wager's alone - the attack's cost is apart from it, and what an effect adds
+  unpaid (Blazing God (2)) is over it. Paid from the pool its chip says, Divine Ki too (maneuvers.mjs `allOutWager`).
 - **Critical Wound (1) with Barrier Blow** (the owner's, 2026-12-29): "Roll your Base Die twice for any Wound Roll and use the highest result" goes for the additional Base Die too -
   each of the two is rolled twice, the higher kept (chat.mjs `baseDieFormula`, `woundDice`).
 - **Archetype Focus (2)**: once an attack, however many of its rolls are Critical (the owner's, 2026-12-27).

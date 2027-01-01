@@ -310,6 +310,24 @@ const check = (label, actual, expected) => {
   const split = (ki, divine, wager, price, mods = 0) => priceShort(who(ki, divine), { name: "Beam" }, { costPool: "dkp", wagerPool: "ki", kiWager: wager }, price, mods);
   check("the Ki Point Cost in Divine Ki and the Ki Wager in Ki, each asked of its own", [split(20, 10, 20, 30), split(20, 9, 20, 30), split(19, 10, 20, 30), split(25, 10, 20, 35, 5), split(40, 20, 30, 50), split(40, 20, 31, 51)],
     ["", "10 Divine Ki Points, 9 held", "20 Ki Points, 19 held", "", "", "41 Capacity, 40 left this Round"]);
+
+  // All Out (the owner's, 2026-12-31): its limit is the Ki Wager's alone, the cost apart; and that wager ignores the Capacity.
+  const { allOutWager, lifeWagerProblem, spendLifeWager, spendManeuverCost } = await import(modUrl("maneuvers.mjs"));
+  const gali = (ki, dkp, remaining = 40) => { const actor = { uuid: `Actor.${ki}.${dkp}`, name: "G", type: "character", isOwner: true, items: [], flags: {}, getFlag: () => null, system: { ki: { value: ki, max: 900 }, capacity: { max: 300, remaining, spent: 300 - remaining },
+    divineKi: dkp === null ? { active: false } : { active: true, value: dkp }, effects: { slots: {} }, resources: {}, talentUses: { round: [] } } };
+    actor.update = async changes => { for (const [key, value] of Object.entries(changes)) foundry.utils.setProperty(actor, key, value); }; return actor; };
+  check("All Out: up to the Max Capacity with the cost apart; no more than is left once it is paid, the Modifiers too; the cost in Divine Ki leaves the Ki whole; wagered in Divine Ki, what is held of it",
+    [allOutWager(gali(900, null), {}, 60), allOutWager(gali(200, null), {}, 60), allOutWager(gali(200, null), {}, 60, { modifiersKi: 10 }), allOutWager(gali(200, 100), { costPool: "dkp", wagerPool: "ki" }, 60),
+     allOutWager(gali(900, 250), { wagerFromDivine: true }, 60), allOutWager(gali(900, 250), { costPool: "dkp", wagerFromDivine: true }, 60), allOutWager(gali(900, 250), {}, 60, { godManeuver: true })], [300, 140, 130, 200, 250, 190, 300]);
+  const out = { kiWager: 300, wagerIgnoresCapacity: true };
+  check("only the cost is asked of the Capacity", [priceShort(gali(900, null), { name: "Beam" }, out, 330), Boolean(priceShort(gali(900, null), { name: "Beam" }, { kiWager: 300 }, 330)), Boolean(priceShort(gali(900, null), { name: "Beam" }, out, 341)),
+    lifeWagerProblem(gali(900, 250), { ...out, kiWager: 250, wagerFromDivine: true }, 40)], ["", true, true, null]);
+  const together = gali(900, null), apart = gali(900, 250), divine = gali(900, 250);
+  await spendManeuverCost(together, { id: "beam", name: "Beam", costPool: "ki", capacityCost: 30, wagerIgnoresCapacity: true }, 330);
+  await spendManeuverCost(apart, { id: "beam", name: "Beam", costPool: "dkp", wagerPool: "ki", wagerApart: 300, capacityCost: 30, wagerIgnoresCapacity: true }, 330);
+  await spendLifeWager(divine, { ...out, kiWager: 250, wagerFromDivine: true });
+  const left = actor => [actor.system.ki.value, actor.system.divineKi.value ?? null, actor.system.capacity.spent - 260];
+  check("... and paid so: all in Ki; the cost in Divine Ki and the wager in Ki; the wager in Divine Ki", [left(together), left(apart), left(divine)], [[570, null, 30], [600, 220, 15], [900, 0, 0]]);
 }
 
 console.log(`${failed} failing`);

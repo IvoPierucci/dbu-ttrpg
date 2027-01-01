@@ -3133,10 +3133,11 @@ async function payManeuverCost(actor, maneuver, costOverride) {
   // paying Ki") - Narrative Stamina for the one, Ki for the other - apart the same way; the rest's Capacity less the wager's.
   const apart = (maneuver?.godManeuver || maneuver?.wagerPool) ? Math.min(cost, Math.max(0, Number(maneuver.wagerApart) || 0)) : 0;
   if (apart) {
-    const wager = { id: `${maneuver.id}.wager`, name: maneuver.name, costPool: maneuver.wagerPool || ((pool === "ns") ? "ns" : "ki") };
+    const wager = { id: `${maneuver.id}.wager`, name: maneuver.name, costPool: maneuver.wagerPool || ((pool === "ns") ? "ns" : "ki"),
+      ...(maneuver.wagerIgnoresCapacity ? { capacityCost: 0 } : {}) };
     if (!await spendManeuverCost(actor, wager, apart)) return false;
     const rest = { ...maneuver, restOfApart: true, wagerApart: 0, wagerPool: "", kiFloor: Math.max(0, (Number(maneuver.kiFloor) || 0) - apart),
-      ...((capacityCost !== null) ? { capacityCost: Math.max(0, capacityCost - apart) } : {}) };
+      ...((capacityCost !== null) ? { capacityCost: Math.max(0, capacityCost - (maneuver.wagerIgnoresCapacity ? 0 : apart)) } : {}) };
     if (await spendManeuverCost(actor, rest, cost - apart)) return true;
     await refundManeuverCost(actor, { ...wager, kiCost: apart });
     return false;
@@ -4507,6 +4508,20 @@ export function maxLifeWager(actor, advantages = []) {
 }
 
 /**
+ * All Out: "You must Ki Wager all of your Ki Points on this Attacking Maneuver. This Ki Wager ignores your Capacity, but the amount of Ki Points spent cannot
+ * exceed your Max Capacity" - the limit is the wager's alone, the Technique's own cost apart from it (the owner's, 2026-12-31). All that is held in the
+ * pool the wager is paid from, less what `cost` takes of that same pool (and the Modifier Maneuvers, in Ki).
+ */
+export function allOutWager(actor, declared, cost, { modifiersKi = 0, godManeuver = false } = {}) {
+  const divine = actor.system.divineKi;
+  const costDivine = Boolean(divine?.active) && (godManeuver || (declared?.costPool === "dkp"));
+  const inDivine = Boolean(divine?.active) && (Boolean(declared?.wagerFromDivine) || (costDivine && !godManeuver && !declared?.wagerPool));
+  const held = inDivine ? ((Number(divine.value) || 0) - (costDivine ? cost : 0))
+    : ((Number(actor.system.ki?.value) || 0) - (costDivine ? 0 : cost) - modifiersKi);
+  return Math.max(0, Math.min(held, Number(actor.system.capacity?.max) || 0));
+}
+
+/**
  * Why a Life Point wager cannot be paid, or null if it can.
  *
  * Asked before anything is spent: the Maneuver's own Ki and the wager both come out of
@@ -4524,9 +4539,11 @@ export function lifeWagerProblem(actor, declared, price = 0) {
   if (divine > 0) {
     const left = Number(actor.system.divineKi?.value) || 0;
     if (left < divine) return `${actor.name} would wager ${divine} Divine Ki Points and has ${left}.`;
-    if ((price + Math.ceil(divine / 2)) > actor.system.capacity.remaining) {
+    // All Out's ignores the Capacity.
+    const counted = declared.wagerIgnoresCapacity ? 0 : Math.ceil(divine / 2);
+    if ((price + counted) > actor.system.capacity.remaining) {
       return `${actor.name} has ${actor.system.capacity.remaining} Capacity left this round, and this attack needs `
-        + `${price + Math.ceil(divine / 2)}.`;
+        + `${price + counted}.`;
     }
     return null;
   }
@@ -4559,7 +4576,7 @@ export async function spendLifeWager(actor, declared) {
   const divine = declared?.wagerFromDivine ? (declared.kiWager ?? 0) : 0;
   if (divine > 0) {
     await actor.update({ "system.divineKi.value": Math.max(0, (Number(actor.system.divineKi?.value) || 0) - divine),
-      "system.capacity.spent": actor.system.capacity.spent + Math.ceil(divine / 2) });
+      "system.capacity.spent": actor.system.capacity.spent + (declared.wagerIgnoresCapacity ? 0 : Math.ceil(divine / 2)) });
     await (await import("./chat.mjs")).divineSpent(actor, divine);
     return;
   }
