@@ -672,6 +672,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **True Ultra Instinct (the owner's, 2026-12-19):**
   - My Ultra Instinct (2): Autonomous Ultra Instinct is the base Enhancement - an Evolved Stage inherits its Original Form's Aspects, so
     True Ultra Instinct has Linked (Autonomous Ultra Instinct) too - and the additional one may not have the Beyond Aspect.
+  - Entered together with Sign while using an Enhancement (the owner's, 2027-01-01): that one stays. Linked's "you also enter the listed Enhancement" comes first, and "you leave that Enhancement"
+    is for one who may not have both (transformations.mjs `besideLinked`). Super Kaioken still goes with the Form it was beside - its own (3).
   - Gaining True Ultra Instinct at The Truth of Ultra Instinct (2) is added to the sheet by hand.
   - My Ultra Instinct (5) with Linked and the Transformation Maneuver ("before you apply any effects or properly enter this Transformation,
     leave the Form you were in previously"): from True Ultra Instinct into Ultra Instinct "Complete", you leave True (a Unique Evolved Stage

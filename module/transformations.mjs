@@ -861,6 +861,16 @@ export function uniqueFits(stageFile, formFile) {
 }
 
 /**
+ * Of the Enhancements in use, those that stay as a Form enters its Linked one: as many more as what is entered allows beside it (`extraEnhancements` - My
+ * Ultra Instinct (2), True Ultra Instinct entered together with its Form). "Upon entering this Form, you also enter the listed Enhancement" comes first; "if you were
+ * already using an Enhancement, you leave that Enhancement to enter the listed" is for one who may not have both (the owner's, 2027-01-01).
+ */
+export function besideLinked(enhancements, entering, items) {
+  const { count, except } = extraEnhancementsOf(entering);
+  return Array.from(enhancements ?? []).filter(each => !aspectsOf(each, items).some(aspect => except.includes(aspect.id))).slice(0, count);
+}
+
+/**
  * The Enhancements left with those leaving as another is entered, where one of them says so (`leavesEnhancements:` - My Ultra Instinct
  * (5)): every one in use but the one entered and those it is Linked to - "before you ... properly enter this Transformation, leave the Form
  * you were in", then its Linked Enhancement entered again (the owner's, 2026-12-19). [] where none of those leaving says so.
@@ -2022,7 +2032,10 @@ export function stressRequirementFor(actor, item, options = {}) {
   {
     const linked = [item, ...stages].flatMap(one => aspectsOf(one, items)).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId);
     const isLinked = each => linked.includes(each.system?.transformationId) || linked.includes(aspectId(each.name));
-    if (transformationItems(actor).some(each => isLinked(each) && !inUse(each))) for (const each of others) if (plain(each) && !isLinked(each)) leaving.add(each.id);
+    const stay = besideLinked(others.filter(each => plain(each) && !isLinked(each)), [item, ...stages], items);
+    if (transformationItems(actor).some(each => isLinked(each) && !inUse(each))) {
+      for (const each of others) if (plain(each) && !isLinked(each) && !stay.includes(each)) leaving.add(each.id);
+    }
     for (const id of alongsideLeaving(actor, [...leaving], item.id)) leaving.add(id);
   }
   // What was Linked to one of them goes too, once this one is in - so counted, as the Enhancement it was Linked to is.
@@ -2218,7 +2231,7 @@ export function linkedBlocked(actor, item) {
  * Entered: in use with what was chosen - Grade, Higher Scales, Prelude, Transcended - and what that puts by (inUseChanges). Null where
  * it may not be (an Evolved Stage in no Form).
  */
-export async function enterTransformation(actor, item, { grade, scales, prelude, transcended, intoTier, beside } = {}) {
+export async function enterTransformation(actor, item, { grade, scales, prelude, transcended, intoTier, beside, stageIds } = {}) {
   // Without the Transcendent Aspect, never Transcended - whatever it was last left at, with an Aspect it had then.
   if (item.system?.transcended && !aspectsOf(item, actor.items).some(aspect => aspect.id === "transcendent")) transcended = false;
   const changes = inUseChanges(Array.from(actor.items), item, true, { transcended, beside });
@@ -2236,8 +2249,11 @@ export async function enterTransformation(actor, item, { grade, scales, prelude,
   for (const enhancement of linked) {
     if (enhancement.system?.active) continue;
     changes.push({ _id: enhancement.id, "system.active": true });
-    for (const other of transformationItems(actor).filter(each => each.system?.active && (each.id !== enhancement.id)
-      && (kindOf(fileOf(each)) === "enhancement") && !each.system?.transcended)) changes.push({ _id: other.id, "system.active": false });
+    const others = transformationItems(actor).filter(each => each.system?.active && (each.id !== enhancement.id)
+      && (kindOf(fileOf(each)) === "enhancement") && !each.system?.transcended);
+    // But what the Evolved Stages entered with it (`stageIds`) let it have beside that one.
+    const stay = besideLinked(others, [item, ...(stageIds ?? []).map(id => actor.items.get(id)).filter(Boolean)], actor.items);
+    for (const other of others) if (!stay.includes(other)) changes.push({ _id: other.id, "system.active": false });
   }
   // Left with one of these: what was used beside it only (`onlyAlongside`) - not where the one entered is that.
   const goes = () => changes.filter(change => change["system.active"] === false).map(change => change._id);

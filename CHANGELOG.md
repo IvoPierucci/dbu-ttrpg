@@ -10,6 +10,7 @@ What each version brought, in broad strokes. Every change is described in its co
   nothing - bought AoEs and Magnitudes, Burrowed Strike.
 - **A Duel you initiate and do not win** with a Signature Technique: its Backlash, Exhaustive, Stat Drain, Hit and Run and All Out come all the same.
 - **Powered with Complete Annihilation:** the Damage Attribute an additional time for each. Only one of the two counted.
+- **Ultra Instinct “Sign” with True Ultra Instinct, entered together:** the Enhancement you were using stays beside Autonomous Ultra Instinct.
 - **All Out:** its Ki Wager goes up to the whole Max Capacity, the attack's own cost apart from it (it was taken off), and can be paid in Divine Ki - it was refused, asked for as much as the Ki. The attack
   window shows that wager in its box, and the Wound and what is left with it, as soon as All Out is on the attack.
 - **Effect Priority** also settles a minimum, a maximum or a set value written by an effect you chose and by an Automatic one in the same Moment.

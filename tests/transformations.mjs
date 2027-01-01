@@ -2074,6 +2074,20 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      off(T.inUseChanges([sOn, tOn, kOn], transformation("autonomous-ultra-instinct"), true)), off(T.inUseChanges([sOn, auiOn], fist, true)),
      T.extraEnhancementsOf([tOn]), T.transformationFile("true-ultra-instinct").leavesEnhancements],
     [[], [kOn.id], [], [auiOn.id], { count: 1, except: ["beyond"] }, true]);
+  // Entered together with Sign, an Enhancement in use (the owner's, 2027-01-01): it stays beside Autonomous Ultra Instinct; into Sign alone it leaves, as what goes only
+  // beside the Form left does.
+  {
+    const fresh = () => [transformation("god-like-state", { active: true }), transformation("kaioken", { active: true }), transformation("ultra-instinct-sign", { mastery: 2 }),
+      transformation("true-ultra-instinct"), transformation("autonomous-ultra-instinct")];
+    const enter = async withTrue => { const items = fresh(); items.get = id => items.find(each => each.id === id) ?? null; items.has = id => Boolean(items.get(id));
+      const actor = { uuid: "Actor.link", name: "S", items, system: { tierOfPower: 7, timed: [], states: {} }, flags: {}, getFlag: () => undefined, update: async () => {},
+        updateEmbeddedDocuments: async (type, list) => { for (const one of list) if ("system.active" in one) items.get(one._id).system.active = one["system.active"]; } };
+      const [, , sign, stage] = items, left = T.stressRequirementFor(actor, sign, { stages: withTrue ? [stage] : [] }).leaving.map(id => items.get(id).system.transformationId);
+      await T.enterTransformation(actor, sign, { stageIds: withTrue ? [stage.id] : [] });
+      return [left.includes("kaioken"), items.filter(each => each.system.active).map(each => each.system.transformationId).sort()]; };
+    check("into Sign and True Ultra Instinct together, Kaioken stays; into Sign alone, it is left for the Linked one", [await enter(true), await enter(false)],
+      [[false, ["autonomous-ultra-instinct", "kaioken", "ultra-instinct-sign"]], [true, ["autonomous-ultra-instinct", "ultra-instinct-sign"]]]);
+  }
   // From True Ultra Instinct into Complete (the owner's, 2026-12-19): True left with Sign - Unique to it - and with it every Enhancement but
   // Autonomous Ultra Instinct, which Complete's Linked enters again. A Generic Evolved Stage still goes on to the new Form.
   const completeIn = transformation("ultra-instinct-complete");
