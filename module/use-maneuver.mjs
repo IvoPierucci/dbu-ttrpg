@@ -836,6 +836,18 @@ async function energyHomingAffordable(actor, technique, declared) {
 }
 
 /**
+ * An attack with the All Out Super Profile as it is paid, and as its window shows it: all of the Ki, up to the Max Capacity, the cost aside (maneuvers.mjs
+ * allOutWager), and only the cost off what Capacity is left. Null without it, or where its Prerequisite - Injured or worse - is not met.
+ */
+export function asAllOut(actor, maneuver, declared, modifiersKi = 0) {
+  if (!declared || (maneuver?.superProfile !== "all-out") || !["injured", "critical"].includes(effectThreshold(actor))) return null;
+  const cost = maneuverKiCost(maneuver, { ...declared, kiWager: 0, desperationLife: 0 }, actor);
+  const wager = allOutWager(actor, declared, cost, { godManeuver: Boolean(maneuver.godManeuver), modifiersKi });
+  return { wager, maneuver: { ...maneuver, capacityCost: cost, wagerIgnoresCapacity: true },
+    declared: { ...declared, kiWager: wager + desperationLifeOf(declared), wagerFromLife: false, wagerIgnoresCapacity: true } };
+}
+
+/**
  * Why a Maneuver's price in Ki cannot be paid, or "" - asked before anything else of its use is paid (its Modifiers, a Called Shot's
  * Action): by the pool its Ki Point Cost's chip chose, or by any where none was (ki-pools.mjs kiPayers). Not where something else pays
  * it - a piloted Vehicle, Evil Points, Stored Ki - nor a God Maneuver's, its wager paid apart (spendManeuverCost); nor a Capacity worked
@@ -7602,13 +7614,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         + rehearsed.collected;
       // The attack as postAttack will make it from that.
       const { attackPreview, previewAttack, energyControlDiscount } = await import("./chat.mjs");
-      const shown = attackPreview(actor, await previewAttack(actor, rehearsed.maneuver, rehearsed.declared,
+      // All Out's Ki Wager in place of the one typed (the owner's, 2026-12-31): on the Wound, the pools and the box itself.
+      const allOut = asAllOut(actor, rehearsed.maneuver, rehearsed.declared, Number(rehearsed.declared.modifierKi) || 0);
+      const made = allOut?.maneuver ?? rehearsed.maneuver;
+      const answered = allOut?.declared ?? rehearsed.declared;
+      const shown = attackPreview(actor, await previewAttack(actor, made, answered,
         { target: targetActor, answers: state.answers ?? {}, held }));
       // And its Ki Point Cost as it will be paid (the user's, 2026-12-05: Spiritual Apprentice's 0 not shown) - priced as useManeuverOnce
       // prices it: what its effects add (Giga Flare's, Burrowed Strike's, Employed for Skill's...), Energy Control's 2(T) off, Spiritual
       // Apprentice's none at all. Its Ki Wager apart, as the window shows it.
-      const made = rehearsed.maneuver;
-      const answered = rehearsed.declared;
       const wagerPart = (answered.wagerFromLife || answered.wagerFromDivine) ? 0 : (Number(answered.kiWager) || 0);
       const workings = [];
       let price = (made.kiPerAction ? kiCostForActions(made, answered, actor, actionsSpent) : maneuverKiCost(made, answered, actor, workings))
@@ -7628,7 +7642,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const short = priceShort(actor, made, answered, free + (Number(answered.modifierKi) || 0));
       const capacityPart = ((answered.costPool === "dkp") && actor.system.divineKi?.active) ? Math.ceil(free / 2) : free;
       const blocked = short ? `${actor.name} cannot pay for ${made.name}: ${short}.` : (lifeWagerProblem(actor, answered, capacityPart) ?? "");
-      return { ...shown, cost: { value: Math.max(0, free - wagerPart), notes }, ...(blocked ? { blocked } : {}) };
+      return { ...shown, allOut: allOut?.wager ?? null, cost: { value: Math.max(0, free - wagerPart), notes }, ...(blocked ? { blocked } : {}) };
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);
@@ -8748,16 +8762,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     return false;
   }
 
-  // All Out (maneuvers.mjs allOutWager): all of it, up to the Max Capacity, the cost aside - and only the cost is taken off what Capacity is left. Its
-  // Prerequisite - Injured or worse - is the Super Profile's own.
-  if (declared && (maneuver.superProfile === "all-out")
-    && ["injured", "critical"].includes(effectThreshold(actor))) {
-    const cost = maneuverKiCost(maneuver, { ...declared, kiWager: 0, desperationLife: 0 }, actor);
-    const wager = allOutWager(actor, declared, cost, { godManeuver: Boolean(maneuver.godManeuver),
-      modifiersKi: modifiers.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0) });
-    declared = { ...declared, kiWager: wager + desperationLifeOf(declared), wagerFromLife: false, wagerIgnoresCapacity: true };
-    maneuver = { ...maneuver, capacityCost: cost, wagerIgnoresCapacity: true };
-  }
+  // All Out's Ki Wager, in place of the one typed.
+  const allOut = asAllOut(actor, maneuver, declared, modifiers.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0));
+  if (allOut) ({ maneuver, declared } = allOut);
 
   // Hidden: an attack at an Oblivious one's Hidden - only as an AoE that targets another too, or a Sphere of Huge or more on its
   // user - asked now it is declared, before anything is paid.

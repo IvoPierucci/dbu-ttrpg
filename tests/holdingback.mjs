@@ -319,6 +319,21 @@ const check = (label, actual, expected) => {
   check("All Out: up to the Max Capacity with the cost apart; no more than is left once it is paid, the Modifiers too; the cost in Divine Ki leaves the Ki whole; wagered in Divine Ki, what is held of it",
     [allOutWager(gali(900, null), {}, 60), allOutWager(gali(200, null), {}, 60), allOutWager(gali(200, null), {}, 60, { modifiersKi: 10 }), allOutWager(gali(200, 100), { costPool: "dkp", wagerPool: "ki" }, 60),
      allOutWager(gali(900, 250), { wagerFromDivine: true }, 60), allOutWager(gali(900, 250), { costPool: "dkp", wagerFromDivine: true }, 60), allOutWager(gali(900, 250), {}, 60, { godManeuver: true })], [300, 140, 130, 200, 250, 190, 300]);
+  const { asAllOut } = await import(modUrl("use-maneuver.mjs"));
+  const hurt = (who, key) => { who.system.threshold = { key }; return who; };
+  const beam = { id: "beam", attacking: true, superProfile: "all-out", kiCost: 60, tags: [] };
+  const all = asAllOut(hurt(gali(900, null), "injured"), beam, { kiWager: 5 });
+  check("the attack as it is paid and as its window shows it: below Injured alone, and with that Super Profile", [all?.wager, all?.declared.kiWager, all?.maneuver.capacityCost,
+    asAllOut(hurt(gali(900, null), "healthy"), beam, { kiWager: 5 }), asAllOut(hurt(gali(900, null), "injured"), { ...beam, superProfile: "" }, { kiWager: 5 })], [300, 300, 60, null, null]);
+  const { paintAllOut, paintLiveCost } = await import(modUrl("maneuvers.mjs"));
+  const pools = { dataset: {} }, painted = value => { paintLiveCost({ querySelector: query => (query.includes("pools") ? pools : { value: "physical|powered" }) }, value); return pools.dataset.liveCost; };
+  check("the pools' cost: this Profile's as it will be paid; none worked out, the listed one", [painted(63), painted(NaN)], ["physical|powered=63", ""]);
+  const box = { value: "5", max: "150", readOnly: false, dataset: {} }, hint = { innerHTML: "max 150", dataset: {} };
+  const root = { querySelector: query => (query.startsWith("input") ? box : hint) };
+  const seen = () => [box.value, box.max, box.readOnly, hint.innerHTML.slice(0, 7)];
+  const before = [paintAllOut(root, null), ...seen()], on = [paintAllOut(root, 300), ...seen()], back = [paintAllOut(root, null), ...seen()];
+  check("its box: what it wagers, not to be typed over; what was typed back with it gone", [before, on, back],
+    [[false, "5", "150", false, "max 150"], [false, "300", "300", true, "All Out"], [true, "5", "150", false, "max 150"]]);
   const out = { kiWager: 300, wagerIgnoresCapacity: true };
   check("only the cost is asked of the Capacity", [priceShort(gali(900, null), { name: "Beam" }, out, 330), Boolean(priceShort(gali(900, null), { name: "Beam" }, { kiWager: 300 }, 330)), Boolean(priceShort(gali(900, null), { name: "Beam" }, out, 341)),
     lifeWagerProblem(gali(900, 250), { ...out, kiWager: 250, wagerFromDivine: true }, 40)], ["", true, true, null]);

@@ -4680,7 +4680,9 @@ function bindAttackPools(root) {
     + `<b>${after}</b><span class="dbu-attack-of">/ ${max}${of}</span></span>`;
   const draw = () => {
     const picked = root.querySelector('input[name="profile"]:checked');
-    const cost = picked ? (Number(picked.dataset.cost) || 0) : num("fixedCost");
+    // As it will be paid, its effects counted, once the window has worked it out for this Profile (paintLiveCost); till then as listed.
+    const [livePick, live] = String(d.liveCost ?? "").split("=");
+    const cost = (live && (livePick === (picked?.value ?? ""))) ? (Number(live) || 0) : picked ? (Number(picked.dataset.cost) || 0) : num("fixedCost");
     const typed = Math.floor(Number(root.querySelector('input[name="kiWager"]')?.value));
     const wager = Number.isFinite(typed) ? Math.max(0, typed) : 0;
     const lifeOn = poolOf("wagerPool") === "lp";
@@ -4701,8 +4703,11 @@ function bindAttackPools(root) {
     const modifierKi = [...(root.querySelectorAll?.('input[name="awModifier"]:checked') ?? [])].reduce((sum, box) => sum + (Number(box.dataset.ki) || 0), 0);
     const kiSpend = costKi + wagerKi - fromStamina + modifierKi;
     const capCost = has("capCost") ? num("capCost") : cost;
-    const capSpend = Math.max(0, (costInDivine ? Math.ceil(capCost / 2) : capCost) + (divineWager ? Math.ceil(wager / 2) : wager) - fromStamina)
-      + modifierKi;
+    const allOut = Boolean(root.querySelector('input[name="kiWager"]')?.readOnly);
+    const costCap = costInDivine ? Math.ceil(capCost / 2) : capCost;
+    let capSpend = Math.max(0, costCap + (allOut ? 0 : divineWager ? Math.ceil(wager / 2) : wager) - fromStamina) + modifierKi;
+    // All Out's wager ignores the Capacity, and leaves none of it.
+    if (allOut) capSpend = Math.max(capSpend, num("cap"));
     const ignored = Boolean(num("capIgnored"));
     const capacity = pool("capacity", "Capacity", num("cap"), num("cap") - capSpend, num("capMax"), ignored ? " left &middot; ignored" : " left",
       !ignored && ((num("cap") - capSpend) < 0));
@@ -4716,8 +4721,42 @@ function bindAttackPools(root) {
     if (has("stamina")) html += pool("stamina", "Stamina", num("stamina"), num("stamina") - fromStamina, num("staminaMax"));
     box.innerHTML = html;
   };
-  for (const type of ["input", "change", "click"]) root.addEventListener(type, draw);
+  for (const type of ["input", "change", "click", "dbu-wager"]) root.addEventListener(type, draw);
   draw();
+}
+
+/** The Ki Point Cost as it will be paid, for what is left of each pool: what an effect adds to this use (a Super Profile's) with it. */
+export function paintLiveCost(root, value) {
+  const box = root?.querySelector?.("[data-attack-pools]");
+  if (!box) return;
+  box.dataset.liveCost = Number.isFinite(value) ? `${root.querySelector('input[name="profile"]:checked')?.value ?? ""}=${value}` : "";
+  root.dispatchEvent?.(new Event("dbu-wager"));
+}
+
+/**
+ * The Ki Wager's box while the attack is an All Out (the owner's, 2026-12-31): what it wagers written in it, not to be changed - what was typed kept, and put
+ * back once it is one no more. Whether it was put back, for the Strike and Wound to be drawn again with it.
+ */
+export function paintAllOut(root, wager) {
+  const input = root?.querySelector?.('input[name="kiWager"]');
+  if (!input) return false;
+  const hint = root.querySelector(".dbu-wager-side > em");
+  const on = Number.isFinite(wager);
+  const was = Boolean(input.readOnly);
+  if (!on && !was) return false;
+  if (on && !was) {
+    input.dataset.typed = input.value;
+    input.dataset.most = input.max;
+  }
+  input.readOnly = on;
+  input.max = on ? String(wager) : input.dataset.most;
+  input.value = on ? String(wager) : input.dataset.typed;
+  if (hint) {
+    if (on && !was) hint.dataset.written = hint.innerHTML;
+    hint.innerHTML = on ? "All Out: all of it, up to your Max Capacity" : (hint.dataset.written ?? "");
+  }
+  root.dispatchEvent?.(new Event("dbu-wager"));
+  return was && !on;
 }
 
 /** The Foundation tabs last chosen from, by character - the Maneuvers list's way. */
@@ -5027,6 +5066,11 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       const clampWager = () => {
         if (!wagerBox) return;
         const most = wagerCeiling(root);
+        // All Out's, written by the window (paintAllOut).
+        if (wagerBox.readOnly) {
+          wagerBox.dataset.most = String(most);
+          return;
+        }
         wagerBox.max = String(most);
         const typed = Math.floor(Number(wagerBox.value));
         if (Number.isFinite(typed) && (typed > most)) wagerBox.value = String(most);
@@ -5323,6 +5367,12 @@ function bindAttackAsks(root, win = {}) {
     }
     if (declare) declare.disabled = Boolean(shown?.blocked);
     if (blocked) { blocked.textContent = shown?.blocked ?? ""; blocked.hidden = !shown?.blocked; }
+    // All Out's Ki Wager in its box; one no more, drawn again with what was typed.
+    if (paintAllOut(root, shown?.allOut ?? null)) {
+      preview(stateNow());
+      return;
+    }
+    paintLiveCost(root, shown?.cost?.value ?? NaN);
     // Its Ki Point Cost as it will be paid (the user's, 2026-12-05: Spiritual Apprentice's 0 not shown): its real value in the brackets,
     // marked where an effect changed it, and what did on its hover beside its workings.
     const costShown = root.querySelector("[data-aw-cost]");
@@ -5345,7 +5395,10 @@ function bindAttackAsks(root, win = {}) {
     // What pays its Ki Point Cost and its Ki Wager, by their chips - as declareAttack reads them (a wager's "Life" chip is there only where it may).
     const poolOf = name => root.querySelector(`input[type="hidden"][name="${name}"]`)?.value ?? "ki";
     const wagerPool = poolOf("wagerPool");
-    return { profile, foundation, kiWager: Number(root.querySelector('input[name="kiWager"]')?.value) || 0,
+    // All Out's as it is declared: no more than the usual most (its own amount is worked out from there, asAllOut).
+    const wagerBox = root.querySelector('input[name="kiWager"]');
+    const typedNow = wagerBox?.readOnly ? Math.min(Number(wagerBox.value) || 0, Number(wagerBox.dataset.most) || 0) : (Number(wagerBox?.value) || 0);
+    return { profile, foundation, kiWager: typedNow,
       pools: { costPool: poolOf("costPool"), wagerFromLife: wagerPool === "lp", wagerFromDivine: wagerPool === "dkp",
         ...(["lp", "dkp"].includes(wagerPool) ? {} : { wagerPool }) },
       weapon: (weaponSelect && !weaponSelect.closest("[hidden]")) ? weaponSelect.value : "",

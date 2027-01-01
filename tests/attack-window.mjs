@@ -757,7 +757,7 @@ const basic = M.getManeuver("basic-attack");
     html.indexOf("data-aw-strike") < html.indexOf('<div class="dbu-attack-pools"')], [true, true, true]);
   const USE = read("module", "use-maneuver.mjs");
   check("from the window's draft, a Signature Technique's read as the card reads it",
-    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("const shown = attackPreview(actor, await previewAttack(actor, rehearsed.maneuver, rehearsed.declared,")],
+    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("const made = allOut?.maneuver ?? rehearsed.maneuver;") && USE.includes("const shown = attackPreview(actor, await previewAttack(actor, made, answered,")],
     [true, true]);
 }
 
@@ -1380,7 +1380,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const MAN = read("module", "maneuvers.mjs");
   check("priced as useManeuverOnce: Energy Control, then Spiritual Apprentice (its row's answer, on the stand-in) - the wager apart",
     [USE.includes("const free = await askSpiritualApprentice(rehearsalActor(actor), made, answered, price);"),
-     USE.includes("return { ...shown, cost: { value: Math.max(0, free - wagerPart), notes }, ...(blocked ? { blocked } : {}) };")], [true, true]);
+     USE.includes("return { ...shown, allOut: allOut?.wager ?? null, cost: { value: Math.max(0, free - wagerPart), notes }, ...(blocked ? { blocked } : {}) };")], [true, true]);
   check("shown in the Ki Point Cost's brackets, marked, its reasons on its hover",
     [MAN.includes("costShown.dataset.value = String(shown.cost.value);"),
      MAN.includes('costShown.classList.toggle("dbu-aw-cost-changed", shown.cost.notes.length > 0);'),
