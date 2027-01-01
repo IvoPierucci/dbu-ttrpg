@@ -1,0 +1,27 @@
+id: hakai
+name: Hakai
+uaType: technical
+prerequisite: Power of Destruction Enhancement
+tpCost: 0
+type: standard
+actionCost: 2
+kiCostPerTier: 12
+# Which of the four, asked of what is targeted as it is used; the Character erased once an Encounter (chat.mjs hakai).
+source: Power of Destruction
+description: >
+  Harnessing the pure cosmic energy of destruction, you are able to erase anything you touch from existence.
+text: >
+  Hakai — Harnessing the pure cosmic energy of destruction, you are able to erase anything you touch from existence.
+  –Ability Type: Technical –Prerequisites: Power of Destruction Enhancement –TP Cost: N/A –KP Cost: 12(T) –Maneuver Type: Standard –Action Cost: 2 Actions –Minions: N/A –Passive Bonus: You gain access to the Destroy Adventuring Maneuver.
+  –Effect: You may either:
+  • Target a Feature that is not at Long Range. Destroy that Feature, and make a Clash (Cognitive/Impulsive) against all Characters within a Sphere AoE of that Feature (if it covers multiple Squares, this AoE extends from each occupied Square). If you win, reduce their Life Points by 3x the Hardness Value of that Feature. If you lose, reduce their Life Points by the Hardness Value of that Feature.
+  • Target an Item that is not at Long Range that is not held or equipped by another Character. Destroy that Item, bypassing any usual requirements. This effect even allows you to destroy Items with the Unbreakable Special Quality.
+  • Target a Weapon or piece of Apparel equipped by another Character who is not at Long Range. Make a Clash (Cognitive/Impulsive). If you win, the Item is destroyed and the Character who had it equipped reduces their Life Points by 2x your Might. This effect even allows you to destroy Items with the Unbreakable Special Quality.
+  • Target a Character within a Minor Sphere AoE (centered on you) who has a lower base Tier of Power than you and is below the Injured Health Threshold. They are erased from existence unless they spend 2 Karma Points to avoid the effect. You can only choose to use this effect once per Combat Encounter. If the targeted Character is 2+ base Tiers of Power lower than you, you can ignore the Health Threshold limitation.
+
+---
+
+# The Destroy Adventuring Maneuver waits on its text. An Item nobody else holds, destroyed, is said and no more: it is on no one's sheet but yours,
+# the table's to take off.
+[on used]
+hakai();

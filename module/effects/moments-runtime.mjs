@@ -1403,6 +1403,7 @@ async function runVerb(actor, call, context) {
     case "recoveryAsIf": return (await import("../chat.mjs")).recoveryAsIf(actor, Math.max(1, Number(args[0]) || 1), call?.use ?? null, context);
     case "watcherRegain": return (await import("../chat.mjs")).watcherRegain(actor, Number(args[0]) || 0);
     case "timeSeal": return (await import("../chat.mjs")).timeSeal(actor);
+    case "hakai": return (await import("../chat.mjs")).hakai(actor);
     case "timeReversion": return (await import("../chat.mjs")).timeReversion(actor);
     case "freeUnique": return (await import("../chat.mjs")).freeUnique(actor, String(args[0] ?? ""));
     case "regainAnyway": return (await import("../chat.mjs")).regainAnyway(actor, Number(args[0]) || 0, Number(args[1]) || 0);

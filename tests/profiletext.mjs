@@ -222,6 +222,15 @@ const PUBLISHED = {
     `${DASH}KP Cost: 10(T)`,
     `${DASH}Effect: If you deal Damage to an Opponent with this Attacking Maneuver, they gain a stack of the Slowed Combat Condition until the end of your next turn and the Guard Down Combat Condition until the end of this turn.`
   ],
+  destruction: [
+    "Destruction: You erode away at the target until nothing remains.",
+    `${DASH}Foundations: All`,
+    `${DASH}Damage Category: Lethal`,
+    `${DASH}KP Cost: 10(T)`,
+    `${DASH}Effect: This Profile has multiple effects:`,
+    "* Any Damage dealt by this Attacking Maneuver also reduces the Maximum Life Points of that Character for the remainder of the Combat Encounter. If a Character\u2019s Maximum Life Points are reduced to 0, they are erased from existence.",
+    "* This Attacking Maneuver gains an Energy Charge."
+  ],
   barrierBlow: [
     "Barrier Blow: Through judicious use of energy barriers in combat, you encase your opponent and cause them lasting harm.",
     `${DASH}Foundations: All`,

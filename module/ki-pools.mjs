@@ -33,7 +33,7 @@ export const KI_SAID = { divineSpent: async (actor, n) => (await import("./chat.
  * `maneuver`/`foundation`: an Evil Technique's Evil Points, an Energy or Magic attack's Stored Ki; `lifeWager`: Life may pay this wager.
  */
 export function kiPayers(actor, { amount = 0, capacity = amount, use = "effect", maneuver = null, foundation = "", lifeWager = false,
-  evilResource = "", store = null, stamina = null } = {}) {
+  evilResource = "", store = null, stamina = null, divineLess = 0 } = {}) {
   const system = actor?.system ?? {};
   const need = Math.max(0, Number(amount) || 0);
   const counted = Math.max(0, Number(capacity) || 0);
@@ -49,9 +49,11 @@ export function kiPayers(actor, { amount = 0, capacity = amount, use = "effect",
   const divine = system.divineKi;
   if (divine?.active && (use !== "lifeOnly")) {
     const held = Number(divine.value) || 0;
-    const half = Math.ceil(counted / 2);
-    const ok = (held >= need) && capOk(half);
-    out.push({ id: "dkp", ...KI_POOLS.dkp, left: held, ok, why: (held < need) ? `${need} Divine Ki Points, ${held} held` : (ok ? "" : capWhy(half)) });
+    // Less where Divine Ki pays it (`divineLess` - maneuvers.mjs divineCostLess).
+    const due = Math.max(0, need - (Number(divineLess) || 0));
+    const half = Math.ceil(Math.min(counted, due) / 2);
+    const ok = (held >= due) && capOk(half);
+    out.push({ id: "dkp", ...KI_POOLS.dkp, left: held, ok, why: (held < due) ? `${due} Divine Ki Points, ${held} held` : (ok ? "" : capWhy(half)) });
   }
   // Had but not usable as Ki now - a way into God Ki, not in it: shown greyed with why, so the chip says it rather than doing nothing.
   else if (divine?.access && (use !== "lifeOnly")) {

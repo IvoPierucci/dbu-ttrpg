@@ -311,3 +311,15 @@ export function initiativeOrder(a, b) {
   return ((y.at === x.at) ? 0 : ((y.at > x.at) ? 1 : -1)) || by(x.group, y.group) || (x.after - y.after)
     || ((y.own === x.own) ? 0 : ((y.own > x.own) ? 1 : -1)) || by(a?.id, b?.id);
 }
+
+/**
+ * Whether that Character is this one's Focus for the effects of the Surging State: the one picked as it was entered - or any Opponent, where "all
+ * Opponents are considered your Focus" (`surging.everyFocus`).
+ */
+export function isFocusOf(actor, uuid) {
+  if (!actor || !uuid || (uuid === actor.uuid)) return false;
+  if ((actor.getFlag?.("dbu-ttrpg", "surgingFocus") ?? "") === uuid) return true;
+  if (actor.system?.effects?.slots?.["surging.everyFocus"] !== true) return false;
+  const other = fromUuidSync(uuid, { strict: false });
+  return Boolean(other && areOpponents(actor, other));
+}

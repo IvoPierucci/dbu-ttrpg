@@ -1,0 +1,37 @@
+id: power-of-destruction-destroyers-technique
+name: Destroyer's Technique
+order: 1
+slot: trait
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 5
+# (5) The Hakai Unique Ability (this folder's unique/).
+grantsUnique: hakai
+description: >
+  You have learned a technique reserved for the Gods of Destruction.
+text: >
+  Destroyer’s Technique: You have learned a technique reserved for the Gods of Destruction.
+  (1)-[Permanent]: Reduce the Stress Test Requirement of this Transformation by x, where x is equal to double the Tier of Power Requirement of the Transformation with the highest Tier of Power Requirement that is/would be used in conjunction with this Transformation. However, this Transformation’s Stress Test Requirement is added completely onto any Transformation used in conjunction with it, rather than being halved, even when it has the lower Stress Test Requirement.
+  (2)-[Passive]: Increase your Combat Rolls by x(bT), where x is equal to 1 or 1/2 of the highest Tier of Power Requirement of any Transformation used in conjunction with this Transformation (min. 1) if you are using this Transformation in conjunction with another Transformation.
+  (3)-[Passive]: The minimum Natural Result of your Wound Rolls is 2. If this Transformation is used in conjunction with another Transformation, increase the minimum Natural Result by 1/2 of that Transformation’s Tier of Power Requirement.
+  (4)-[Passive]: You gain access to the Destruction Profile.
+  (5)-[Permanent]: You gain access to the Hakai Unique Ability.
+
+---
+
+# (1) Its Stress Test with another: added whole, less 2 for each Tier of Power the highest of the others asks (its Transformation's file,
+# transformations.mjs combinedRequirement).
+# (2) Beside another: Combat Rolls x(bT), x 1/2 of the highest Tier of Power Requirement among the others (rounded down, 1 at least).
+[passive, effect 2]
+if ($besideTier >= 1) {
+    combatRolls += max(1, floor($besideTier / 2)) * 1(bT);
+}
+
+# (3) The least Natural Result of your Wound Rolls 2 - and 1/2 of the other's Tier of Power Requirement more beside it.
+[passive, effect 3]
+wound.minimumNatural += 2 + floor($besideTier / 2);
+
+# (4) The Destruction Profile, while in it (maneuvers.mjs PROFILES: its Energy Charge, and the Damage it deals off their Maximum Life Points).
+[passive, effect 4]
+allow profile.destruction;
+
+# (5) Its header.

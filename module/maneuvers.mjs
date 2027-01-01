@@ -1,5 +1,5 @@
 import { holdersOf } from "./holders.mjs";
-import { actsFreely, areAllies, masterOf, minionsOf } from "./allies.mjs";
+import { actsFreely, areAllies, isFocusOf, masterOf, minionsOf } from "./allies.mjs";
 import { commandedNow, isMinion } from "./actor-types.mjs";
 import { useLongRange } from "./aside.mjs";
 import { guidanceRangeGap } from "./guidance.mjs";
@@ -663,6 +663,27 @@ export const PROFILES = Object.freeze({
     accessSlot: "profile.time",
     // Damage dealt: each of these on the one dealt it, on the attacker's clock (chat.mjs) - `thisTurn` this turn's end, not the next's.
     onDamage: [{ condition: "slowed", stacks: 1, edge: "end" }, { condition: "guard-down", stacks: 1, edge: "end", thisTurn: true }]
+  },
+
+  destruction: {
+    label: "Destruction",
+    foundations: ["physical", "energy", "magic"],
+    kiCostPerTier: 10,
+    damageCategory: "lethal",
+    text: `
+      Destruction: You erode away at the target until nothing remains.
+      –Foundations: All
+      –Damage Category: Lethal
+      –KP Cost: 10(T)
+      –Effect: This Profile has multiple effects:
+      * Any Damage dealt by this Attacking Maneuver also reduces the Maximum Life Points of that Character for the remainder of the
+        Combat Encounter. If a Character’s Maximum Life Points are reduced to 0, they are erased from existence.
+      * This Attacking Maneuver gains an Energy Charge.`,
+    // Given by an effect alone.
+    accessSlot: "profile.destruction",
+    grantsEnergyCharge: 1,
+    // The Damage it deals, off their Maximum Life Points too (chat.mjs erodeMaxLife).
+    erodesMaxLife: true
   },
 
   barrierBlow: {
@@ -2330,16 +2351,17 @@ export async function askProfileFocus(actor, declared) {
  */
 export function whyNotFocus(actor, maneuver, declared, target) {
   if (!maneuver?.attacking || (actor?.system?.effects?.slots?.attacksOnOthers !== false)) return "";
+  const every = actor.system.effects?.slots?.["surging.everyFocus"] === true;
   const focus = actor.getFlag?.("dbu-ttrpg", "surgingFocus") ?? "";
-  if (!focus) return "";
+  if (!focus && !every) return "";
   const aimed = [...new Set([target, ...Array.from(game.user?.targets ?? []).map(token => token.actor)]
     .filter(other => other && (other.uuid !== actor.uuid)).map(other => other.uuid))];
   if (!aimed.length) return "";
   const area = (maneuver.signature && !maneuver.signatureTechnique) ? maneuver.area
     : (declared?.area ?? PROFILES[declared?.profile]?.area ?? null);
-  const name = fromUuidSync(focus)?.name ?? "your Focus";
-  if (area) return aimed.includes(focus) ? "" : `Surging: an AoE must also target ${name}.`;
-  return aimed.every(uuid => uuid === focus) ? "" : `Surging: only ${name}, your Focus - or an AoE that includes them.`;
+  const name = every ? "an Opponent" : (fromUuidSync(focus)?.name ?? "your Focus");
+  if (area) return aimed.some(uuid => isFocusOf(actor, uuid)) ? "" : `Surging: an AoE must also target ${name}.`;
+  return aimed.every(uuid => isFocusOf(actor, uuid)) ? "" : `Surging: only ${name}, your Focus - or an AoE that includes them.`;
 }
 
 /**
@@ -3158,7 +3180,7 @@ async function payManeuverCost(actor, maneuver, costOverride) {
   // paid with it.
   const room = Math.max(0, cost - (Number(maneuver?.kiFloor) || 0));
   const attackCut = (maneuver?.attacking && paysDivine)
-    ? Math.min(room, Math.max(0, -(Number(actor.system.effects?.slots?.["attack.divineKiCost"]?.add) || 0))) : 0;
+    ? divineCostLess(actor, maneuver.divineProfile, { cost: room }) : 0;
   const onceCut = (paysDivine && !onceUsed && (cost > 0))
     ? Math.min(room - attackCut, Math.max(0, -(Number(actor.system.effects?.slots?.["maneuver.divineKiCostOnce"]?.add) || 0))) : 0;
   const onceOff = (onceCut && ((Number(divine.value) || 0) >= Math.max(0, cost - onceCut))
@@ -4014,12 +4036,14 @@ function profileOption(profile, maneuver, actor, state, limits = {}, { value = p
   const selected = state.first && !refused;
   if (selected) state.onFirst();
   const cost = profileOptionCost(maneuver, profile.id, actor);
+  const spared = divinePriceData(maneuver, profile.id, actor);
 
   return `<label class="dbu-profile-option${refused ? " dbu-profile-spent" : ""}"
       ${refused ? `data-tooltip="${Handlebars.escapeExpression(refused)}"` : ""}>
     <input type="radio" name="profile" value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"
            data-cost-written="${Handlebars.escapeExpression(kiCostWritten(maneuver, profile.id))}"${profile.wagerFromLife ? " data-life" : ""}${
-             (profile.grantsAdvantage === "full-wager") ? " data-full" : ""}
+             (profile.grantsAdvantage === "full-wager") ? " data-full" : ""}${
+             spared.divineLess ? ` data-divine-less="${spared.divineLess}" data-cost-floor="${spared.costFloor}"` : ""}
            ${selected ? "checked" : ""} ${refused ? "disabled" : ""}/>
     <span class="dbu-profile-name"${profileTip(profile)}>${Handlebars.escapeExpression(label)}</span>
     ${refused ? `<em class="dbu-profile-spent-note">${note}</em>` : ""}
@@ -4518,7 +4542,9 @@ export function allOutWager(actor, declared, cost, { modifiersKi = 0, godManeuve
   const divine = actor.system.divineKi;
   const costDivine = Boolean(divine?.active) && (godManeuver || (declared?.costPool === "dkp"));
   const inDivine = Boolean(divine?.active) && (Boolean(declared?.wagerFromDivine) || (costDivine && !godManeuver && !declared?.wagerPool));
-  const held = inDivine ? ((Number(divine.value) || 0) - (costDivine ? cost : 0))
+  // Less what paying the cost in Divine Ki takes off it: wagered too.
+  const less = costDivine ? divineCostLess(actor, declared?.profile, { cost, floor: minimumAttackKiCost(declared?.profile, actor) + (Number(declared?.kiSpent) || 0) }) : 0;
+  const held = inDivine ? ((Number(divine.value) || 0) - (costDivine ? cost - less : 0))
     : ((Number(actor.system.ki?.value) || 0) - (costDivine ? 0 : cost) - modifiersKi);
   return Math.max(0, Math.min(held, Number(actor.system.capacity?.max) || 0));
 }
@@ -4636,6 +4662,12 @@ function profileTabs(maneuver, foundations, actor, pool, shut) {
   });
 }
 
+/** What a Profile's Ki Point Cost paid in Divine Ki Points is spared, and its least, for the attack's window - nothing where nothing is. */
+function divinePriceData(maneuver, profileId, actor) {
+  const less = maneuver?.attacking ? divineCostLess(actor, profileId) : 0;
+  return less ? { divineLess: less, costFloor: minimumAttackKiCost(profileId, actor) } : {};
+}
+
 /**
  * Your pools in the attack's window, now and after it (the user's, 2026-11-15): Ki and Capacity always; Life where Wager Life Points
  * is ticked; Divine Ki with God Ki; Narrative Stamina for an Elite or a Villain. What they hold is written on the box; what the
@@ -4662,7 +4694,9 @@ function attackPoolsHtml(maneuver, actor) {
     stamina: (vehicle ? 0 : staminaForKi(actor)) || "", staminaMax: Number(own.narrativeStamina?.max) || 0,
     staminaAuto: !vehicle && (staminaForKi(actor) > 0) && !asksStamina(actor) ? 1 : 0,
     // An attack with nothing to pick still costs what it costs.
-    fixedCost: maneuver?.profile ? "" : maneuverKiCost(maneuver, {}, actor)
+    fixedCost: maneuver?.profile ? "" : maneuverKiCost(maneuver, {}, actor),
+    // What paying that in Divine Ki takes off it, and its least (divineCostLess) - of a Profile picked, on its row.
+    ...(maneuver?.profile ? {} : divinePriceData(maneuver, maneuver?.signature?.profile, actor))
   };
   const attrs = Object.entries(data).map(([key, value]) => `data-${key.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}="${value}"`).join(" ");
   return `<div class="dbu-attack-pools" data-attack-pools ${attrs}></div>`;
@@ -4695,6 +4729,9 @@ function bindAttackPools(root) {
     const costInDivine = has("divine") && (cost > 0) && (Boolean(num("god")) || (costPool === "dkp"));
     // Evil Points pay the Ki Point Cost; Stored Ki the whole price, its Ki wager with it.
     const costElsewhere = ["ep", "sk"].includes(costPool);
+    // What Divine Ki is spared of it (divineCostLess): the Profile picked's, or the attack's own.
+    const sparing = picked ? picked.dataset : d;
+    const divineCost = cost - Math.min(Number(sparing.divineLess) || 0, Math.max(0, cost - (Number(sparing.costFloor) || 0)));
     // Each paid by its own chip (the user's, 2026-11-29): the Ki Point Cost's Narrative Stamina first, the Ki Wager's from what is left.
     const costKi = (costInDivine || costElsewhere) ? 0 : cost;
     const wagerKi = (lifeOn || divineWager || (costPool === "sk")) ? 0 : wager;
@@ -4707,7 +4744,7 @@ function bindAttackPools(root) {
     const modifierKi = [...(root.querySelectorAll?.('input[name="awModifier"]:checked') ?? [])].reduce((sum, box) => sum + (Number(box.dataset.ki) || 0), 0);
     const kiSpend = costKi + wagerKi - fromStamina + modifierKi;
     const capCost = has("capCost") ? num("capCost") : cost;
-    const costCap = costInDivine ? Math.ceil(capCost / 2) : capCost;
+    const costCap = costInDivine ? Math.ceil(Math.min(capCost, divineCost) / 2) : capCost;
     let capSpend = Math.max(0, costCap + (allOut ? 0 : divineWager ? Math.ceil(wager / 2) : wager) - fromStamina) + modifierKi;
     // All Out's wager ignores the Capacity, and leaves none of it.
     if (allOut) capSpend = Math.max(capSpend, num("cap"));
@@ -4720,7 +4757,7 @@ function bindAttackPools(root) {
     let html = pool("ki", "Ki", num("ki"), num("ki") - kiSpend, num("kiMax")) + (capacityBox ? "" : capacity);
     // Life Points always, as the header shows them (the attack window's, the user's 2026-12-03) - less only what a wager in them takes.
     html += pool("life", "Life", num("life"), num("life") - (lifeOn ? wager : 0), num("lifeMax"));
-    if (has("divine")) html += pool("divine", "Divine Ki", num("divine"), num("divine") - (costInDivine ? cost : 0) - (divineWager ? wager : 0), num("divineMax"));
+    if (has("divine")) html += pool("divine", "Divine Ki", num("divine"), num("divine") - (costInDivine ? divineCost : 0) - (divineWager ? wager : 0), num("divineMax"));
     if (has("stamina")) html += pool("stamina", "Stamina", num("stamina"), num("stamina") - fromStamina, num("staminaMax"));
     box.innerHTML = html;
   };
@@ -5095,12 +5132,16 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
         const picked = root.querySelector('input[name="profile"]:checked');
         return picked ? (Number(picked.dataset.cost) || 0) : (noProfile ? maneuverKiCost(maneuver, {}, actor) : 0);
       };
+      const pickedSpared = () => {
+        const from = root.querySelector('input[name="profile"]:checked')?.dataset ?? divinePriceData(maneuver, maneuver?.signature?.profile, actor);
+        return Math.min(Number(from.divineLess) || 0, Math.max(0, pickedCost() - (Number(from.costFloor) || 0)));
+      };
       const pickedFoundation = () => String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|")[0] || "";
       const typedWager = () => Math.max(0, Math.floor(Number(root.querySelector('input[name="kiWager"]')?.value)) || 0);
       const lifeAllowed = () => lifeAlways || ("life" in (root.querySelector('input[name="profile"]:checked')?.dataset ?? {}));
       wireKiChips(root, actor, {
         wagerPool: () => ({ use: "wager", amount: typedWager(), lifeWager: lifeAllowed(), title: "the Ki Wager" }),
-        costPool: () => ({ use: "cost", amount: pickedCost(), evilResource: evilPoints, foundation: pickedFoundation(),
+        costPool: () => ({ use: "cost", amount: pickedCost(), divineLess: pickedSpared(), evilResource: evilPoints, foundation: pickedFoundation(),
           // The Stored Ki for an Unarmed attack alone.
           store: (maneuver?.attacking && /^$|\|unarmed$/.test(root.querySelector('select[name="awWeapon"]')?.value ?? "")) ? suctionStore : null, title: "the Ki Point Cost" })
       });
@@ -6158,6 +6199,17 @@ export function attackKiFloor(maneuver, declared, actor) {
   const wager = (declared.wagerFromLife || declared.wagerFromDivine) ? 0 : Math.max(0, (Number(declared.kiWager) || 0) - desperationLifeOf(declared));
   // And what an effect had them spend on it: no Ki Point Cost, lowered by nothing (`kiSpent`).
   return minimumAttackKiCost(declared.profile, actor) + wager + (Number(declared.kiSpent) || 0);
+}
+
+/**
+ * What is taken off an Attacking Maneuver's Ki Point Cost where Divine Ki Points pay it: any attack's (`attack.divineKiCost` - Cosmic Flow (3)), and half
+ * its Profile's Ki Point Cost where only the other half is to be paid (`profile.<id>.divineHalf`). Of a `cost`, never under its `floor` (attackKiFloor).
+ */
+export function divineCostLess(actor, profileId, { cost = Number.POSITIVE_INFINITY, floor = 0 } = {}) {
+  const slots = actor?.system?.effects?.slots ?? {};
+  const less = Math.max(0, -(Number(slots["attack.divineKiCost"]?.add) || 0))
+    + ((slots[`profile.${profileId}.divineHalf`] === true) ? Math.floor(profileListedKiCost(profileId, actor) / 2) : 0);
+  return Math.min(less, Math.max(0, cost - floor));
 }
 
 /** What of a Ki Wager is paid in Ki with the price: none made in Life or in Divine Ki, nor Desperation's Life Points. */

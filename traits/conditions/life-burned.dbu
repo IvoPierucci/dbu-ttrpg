@@ -15,4 +15,4 @@ text: >
 ---
 
 [passive]
-life.max -= stacks;
+life.maxLost += stacks;

@@ -858,6 +858,11 @@ export const VERBS = Object.freeze({
     doc: "Time Seal: 3 Clashes (Cognitive vs Impulsive/Corporeal/Cognitive/Morale) at the Opponent targeted - a stack of Slowed till the end "
        + "of your next turn for each won, all three won till the Combat Encounter ends (chat.mjs timeSeal)."
   },
+  hakai: {
+    args: [0, 0],
+    doc: "Hakai: a Feature, an Item, a Weapon or piece of Apparel another has equipped, or a Character destroyed - which, asked, of what is targeted "
+       + "(chat.mjs hakai)."
+  },
   timeReversion: {
     args: [0, 0],
     doc: "Time Reversion: a Clash (Cognitive vs Impulsive/Corporeal/Cognitive/Morale) at the maker of the latest Attacking Maneuver not yet "

@@ -1,0 +1,25 @@
+id: power-of-destruction-true-destroyer
+name: True Destroyer
+order: 5
+slot: mastery
+mastery: 2
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Natural (LV1) gained.
+aspects: +Natural (LV1)
+description: >
+  Your raw, destructive power seems utterly inexhaustible.
+text: >
+  True Destroyer (2): Your raw, destructive power seems utterly inexhaustible.
+  (1)-[Permanent]: Power of Destruction gains the Natural (LV1) Aspect.
+  (2)-[Triggered]: If you deal Damage to an Opponent(s) with an Attacking Maneuver, regain 2(bT) Ki Points.
+
+---
+
+# (2) Damage dealt to an Opponent, or several, with an Attacking Maneuver: 2(bT) Ki Points, once an attack.
+[passive, effect 2]
+allow damagedOpponent.first;
+
+[triggered/damaged-opponent, effect 2]
+requires firstDamaged;
+ki.value += 2(bT);

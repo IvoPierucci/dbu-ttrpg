@@ -1,0 +1,28 @@
+id: power-of-destruction-in-the-realm-of-destroyers
+name: In the Realm of Destroyers
+order: 2
+slot: trait
+# (2) The 2nd effect of the Surging State ignored - as the State is left with this Transformation too (transformations.mjs releaseStates).
+ignoresState: surging 2
+description: >
+  You have risen above your mundane station and achieved godly power previously unattainable by mortals.
+text: >
+  In the Realm of Destroyers: You have risen above your mundane station and achieved godly power previously unattainable by mortals.
+  (1)-[Passive]: If you would pay the Ki Point Cost of the Destruction Profile with Divine Ki Points, you only need to pay 1/2 of the Ki Point Cost.
+  (2)-[Passive]: Ignore the 2nd effect of the Surging State.
+  (3)-[Triggered/Start of Turn]: You may spend 3(bT) Divine Ki Points to remove a Combat Condition you are suffering from (except Pinned, Suffocating, Transfigured, or Poisoned). You may repeat this effect any number of times.
+
+---
+
+# (1) The Destruction Profile's Ki Point Cost in Divine Ki Points: half of it, never under the attack's Minimum (maneuvers.mjs divineCostLess).
+[passive, effect 1]
+allow profile.destruction.divineHalf;
+
+# (2) Its header.
+
+# (3) At the start of your turn: 3(bT) Divine Ki Points to shed a Combat Condition but Pinned, Suffocating, Transfigured and Poisoned -
+# which, asked. Once each turn's start here; again by hand.
+[triggered/start-of-turn, effect 3]
+requires divineKi.value >= 3(bT) && conditionedBesides("pinned", "suffocating", "transfigured", "poisoned");
+shedCondition(pinned, suffocating, transfigured, poisoned);
+divineKi.value -= 3(bT);

@@ -2981,6 +2981,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Nameless Horde (3): "Increase your Maximum Life Points (after all modifications) by 1/2 of your amount of Technique Points" -
     // every one granted up to their Power Level, rounded down.
     if (this.effects?.slots?.["namelessHorde.techniqueLife"] === true) this.life.max += Math.floor((Number(this.techniquePoints) || 0) / 2);
+    // Maximum Life Points an effect took for now, as many as it took - a Minion's with none of its division (Life Burn, the Destruction Profile).
+    const lifeTakenOff = Number(this.effects?.slots?.["life.maxLost"]?.add) || 0;
+    if (lifeTakenOff > 0) this.life.max = Math.max(1, this.life.max - lifeTakenOff);
     // How high Life Points may be regained to: the Maximum - or, Monstrous Vitality (2), "Your Life Points can exceed your Maximum Life
     // Points by an amount equal to 1/2 of your Maximum Life Points", rounded down. What regains Life reads this (chat.mjs).
     this.life.ceiling = this.life.max + ((this.effects?.slots?.["monstrousVitality.overflow"] === true) ? Math.floor(this.life.max / 2) : 0);

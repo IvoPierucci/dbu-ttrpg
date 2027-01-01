@@ -8,7 +8,7 @@
  * it is reported.
  */
 
-import { areAllies, areOpponents, besideAnAlly, masterOf, opponentsOnScene, withinSquares } from "../allies.mjs";
+import { areAllies, areOpponents, besideAnAlly, isFocusOf, masterOf, opponentsOnScene, withinSquares } from "../allies.mjs";
 import { alliesNear, withinAreaOfRule, SPHERE_RADIUS } from "../guidance.mjs";
 import { resolveAmount, stacksCounted, useConditionEvaluator } from "./amounts.mjs";
 import { lightLevelOf } from "../light.mjs";
@@ -1075,6 +1075,8 @@ const PREDICATES = {
   naturalAtLeast: (scope, amount) => (Number(scope.context?.natural) || 0) >= (Number(amount?.value ?? amount) || 0),
   /** The attack that dealt the Damage was a Signature Technique - damaged-opponent's `bySignature` (Earthling Genes'). */
   bySignatureTechnique: scope => Boolean(scope.context?.bySignature),
+  /** The first Opponent that attack dealt Damage to (damaged-opponent's `firstOfAttack`): "an Opponent(s)", once an attack. */
+  firstDamaged: scope => scope.context?.firstOfAttack === true,
   /** The attack that dealt the Damage was made through that Maneuver (damaged-opponent's `madeThrough`) - Unending Pressure (3)'s Coup de Grace. */
   madeThrough: (scope, id) => String(scope.context?.madeThrough ?? "") === String(id ?? ""),
   /** And an Attacking Maneuver's Strike Roll (Cerealian Genes'). */
@@ -1203,8 +1205,7 @@ const PREDICATES = {
   },
 
   /** Surging (5): the one Defeated was your Focus. */
-  defeatedFocus: scope => Boolean(scope.context?.defeatedUuid)
-    && (scope.context.defeatedUuid === (scope.data?.parent?.getFlag?.("dbu-ttrpg", "surgingFocus") ?? "")),
+  defeatedFocus: scope => isFocusOf(scope.data?.parent, scope.context?.defeatedUuid ?? ""),
 
   /** Surging's second effect ignored this time - its (5)'s, Hocus Pocus (9)'s. */
   surgingSpared: scope => (scope.data?.parent?.getFlag?.("dbu-ttrpg", "surgingSpared") === true)

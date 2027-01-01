@@ -155,6 +155,8 @@ const TABLE = [
     doc: "Capacity used this round. Adding to it spends Capacity." },
 
   { key: "life.max", phase: PHASES.CORE, kind: N, ops: NUMERIC, doc: "Maximum Life Points." },
+  { key: "life.maxLost", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "Maximum Life Points taken for now, off the Maximum once everything else has made it (actor-character.mjs) - Life Burned, Life Eroded." },
   { key: "ki.max", phase: PHASES.CORE, kind: N, ops: NUMERIC, doc: "Maximum Ki Points." },
   { key: "capacity.flat", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "Added to Max Capacity before the multiplier, as the rules order it." },
@@ -764,6 +766,16 @@ const TABLE = [
   { key: "wound.punchSizes", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "An attack all of whose targets qualify for Punching Down: 1(T) on its Wound for each Size Category you are larger than the largest, "
        + "asked as it hits - Golden Beast (5), with 6+ Battle Born." },
+  // The Destruction Profile's, and what goes with it.
+  { key: "profile.destruction", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Access to the Destruction Profile." },
+  { key: "wound.minimumNatural", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "The least Natural Result of your Wound Rolls (chat.mjs rollSide), as `strikeDodge.minimumNatural` is the others'." },
+  { key: "surging.everyFocus", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "All Opponents are your Focus for the effects of the Surging State (maneuvers.mjs isFocusOf): none picked as it is entered." },
+  { key: "damagedOpponent.first", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "Something of theirs answers Damage once an attack, however many Opponents it deals it to (`firstDamaged`): which attack it was is kept "
+       + "(chat.mjs firstDamagedBy)." },
   // Time Power's Traits.
   { key: "profile.time", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Access to the Time Profile - Time Control (1)." },
@@ -1501,6 +1513,8 @@ const PATTERNS = [
     kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "Godly Powers' Divine Ki: spent on a Strike or Dodge Roll (chat.mjs rollSide) or a Might Clash (clashStage), gained from a Ki Surge "
        + "(takeSurge), a Divine Ki Wager's Wound once more, the Divine Ki Points usable outside God Ki (actor-character.mjs)." },
+  { match: /^profile\.([a-zA-Z]+)\.divineHalf$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
+    doc: "That Profile's Ki Point Cost paid in Divine Ki Points: half of it (maneuvers.mjs divineCostLess), never under the attack's Minimum." },
   { match: /^attack\.divineWound$/, phase: PHASES.REACTIVE, kind: F, ops: ["allow", "set"], valid: () => true,
     doc: "Written at declare-maneuver: the Divine Ki Points spent on this attack's Ki Point Cost and its Strike Roll on its Wound (Godly Training (2))." },
   { match: /^clash\.godlyWin$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,

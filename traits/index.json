@@ -2582,6 +2582,14 @@
     "transformations/forms/alternate/super-neko-majin/traits/mastered-mimicry.dbu",
     "talents/enhancement-swap.dbu",
     "transformations/awakenings/spirit-control/conditions/spirit-fission-mark.dbu",
-    "adventuring/cook-rice.dbu"
+    "adventuring/cook-rice.dbu",
+    "conditions/life-eroded.dbu",
+    "transformations/enhancements/power-of-destruction/power-of-destruction.dbu",
+    "transformations/enhancements/power-of-destruction/traits/destroyers-technique.dbu",
+    "transformations/enhancements/power-of-destruction/traits/destructive-cacophony.dbu",
+    "transformations/enhancements/power-of-destruction/traits/greater-destroyer.dbu",
+    "transformations/enhancements/power-of-destruction/traits/in-the-realm-of-destroyers.dbu",
+    "transformations/enhancements/power-of-destruction/traits/true-destroyer.dbu",
+    "transformations/enhancements/power-of-destruction/unique/hakai.dbu"
   ]
 }

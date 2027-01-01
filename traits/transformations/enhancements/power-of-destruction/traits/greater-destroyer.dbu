@@ -1,0 +1,26 @@
+id: power-of-destruction-greater-destroyer
+name: Greater Destroyer
+order: 4
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Straining lost.
+aspects: -Straining
+description: >
+  The surging destructive might at your fingertips threatens all who stand opposed to you.
+text: >
+  Greater Destroyer (1): The surging destructive might at your fingertips threatens all who stand opposed to you.
+  (1)-[Permanent]: Power of Destruction loses the Straining Aspect.
+  (2)-[Passive]: All Opponents are considered your Focus for the effects of the Surging State.
+  (3)-[Passive]: Increase the minimum Natural Result for the 3rd effect of Destroyer’s Technique by 1.
+
+---
+
+# (2) Every Opponent your Focus, for the Surging State's effects alone (allies.mjs isFocusOf).
+[passive, effect 2]
+allow surging.everyFocus;
+
+# (3) Destroyer's Technique (3)'s least Natural Result 1 higher.
+[passive, effect 3]
+wound.minimumNatural += 1;

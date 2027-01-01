@@ -713,6 +713,91 @@ const basic = M.getManeuver("basic-attack");
     check("an area Clash won: 5 Life Points off 3 (to 0 - 3 kept as lost), Shaken and Broken with their two clocks, kept as done; rerolled into "
       + "a loss and settled again: all of it back (3, not 5), nothing kept",
       [afterWin, afterTurn], [[0, { shaken: 1, broken: 1 }, 2, 3, { shaken: 1, broken: 1 }], [3, {}, 0, true, null]]);
+    // Hakai's Clashes: lost, the lesser loss all the same; rerolled into a win, that given back and the greater taken. A piece of theirs destroyed
+    // with it, and put back where the Clash turns. And the Destruction Profile's Maximum Life Points, kept as one mark on one clock.
+    {
+      const beerus = actorStub("Actor.beer", { life: { value: 40, max: 40 }, conditions: {}, states: {}, timed: [], effects: { slots: {} } });
+      const toppo = actorStub("Actor.topp", { life: { value: 90, max: 100 }, conditions: {}, states: {}, timed: [], effects: { slots: {} } });
+      const sword = { id: "sword", name: "Sword", type: "gear", system: { equipped: true, crafted: { kind: "weapon", destroyed: false } } };
+      toppo.items = Object.assign([sword], { get: id => (id === "sword") ? sword : undefined });
+      const plain = toppo.update;
+      const write = async (who, changes) => { for (const one of changes ?? []) for (const [path, value] of Object.entries(one)) if (path !== "_id") foundry.utils.setProperty(who.items.get(one._id), path, value); };
+      toppo.update = async changes => { await write(toppo, changes.items); return plain(changes); };
+      toppo.updateEmbeddedDocuments = async (type, changes) => write(toppo, changes);
+      const cast = { "Actor.beer": beerus, "Actor.topp": toppo };
+      const held = { from: globalThis.fromUuidSync, chat: globalThis.ChatMessage, game: globalThis.game };
+      const said = [];
+      globalThis.fromUuidSync = uuid => cast[uuid] ?? null;
+      globalThis.ChatMessage = { create: async data => { said.push(data.content); return {}; }, getSpeaker: () => ({}) };
+      globalThis.game = { ...held.game, messages: { contents: [] }, users: { activeGM: null } };
+      const played = async (winEffects, first, second) => {
+        let kept = { challengerUuid: "Actor.beer", defenderUuid: "Actor.topp", maneuverName: "Hakai", winEffects: { applied: false, ...winEffects }, result: first };
+        const on = { speaker: {}, getFlag: () => kept, setFlag: async (scope, key, value) => { kept = value; } };
+        await CH.settleWinEffects(on, kept);
+        const one = [toppo.system.life.value, sword.system.crafted.destroyed, sword.system.equipped];
+        const turned = { ...kept, result: second };
+        kept = { ...turned, ...CH.winEffectsTurned(kept, second) };
+        await CH.settleWinEffects(on, kept);
+        return [one, [toppo.system.life.value, sword.system.crafted.destroyed, sword.system.equipped]];
+      };
+      let feature, piece, eroded, hakaiPlayed;
+      try {
+        const won = { challenger: side(14), defender: side(8) }, lost = { challenger: side(14), defender: side(18) };
+        feature = await played({ lifeLoss: 30, lifeLossLost: 10 }, lost, won);
+        toppo.system.life.value = 90;
+        piece = await played({ lifeLoss: 24, destroys: "sword" }, won, lost);
+        await CH.erodeMaxLife({ speaker: {} }, toppo, 12, "Destruction");
+        await CH.erodeMaxLife({ speaker: {} }, toppo, 8, "Destruction");
+        eroded = [toppo.system.conditions["life-eroded"], toppo.system.timed.length, said.some(each => /erased/.test(each))];
+        toppo.system.life.max = 5;
+        await CH.erodeMaxLife({ speaker: {} }, toppo, 5, "Destruction");
+        eroded.push(said.some(each => /erased from existence/.test(each)));
+        // Hakai itself, played: a Character two base Tiers lower next to its user, who has the Karma Points and pays them; then once an Encounter;
+        // a Feature 2 Squares from them, destroyed, and the Clash at who stands by it.
+        const scene = { id: "s", grid: { size: 100 }, tokens: [] };
+        const put = (who, x, more = {}) => { const token = { actor: who, name: who.name, parent: scene, x, y: 0, width: 1, height: 1, id: who.id, ...more };
+          token.document = token; scene.tokens.push(token); who.getActiveTokens = () => [token]; return token; };
+        put(beerus, 0);
+        const aim = put(toppo, 100);
+        Object.assign(beerus.system, { baseTierOfPower: 6, might: 12 });
+        Object.assign(toppo.system, { baseTierOfPower: 4, karma: 3, threshold: { key: "healthy" } });
+        const rock = put({ documentName: "Actor", uuid: "Actor.rock", id: "rock", name: "Rock", type: "feature", items: [], getFlag: () => undefined,
+          system: { rank: 2, qualities: [], life: { value: 10 } } }, 300);
+        const was3 = { dialog: foundry.applications?.api?.DialogV2, canvas: globalThis.canvas, notify: globalThis.ui };
+        const offered = [], answers = ["erase", "karma", "no", "feature"];
+        foundry.applications = { ...(foundry.applications ?? {}), api: { ...(foundry.applications?.api ?? {}), DialogV2: { wait: async ({ buttons }) => {
+          offered.push(buttons.map(each => each.action)); return answers.shift(); } } } };
+        globalThis.canvas = { ...(was3.canvas ?? {}), grid: { size: 100 }, scene, tokens: { placeables: scene.tokens } };
+        globalThis.ui = { notifications: { info: () => {}, warn: () => {} } };
+        const cards = [], user = { isGM: true, active: true, targets: new Set([aim]) };
+        globalThis.ChatMessage = { create: async data => { cards.push(data); return {}; }, getSpeaker: () => ({}) };
+        globalThis.game = { ...held.game, user, messages: { contents: [] }, combat: { id: "c" },
+          users: { activeGM: user, find: () => user } };
+        const write2 = beerus.setFlag;
+        beerus.setFlag = async (scope, key, value) => { beerus.flags[key] = value; };
+        const plainUpdate = toppo.update;
+        toppo.update = async changes => { if ("system.karma" in changes) toppo.system.karma = changes["system.karma"]; return plainUpdate(changes); };
+        scene.deleteEmbeddedDocuments = async () => { scene.gone = true; };
+        globalThis.game.scenes = { get: () => scene };
+        scene.tokens.get = id => scene.tokens.find(each => each.id === id);
+        try {
+          await CH.hakai(beerus);
+          const paid = [toppo.system.karma, cards.length, /not erased/.test(cards[0]?.content ?? "")];
+          await CH.hakai(beerus);
+          user.targets = new Set([rock]);
+          await CH.hakai(beerus);
+          const clash = cards.at(-1)?.flags?.["dbu-ttrpg"]?.clash?.winEffects;
+          hakaiPlayed = [offered, paid, [clash?.lifeLoss, clash?.lifeLossLost], Boolean(scene.gone)];
+        } finally {
+          foundry.applications.api.DialogV2 = was3.dialog; globalThis.canvas = was3.canvas; globalThis.ui = was3.notify; beerus.setFlag = write2;
+        }
+      } finally { globalThis.fromUuidSync = held.from; globalThis.ChatMessage = held.chat; globalThis.game = held.game; }
+      check("Hakai played: erased but for 2 Karma Points, once an Encounter; a Feature destroyed, 3x its Hardness Value (4(bT), theirs) won and it lost",
+        hakaiPlayed, [[["piece:sword", "erase", "item", "no"], ["karma", "erased"], ["piece:sword", "item", "no"], ["feature", "item", "no"]], [1, 1, true], [48, 16], true]);
+      check("Hakai's Feature Clash lost: 10 Life Points; rerolled into a win: those back, 30 taken. A Weapon destroyed and 24 Life Points won; rerolled "
+        + "into a loss, both back", [feature, piece], [[[80, false, true], [60, false, true]], [[66, true, false], [90, false, true]]]);
+      check("the Destruction Profile's Damage off the Maximum: 12 and 8, one mark of 20 on one clock; down to 0, erased, said", eroded, [20, 1, false, true]);
+    }
     // Every other outcome: marked turned, each settled one settled again, the winner's and loser's Moments answered again - not a Grapple's
     // or winEffects' (their own), nor Express Ticket's or Judo's (the winner's own buttons); none where the card holds no journal.
     const settledAll = { journal: { entries: [], mixed: false }, result: { challenger: side(14), defender: side(8) }, winAnswered: true, uniqueWon: true,

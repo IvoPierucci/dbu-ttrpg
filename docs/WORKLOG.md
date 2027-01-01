@@ -108,6 +108,7 @@ there without being on the list is here too. Each is pinned in tests/rules-updat
 
 ### Waiting on a rules text from the owners
 Don't read these from the site yourself; ask an owner for the text or link.
+- **The Destroy Adventuring Maneuver:** Hakai's Passive Bonus.
 - **Minion Traits:** 15 names known (Specialized Minion, Sentry, Steed, Summonable Minion, Master and Friends, Disposable,
   Emotional Support, Self-Destructive, Servant, Autonomous, Supportive, Medical, Taunting, Designated Driver, Minion
   Assassin). Their texts are missing, and they are to be picked from the Other Traits list like Vocations.
@@ -299,6 +300,8 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2027-01-01 (Ivo's Claude, the review's chat):** Power of Destruction. New and general: `life.maxLost` (Maximum Life taken, after a Minion's division), `wound.minimumNatural`, `surging.everyFocus`
+  (`isFocusOf`, allies.mjs: ask it, never the `surgingFocus` flag), `profile.<id>.divineHalf` (`divineCostLess`), `firstDamaged` (once an attack), a Clash's `lifeLossLost` and `destroys`. Headless only.
 - **2027-01-01 (Ivo's Claude, the review's chat):** a review of 48726097..0.3.88, four passes: each change against its text, who else reads or calls it, how it is paid and given back, and the
   owner's answers of 2026-12-27 where else they apply. For whoever writes code: what of an
   attack's price is no Ki Point Cost is `apartFromKiCost(declared)` (the wager in Ki, `wagerPaidInKi`, and `kiSpent`), never `kiWager` by itself; `asAllOut` is asked again once the price is

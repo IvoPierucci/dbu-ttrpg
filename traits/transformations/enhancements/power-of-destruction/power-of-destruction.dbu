@@ -1,0 +1,63 @@
+id: power-of-destruction
+name: Power of Destruction
+type: enhancement
+racial: Any
+prerequisites: Access to the God Ki Special State through an effect or an Aspect
+tier: 6+
+stress: 12
+aspects: Enhanced Save (All), God Ki, Innate State (Surging), Straining, Beyond, Difficult (LV1)
+bonuses: FO +2(T), IN +1(T), MA +2(T)
+# Destroyer's Technique (1) [Permanent]: "this Transformation's Stress Test Requirement is added completely onto any Transformation used in
+# conjunction with it, rather than being halved", less "double the Tier of Power Requirement" of the highest of them (transformations.mjs).
+stressWhole: true
+stressLessPerTier: 2
+description: >
+  Destruction energy. True to its name, it can completely destroy anything, leaving no trace. You’ve learned to access this unique power, making it your own. Now, you wield the power of true destruction in the palm of your hand. None can stand before your awe-inspiring might.
+text: >
+  Destruction energy. True to its name, it can completely destroy anything, leaving no trace. You’ve learned to access this unique power, making it your own. Now, you wield the power of true destruction in the palm of your hand. None can stand before your awe-inspiring might.
+
+  Racial Requirement: Any / Transformation Type: Enhancement Power / Prerequisite(s): Access to the God Ki Special State through an effect or an Aspect / Stress Test Requirement: 12 / Tier of Power Requirement. 6+
+  Aspects: Enhanced Save (All), God Ki, Innate State (Surging), Straining, Beyond, Difficult (LV1)
+  AG – · FO +2(T) · TE – · SC – · IN +1(T) · MA +2(T) · PE –
+
+  Destroyer’s Technique: You have learned a technique reserved for the Gods of Destruction.
+  (1)-[Permanent]: Reduce the Stress Test Requirement of this Transformation by x, where x is equal to double the Tier of Power Requirement of the Transformation with the highest Tier of Power Requirement that is/would be used in conjunction with this Transformation. However, this Transformation’s Stress Test Requirement is added completely onto any Transformation used in conjunction with it, rather than being halved, even when it has the lower Stress Test Requirement.
+  (2)-[Passive]: Increase your Combat Rolls by x(bT), where x is equal to 1 or 1/2 of the highest Tier of Power Requirement of any Transformation used in conjunction with this Transformation (min. 1) if you are using this Transformation in conjunction with another Transformation.
+  (3)-[Passive]: The minimum Natural Result of your Wound Rolls is 2. If this Transformation is used in conjunction with another Transformation, increase the minimum Natural Result by 1/2 of that Transformation’s Tier of Power Requirement.
+  (4)-[Passive]: You gain access to the Destruction Profile.
+  (5)-[Permanent]: You gain access to the Hakai Unique Ability.
+
+  Destruction Profile — Destruction: You erode away at the target until nothing remains. –Foundations: All –Damage Category: Lethal –KP Cost: 10(T) –Effect: This Profile has multiple effects:
+  • Any Damage dealt by this Attacking Maneuver also reduces the Maximum Life Points of that Character for the remainder of the Combat Encounter. If a Character’s Maximum Life Points are reduced to 0, they are erased from existence.
+  • This Attacking Maneuver gains an Energy Charge.
+
+  Hakai Unique Ability
+  **Hakai** — Harnessing the pure cosmic energy of destruction, you are able to erase anything you touch from existence.
+  –Ability Type: Technical –Prerequisites: Power of Destruction Enhancement –TP Cost: N/A –KP Cost: 12(T) –Maneuver Type: Standard –Action Cost: 2 Actions –Minions: N/A –Passive Bonus: You gain access to the Destroy Adventuring Maneuver.
+  –Effect: You may either:
+  • Target a Feature that is not at Long Range. Destroy that Feature, and make a Clash (Cognitive/Impulsive) against all Characters within a Sphere AoE of that Feature (if it covers multiple Squares, this AoE extends from each occupied Square). If you win, reduce their Life Points by 3x the Hardness Value of that Feature. If you lose, reduce their Life Points by the Hardness Value of that Feature.
+  • Target an Item that is not at Long Range that is not held or equipped by another Character. Destroy that Item, bypassing any usual requirements. This effect even allows you to destroy Items with the Unbreakable Special Quality.
+  • Target a Weapon or piece of Apparel equipped by another Character who is not at Long Range. Make a Clash (Cognitive/Impulsive). If you win, the Item is destroyed and the Character who had it equipped reduces their Life Points by 2x your Might. This effect even allows you to destroy Items with the Unbreakable Special Quality.
+  • Target a Character within a Minor Sphere AoE (centered on you) who has a lower base Tier of Power than you and is below the Injured Health Threshold. They are erased from existence unless they spend 2 Karma Points to avoid the effect. You can only choose to use this effect once per Combat Encounter. If the targeted Character is 2+ base Tiers of Power lower than you, you can ignore the Health Threshold limitation.
+
+  In the Realm of Destroyers: You have risen above your mundane station and achieved godly power previously unattainable by mortals.
+  (1)-[Passive]: If you would pay the Ki Point Cost of the Destruction Profile with Divine Ki Points, you only need to pay 1/2 of the Ki Point Cost.
+  (2)-[Passive]: Ignore the 2nd effect of the Surging State.
+  (3)-[Triggered/Start of Turn]: You may spend 3(bT) Divine Ki Points to remove a Combat Condition you are suffering from (except Pinned, Suffocating, Transfigured, or Poisoned). You may repeat this effect any number of times.
+
+  BURST LIMIT — Destructive Cacophony: You force your body to move as you please, wielding the powerful energy of destruction to overwhelm your foes.
+  (1)-[Triggered/Transform]: Enter the Determined State until the end of your turn.
+
+  MASTERY TRAITS
+  Greater Destroyer (1): The surging destructive might at your fingertips threatens all who stand opposed to you.
+  (1)-[Permanent]: Power of Destruction loses the Straining Aspect.
+  (2)-[Passive]: All Opponents are considered your Focus for the effects of the Surging State.
+  (3)-[Passive]: Increase the minimum Natural Result for the 3rd effect of Destroyer’s Technique by 1.
+
+  True Destroyer (2): Your raw, destructive power seems utterly inexhaustible.
+  (1)-[Permanent]: Power of Destruction gains the Natural (LV1) Aspect.
+  (2)-[Triggered]: If you deal Damage to an Opponent(s) with an Attacking Maneuver, regain 2(bT) Ki Points.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

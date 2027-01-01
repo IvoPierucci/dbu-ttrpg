@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Power of Destruction** (the owner's link): an Enhancement for any Race, 6+ - Destroyer's Technique, the **Destruction Profile** (the Damage it deals is taken off the Maximum Life Points too,
+  for the Encounter), the **Hakai** Unique Ability (a Feature, an Item, a Weapon or piece of Apparel another has equipped, or a Character), every Opponent your Focus once Mastered.
+- **A Minion's Maximum Life Points** taken by Life Burn: as many as it took - a quarter of them were, or a half of a Minion Race's.
+- **Cosmic Flow (3)'s discount** for an attack paid in Divine Ki Points: counted in the attack window's pools, and in whether you can pay it.
 - **A review of 0.3.86 to 0.3.88**, what it found put right:
   - **All Out** wagers what its cost leaves, as that cost came to: aimed at a Free Flowing Stance's user it asked for more Ki than there was and could not be made; with Energy Control or
     Spiritual Apprentice some Ki was left over. With Perfect Strike its wager ignores the Capacity too. Through a Vehicle it is the Vehicle's Ki Points and Max Capacity.

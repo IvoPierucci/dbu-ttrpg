@@ -1,0 +1,18 @@
+id: life-eroded
+name: Life Eroded
+kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
+maxStacks: 9999
+# Not a Combat Condition: the Destruction Profile's - the Maximum Life Points its Damage took, its stacks, for the Encounter (chat.mjs erodeMaxLife).
+combatCondition: no
+source: Core Rule
+description: >
+  Life Eroded: Maximum Life Points lower by the Damage the Destruction Profile dealt, for the rest of the Combat Encounter.
+text: >
+  Destruction: Any Damage dealt by this Attacking Maneuver also reduces the Maximum Life Points of that Character for the remainder of the Combat Encounter.
+
+---
+
+[passive]
+life.maxLost += stacks;

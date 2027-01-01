@@ -92,7 +92,7 @@ import { emptiesCapacity } from "./signature.mjs";
 import { inAFormOrTranscended } from "./transformations.mjs";
 import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, signatureOf,
   techniqueKiPerTier, techniqueKiSplit, techniqueKiParts } from "./technique.mjs";
-import { MAGNITUDES, atLongRange, attackKiFloor, desperationLifeOf, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
+import { MAGNITUDES, atLongRange, attackKiFloor, desperationLifeOf, divineCostLess, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
 import { disadvantagesOf, ignoringDisadvantage, mayIgnoreDisadvantage, techniqueUseEntries, ultimatesUsed, waivedAgainst, waivedDisadvantage,
   weaponRestriction, whyNotTechnique, whyNotTechniqueAgainst }
   from "./technique-use.mjs";
@@ -870,14 +870,15 @@ export function priceShort(actor, maneuver, declared, price, modifierKi = Number
     const inKi = Math.min(need, wager + Math.max(0, Number(modifierKi) || 0));
     const listed = need - inKi;
     const least = maneuver?.attacking ? Math.max(0, attackKiFloor(maneuver, declared, actor) - wager) : listed;
-    const off = Math.min(Math.max(0, listed - least), Math.max(0, -(Number(actor.system.effects?.slots?.["attack.divineKiCost"]?.add) || 0)));
+    const off = divineCostLess(actor, declared.profile, { cost: listed, floor: least });
     const inDivine = listed - off;
     const asked = (id, amount, capacity) => kiPayers(actor, { amount, capacity: perfect ? 0 : capacity }).find(each => each.id === id);
     // The wager's own pool: Ki, or an Adversary's Narrative Stamina and Ki past it.
     const divine = asked("dkp", inDivine, inDivine), ki = asked((declared.wagerPool === "ns") ? "ns" : "ki", inKi, Math.max(0, inKi - beyond) + Math.ceil(inDivine / 2));
     return (divine && !divine.ok && divine.why) || (inKi && ki && !ki.ok && ki.why) || "";
   }
-  const payers = kiPayers(actor, { amount: need, capacity: perfect ? 0 : Math.max(0, need - beyond) });
+  const payers = kiPayers(actor, { amount: need, capacity: perfect ? 0 : Math.max(0, need - beyond),
+    divineLess: maneuver?.attacking ? divineCostLess(actor, declared?.profile, { cost: need, floor: attackKiFloor(maneuver, declared, actor) }) : 0 });
   // The Ki Wager by a chip of its own (the user's, 2026-11-29): where either is Narrative Stamina, the two together as Stamina and Ki.
   const split = declared?.wagerPool && (declared.wagerPool !== (declared.costPool || "ki")) && [declared.costPool, declared.wagerPool].includes("ns");
   const pool = split ? "ns" : declared?.costPool;
@@ -8891,7 +8892,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // An Adversary asked whether its Narrative Stamina pays, and answering no (adversary.mjs asksStamina): paid in Ki alone.
   if (declared && (declared.payStamina === false)) maneuver = { ...maneuver, noStamina: true };
   // Its Minimum Ki Point Cost, for what is taken off it as it is paid.
-  if (maneuver.attacking && declared) maneuver = { ...maneuver, kiFloor: (await import("./maneuvers.mjs")).attackKiFloor(maneuver, declared, actor) };
+  if (maneuver.attacking && declared) {
+    maneuver = { ...maneuver, kiFloor: (await import("./maneuvers.mjs")).attackKiFloor(maneuver, declared, actor), divineProfile: declared.profile };
+  }
   if (!fromStore && !await spendManeuverCost(actor, maneuver, moving.fromSelf)) return false;
   // And God Strike its own price apart: 1/4 of the Profile it applies, in Divine Ki - the attack's given back without it.
   const godPart = crossing ? 0 : godStrikeCost(maneuver, actor);

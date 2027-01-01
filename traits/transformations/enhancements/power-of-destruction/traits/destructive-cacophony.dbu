@@ -1,0 +1,15 @@
+id: power-of-destruction-destructive-cacophony
+name: Destructive Cacophony
+order: 3
+slot: burst
+description: >
+  You force your body to move as you please, wielding the powerful energy of destruction to overwhelm your foes.
+text: >
+  Destructive Cacophony: You force your body to move as you please, wielding the powerful energy of destruction to overwhelm your foes.
+  (1)-[Triggered/Transform]: Enter the Determined State until the end of your turn.
+
+---
+
+# Burst Limit: the Determined State till the end of your turn.
+[triggered/transform, 1/encounter, effect 1]
+enterState(determined, 1, turn);

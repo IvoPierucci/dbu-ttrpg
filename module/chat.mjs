@@ -1,6 +1,6 @@
 import { holdBy, holdersOf, holdersWith, holdersWithout } from "./holders.mjs";
 import { deletionsAsKeys, deletionsAsOperators, unset } from "./deletions.mjs";
-import { applyFeature, charactersBeside, collisionDamageToFeature, coverCaughtBy, damageFeature, featureOutcome, featuresBeside, isFeatureToken, targetedFeatures }
+import { applyFeature, charactersBeside, collisionDamageToFeature, coverCaughtBy, damageFeature, destroyFeature, featureOutcome, featureReading, featuresBeside, isFeatureToken, targetedFeatures }
   from "./feature-tokens.mjs";
 import { unitedPending, unitedStrikeParts, unitedWoundParts, withJoiner } from "./united-attack.mjs";
 import { commandedNow, isCharacter, isMinion, isVehicle, typicalMinion } from "./actor-types.mjs";
@@ -28,7 +28,7 @@ import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, b
   recordedLabel, weaponHit, wieldedWeapons } from "./gear.mjs";
 import { clocksSpent, clocksAbout, EDGES, KINDS, clockOff, endedBy, lasting, untilNextTurnEnds } from "./durations.mjs";
 import { actorsIn, applyZone, mayApplyZone, middleSquare, openZone, pickSquare, sphereSquares, squaresFrom, tokenSquares, zonesOpen, magnitudeStep } from "./zones.mjs";
-import { adjacent, areAllies, areOpponents, masterOf, minionsOf, opponentsOnScene, withinSquares } from "./allies.mjs";
+import { adjacent, areAllies, areOpponents, isFocusOf, masterOf, minionsOf, opponentsOnScene, withinSquares } from "./allies.mjs";
 import { belowInjured, optionalRule, overkills } from "./optional-rules.mjs";
 import { dimensionalClash } from "./gravity.mjs";
 import { changeLifeforce } from "./planets.mjs";
@@ -15578,6 +15578,10 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   if (combatRoll && ["strike", "dodge"].includes(slot)) {
     minimumNatural = Math.max(Number(minimumNatural) || 0, Number(actor?.system?.effects?.slots?.["strikeDodge.minimumNatural"]?.add) || 0);
   }
+  // And a Wound Roll's.
+  if (combatRoll && (slot === "wound")) {
+    minimumNatural = Math.max(Number(minimumNatural) || 0, Number(actor?.system?.effects?.slots?.["wound.minimumNatural"]?.add) || 0);
+  }
   // A roll already made: Delayed's "keep a record of the Dice Score of your Wound Roll", applied
   // later "against their Soak Value" as it was.
   if (Number.isFinite(fixedTotal)) {
@@ -22184,7 +22188,9 @@ export async function surgingFocus(actor) {
     .map(token => [token.actor.uuid, token.actor])).values()];
   // Set by what put them in it - Tuffle Superiority (4)'s Inferior - and not asked.
   const preset = actor.getFlag?.(SCOPE, "surgingFocusPreset") ?? "";
-  const picked = preset ? preset : (opponents.length === 1) ? opponents[0].uuid : opponents.length
+  // Every Opponent is, for an effect of theirs (isFocusOf): none to pick.
+  const every = actor.system.effects?.slots?.["surging.everyFocus"] === true;
+  const picked = preset ? preset : every ? "" : (opponents.length === 1) ? opponents[0].uuid : opponents.length
     ? await askPlayerChoice(actor, `${actor.name}: Surging - your Focus`, opponents.map(each => ({ value: each.uuid, label: each.name })))
     : "";
   // Its second effect ignored by what put them in it (enterSurgingSpared): said here, or the Focus asked would clear it.
@@ -36361,7 +36367,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
   const fromStore = (paysLife && price) ? await payFromStore(actor, maneuver, declared, price) : false;
   if (fromStore === null) return;
   // With its Minimum Ki Point Cost, for what is taken off it as it is paid - a Reflect's price is its own.
-  if (declared && !reflecting) maneuver = { ...maneuver, kiFloor: (await import("./maneuvers.mjs")).attackKiFloor(maneuver, declared, actor) };
+  if (declared && !reflecting) maneuver = { ...maneuver, kiFloor: (await import("./maneuvers.mjs")).attackKiFloor(maneuver, declared, actor), divineProfile: declared.profile };
   if (price && !fromStore && !await spendManeuverCost(actor, maneuver, price)) return;
   if (paysLife) await spendLifeWager(actor, declared);
   if (declared) declared = { ...declared, paid: paidSince(actor, before) };
@@ -36817,8 +36823,8 @@ export async function postAttack(actor, target, maneuver,
   const vehicleSide = everyone.some(isVehicle)
     ? await (await import("./vehicles.mjs")).vehicleDefences(everyone) : null;
   // Surging (1): "Apply an Energy Charge to all of your Attacking Maneuvers that include your Focus as a target."
-  const focus = ((Number(actor.system.states?.surging) || 0) > 0) ? (actor.getFlag?.(SCOPE, "surgingFocus") ?? "") : "";
-  if (focus && !reflecting && everyone.some(each => each?.uuid === focus)) charges = (Number(charges) || 0) + 1;
+  const surging = (Number(actor.system.states?.surging) || 0) > 0;
+  if (surging && !reflecting && everyone.some(each => isFocusOf(actor, each?.uuid))) charges = (Number(charges) || 0) + 1;
   // Experienced Fighter (2): the attacker's Exploitation Strike or Punishing Blow against one of these, spent on it; each
   // target's Instinct-Driven Dodge against this attacker, spent on it.
   const experienced = reflecting ? null : await spendReadied(actor, everyone, ["strike", "punish"]);
@@ -39561,8 +39567,7 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
   if (await asked("suitCharge")) charges += 1;
   charges += (Number(declared.tensionCharges) || 0) + (declared.revengeCharge ? 1 : 0) + (Number(declared.overwhelm?.lastResource) || 0);
   if (await asked("gambit")) charges += 2;
-  const focus = ((Number(actor.system.states?.surging) || 0) > 0) ? (actor.getFlag?.(SCOPE, "surgingFocus") ?? "") : "";
-  if (focus && everyone.some(each => each?.uuid === focus)) charges += 1;
+  if (((Number(actor.system.states?.surging) || 0) > 0) && everyone.some(each => isFocusOf(actor, each?.uuid))) charges += 1;
   if (await asked("oniCharges")) uncappedCharges += 2;
   if (await asked("beatdown")) uncappedCharges += 2;
   // Experienced Fighter (2): readied against one of these - read, not spent.
@@ -41428,8 +41433,9 @@ async function addAreaTargets(message, attack, attacker) {
   const technique = attack.technique ? { ...attack.technique, bonusCharges: bonuses,
     targetsCount: attackTargets(attack).length + added.length } : attack.technique;
   // Surging (1): "an Energy Charge to all of your Attacking Maneuvers that include your Focus as a target" - caught by it, included.
-  const focus = (attacker && !attack.reflected && ((Number(attacker.system.states?.surging) || 0) > 0)) ? (attacker.getFlag?.(SCOPE, "surgingFocus") ?? "") : "";
-  if (focus && added.some(entry => entry.uuid === focus)) energyCharges = chargesHeld(attack, energyCharges + 1);
+  const surging = attacker && !attack.reflected && ((Number(attacker.system.states?.surging) || 0) > 0);
+  // Once an attack: not where one it targeted already is a Focus too (every Opponent - isFocusOf).
+  if (surging && added.some(entry => isFocusOf(attacker, entry.uuid)) && !attackTargets(attack).some(entry => isFocusOf(attacker, entry.uuid))) energyCharges = chargesHeld(attack, energyCharges + 1);
 
   await requestEdit(message, {
     type: "attack",
@@ -47070,6 +47076,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     if (landed && areOpponents(armsUser, target)) {
       await answerFor(armsUser, "damaged-opponent", { targetUuid: target.uuid, ...(effectSignature(fromUuidSync(attack.attackerUuid ?? ""), attack) ? { bySignature: true } : {}),
         ...(knockedFor ? { knocked: true } : {}),
+        ...(await firstDamagedBy(armsUser, message) ? { firstOfAttack: true } : {}),
         ...(attack.madeThrough ? { madeThrough: attack.madeThrough } : {}) });
     }
     // Genetic Focus: Demon (5): an Adaptation Point for a Clash at them, asked, once a Round.
@@ -47265,7 +47272,13 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     }
     if (landedHere && riders.squareQuality && !attackArea(attack)) await applySquareQuality(target, riders.squareQuality, attacker, riders.label);
     // Inflicted by the attacker, as a hit's are - Honorable Demon, Patient Sniper (2) and `inflict-condition` hear them.
+    let eroded = false;
     await inflictedBy(message, attacker, async () => { for (const id of [...new Set([attack.profile, ...extraProfilesOf(attack)].filter(Boolean))]) {
+      // The Destruction Profile's: "Any Damage dealt by this Attacking Maneuver also reduces the Maximum Life Points of that Character".
+      if (landedHere && !eroded && PROFILES[id]?.erodesMaxLife) {
+        eroded = true;
+        await erodeMaxLife(message, target, damage, PROFILES[id].label);
+      }
       // The Time Profile's: "If you deal Damage to an Opponent with this Attacking Maneuver".
       if (landedHere && areOpponents(attacker, target)) {
         for (const rider of PROFILES[id]?.onDamage ?? []) {
@@ -51900,6 +51913,16 @@ export async function settleWinEffects(message, clash) {
     if (clash.winEffects.exploitOnLoss) {
       offerExploitTo(message, target, challenger, `${clash.maneuverName} - the Clash was lost`, String(clash.winEffects.exploitOnLoss));
     }
+    // "If you lose, reduce their Life Points by" less: lost by whoever opened it, it costs them that all the same.
+    const less = Math.max(0, Number(clash.winEffects.lifeLossLost) || 0);
+    if (less) {
+      const had = Number(target.system.life?.value) || 0;
+      await reduceLifePoints(target, less, { reason: clash.maneuverName ?? "" });
+      const held = message.getFlag(SCOPE, CLASH_FLAG) ?? clash;
+      await message.setFlag(SCOPE, CLASH_FLAG, { ...held, winEffects: { ...held.winEffects,
+        done: { lifeLost: Math.max(0, had - (Number(target.system.life?.value) || 0)) } } });
+      return settledNote(message, `${target.name} loses ${less} Life Points.`);
+    }
     return settledNote(message, `${target.name} holds.`);
   }
   if (clash.winEffects.tally) return settleTally(message, clash, challenger, target);
@@ -51913,6 +51936,9 @@ export async function settleWinEffects(message, clash) {
   const lifeBefore = Number(target.system.life?.value) || 0;
   const conditionsBefore = Object.fromEntries(conditions.map(key => [key, Number(target.system.conditions?.[key]) || 0]));
   const stateBefore = state ? (Number(target.system.states?.[state]) || 0) : 0;
+  // A Weapon or a piece of Apparel of theirs, destroyed whatever would keep it from it.
+  const destroyed = clash.winEffects.destroys ? await destroyOutright(target, clash.winEffects.destroys) : null;
+  if (destroyed) said.push(`has ${destroyed.name} destroyed`);
   if (lifeLoss > 0) {
     await reduceLifePoints(target, lifeLoss, { reason: clash.maneuverName ?? "" });
     said.push(`loses ${lifeLoss} Life Points`);
@@ -51949,6 +51975,7 @@ export async function settleWinEffects(message, clash) {
   const keeper = (until === "none") ? null : (until === "their-end") ? target : challenger;
   const kept = {
     lifeLost: Math.max(0, lifeBefore - (Number(target.system.life?.value) || 0)),
+    ...(destroyed ? { destroyed: destroyed.was } : {}),
     conditions: Object.fromEntries(conditions.map(key => [key, Math.max(0, (Number(target.system.conditions?.[key]) || 0) - conditionsBefore[key])])),
     clockOn: keeper?.uuid ?? "", source: source || clash.maneuverName || "",
     hold: Boolean(clash.winEffects.hold), state: (state && ((Number(target.system.states?.[state]) || 0) > stateBefore)) ? state : ""
@@ -51965,6 +51992,8 @@ export async function settleWinEffects(message, clash) {
  */
 export async function undoWinEffects(message, clash, undo, done, challenger, target) {
   if (undo !== "challenger") {
+    // What losing it cost them (`lifeLossLost`), given back.
+    if ((Number(done?.lifeLost) || 0) > 0) await requestActorUpdate(target, { "system.life.value": (Number(target.system.life?.value) || 0) + done.lifeLost });
     if (clash.winEffects?.exploitOnLoss) await settledNote(message, `Rerolled - ${challenger.name} wins it now: the Exploit offered on losing no longer stands (the table's).`);
     return;
   }
@@ -51974,6 +52003,7 @@ export async function undoWinEffects(message, clash, undo, done, challenger, tar
   if (done.lifeLost > 0) {
     await requestActorUpdate(target, { "system.life.value": (Number(target.system.life?.value) || 0) + done.lifeLost });
   }
+  if (done.destroyed?.length) await requestActorUpdate(target, { items: done.destroyed });
   const { setCondition } = await import("./conditions.mjs");
   const { KINDS } = await import("./durations.mjs");
   const keeper = done.clockOn ? fromUuidSync(done.clockOn) : null;
@@ -52371,6 +52401,115 @@ export async function timeSeal(actor) {
       saves: ["cognitive"], defenderSaves: ["impulsive", "corporeal", "cognitive", "morale"],
       winEffects: { applied: false, tally: { key, of: 3, condition: "slowed", source: "Time Seal" } } });
   }
+}
+
+/** The first Opponent this attack dealt Damage to, for an effect of its maker's that answers it once an attack (`damagedOpponent.first`, `firstDamaged`). */
+async function firstDamagedBy(actor, message) {
+  if (actor?.system?.effects?.slots?.["damagedOpponent.first"] !== true) return false;
+  if (actor.getFlag?.(SCOPE, "damagedByAttack") === message.id) return false;
+  await requestActorUpdate(actor, { [`flags.${SCOPE}.damagedByAttack`]: message.id });
+  return true;
+}
+
+/**
+ * The Destruction Profile's: "Any Damage dealt by this Attacking Maneuver also reduces the Maximum Life Points of that Character for the remainder of the
+ * Combat Encounter. If a Character's Maximum Life Points are reduced to 0, they are erased from existence." Kept as Life Eroded, a mark of so many
+ * stacks; erased, said - the token is the GM's to take off.
+ */
+export async function erodeMaxLife(message, target, damage, source) {
+  const by = Math.floor(Math.max(0, Number(damage) || 0));
+  if (!by || !isCharacter(target)) return;
+  const gone = (Number(target.system.life?.max) || 0) <= by;
+  const held = Number(target.system.conditions?.["life-eroded"]) || 0;
+  const { setCondition } = await import("./conditions.mjs");
+  if (await setCondition(target, "life-eroded", held + by) === false) return;
+  // One clock for all of it: an amount, gone whole.
+  if (!held) await lasting(target, { kind: KINDS.CONDITION, key: "life-eroded", edge: EDGES.ENCOUNTER, source });
+  if (gone) await settledNote(message, `${target.name}'s Maximum Life Points are reduced to 0: erased from existence.`);
+}
+
+/**
+ * A Weapon or a piece of Apparel destroyed, "bypassing any usual requirements" - one that is Unbreakable too: out of hand, or off. A Shifting Buddy's
+ * Weapon takes its Buddy with it, as any blow that breaks it (gear.mjs damageWeapon). Its name, and what puts it back where the Clash turns.
+ */
+async function destroyOutright(owner, itemId) {
+  const item = owner?.items?.get(itemId);
+  if (!item) return null;
+  const { brokenChanges } = await import("./gear.mjs");
+  const buddy = item.system.crafted?.fromBuddy ? owner.items.get(item.system.crafted.fromBuddy) : null;
+  const changes = [{ _id: item.id, ...brokenChanges(item, getTrait), "system.equipped": false, ...((item.system.crafted?.kind === "apparel") ? { "system.layer": "" } : {}) },
+    ...(buddy ? [{ _id: buddy.id, "system.buddy.destroyed": true, "system.buddy.active": false }] : [])];
+  const was = changes.map(change => Object.fromEntries(Object.keys(change).map(key => [key, (key === "_id") ? change._id
+    : foundry.utils.getProperty(owner.items.get(change._id), key)])));
+  await requestActorUpdate(owner, { items: changes });
+  return { name: item.name, was };
+}
+
+/** Hakai's Character: "who has a lower base Tier of Power than you and is below the Injured Health Threshold" - that, whatever theirs, 2+ lower. Why not, or "". */
+export function whyNotErased(actor, target) {
+  const lower = (Number(actor?.system?.baseTierOfPower) || 1) - (Number(target?.system?.baseTierOfPower) || 1);
+  if (lower < 1) return "their base Tier of Power is not lower than yours";
+  if ((lower < 2) && !["injured", "critical"].includes(target.system.threshold?.key)) return "not below the Injured Health Threshold";
+  return "";
+}
+
+/**
+ * Hakai: "You may either" - a Feature destroyed, with a Clash (Cognitive/Impulsive) against all Characters within a Sphere AoE of it (a Standard one, as
+ * any that names no size), 3x its Hardness Value of Life Points won and its Hardness Value lost; an Item nobody else holds (the table's: said); a
+ * Weapon or piece of Apparel another has equipped, a Clash, won that Item destroyed and 2x your Might of their Life Points; or, once an Encounter, a
+ * Character within a Minor Sphere erased, unless they spend 2 Karma Points. What is targeted decides which are offered.
+ */
+export async function hakai(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const name = getTrait("hakai")?.name ?? "Hakai";
+  const aimed = Array.from(game.user?.targets ?? []);
+  const feature = aimed.map(token => token.document).find(isFeatureToken) ?? null;
+  const other = aimed.map(token => token.actor).find(who => who && isCharacter(who) && (who.uuid !== actor.uuid)) ?? null;
+  const near = who => Boolean(who) && !atLongRange(actor, who);
+  const pieces = near(other) ? Array.from(other.items ?? []).filter(item => (item.type === "gear") && item.system?.equipped && !item.system.crafted?.destroyed
+    && ["weapon", "apparel"].includes(item.system.crafted?.kind)) : [];
+  const encounter = game.combat?.id ?? "none";
+  const why = !other ? "" : (actor.getFlag?.(SCOPE, "erasedEncounter") === encounter) ? "once per Combat Encounter"
+    : !withinSquares(actor, other, 0) ? `${other.name} is not within a Minor Sphere` : whyNotErased(actor, other);
+  const options = [
+    ...(feature && near(feature.actor) ? [{ value: "feature", label: `Destroy ${feature.name}` }] : []),
+    ...pieces.map(item => ({ value: `piece:${item.id}`, label: `Destroy ${other.name}'s ${item.name}` })),
+    ...(other && !why ? [{ value: "erase", label: `Erase ${other.name} (1/Encounter)` }] : []),
+    { value: "item", label: "Destroy an Item nobody else holds" },
+    { value: "no", label: "Cancel" }
+  ];
+  if (why) ui.notifications.info(`${name}: ${other.name} cannot be erased - ${why}.`);
+  const chosen = await askPlayerChoice(actor, `${actor.name}: ${name}`, options);
+  if (!chosen || (chosen === "no")) return UNSPENT;
+  const note = text => ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(text)}</div>` });
+  const clash = { maneuverName: name, clashLabel: "Clash (Cognitive/Impulsive)", saves: ["cognitive", "impulsive"] };
+  if (chosen === "item") return note(`${actor.name} destroys an Item, even an Unbreakable one.`);
+  if (chosen === "feature") {
+    const { rank } = featureReading(feature.actor.system);
+    // "If it covers multiple Squares, this AoE extends from each occupied Square."
+    const caught = actorsIn(feature.parent, tokenSquares(feature).flatMap(square => sphereSquares(square, "standard")))
+      .filter(who => isCharacter(who) && (who.uuid !== actor.uuid) && !who.system?.defeated);
+    await note(featureOutcome(await destroyFeature(feature)));
+    for (const who of caught) {
+      const worth = hardnessValue(rank, who.system.baseTierOfPower ?? 1);
+      await postSaveClash(actor, who, { ...clash, reason: `${feature.name} destroyed: ${who.name} loses 3x its Hardness Value [${3 * worth}] in Life Points, or ${worth} if the Clash is lost.`,
+        winEffects: { applied: false, lifeLoss: 3 * worth, lifeLossLost: worth } });
+    }
+    return;
+  }
+  if (chosen.startsWith("piece:")) {
+    const item = other.items.get(chosen.slice(6));
+    const loss = 2 * Math.max(0, Number(actor.system.might) || 0);
+    return postSaveClash(actor, other, { ...clash, reason: `Win and ${other.name}'s ${item.name} is destroyed, and they lose 2x your Might [${loss}] in Life Points.`,
+      winEffects: { applied: false, lifeLoss: loss, destroys: item.id } });
+  }
+  await actor.setFlag(SCOPE, "erasedEncounter", encounter);
+  const held = karmaAvailable(other);
+  const answer = (held >= 2) ? await askPlayerChoice(other, `${other.name}: ${name}`, [{ value: "karma", label: `Spend 2 Karma Points (${held} left)` },
+    { value: "erased", label: "Be erased from existence" }], { text: `${actor.name} erases you from existence unless you spend 2 Karma Points to avoid the effect.` }) : "erased";
+  if ((answer === "karma") && await (await import("./karma.mjs")).payKarma(other, 2, name)) return note(`${other.name} spends 2 Karma Points: not erased.`);
+  return note((answer === "erased") ? `${other.name} is erased from existence.` : `${other.name} is erased from existence unless they spend 2 Karma Points.`);
 }
 
 /** One of a tally's Clashes settled: kept with the others; the last of them gives what they won between them. */

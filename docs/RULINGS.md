@@ -686,6 +686,14 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
     while if you want to enter a lower Stage or Grade of a Transformation, use the Transformation Maneuver as usual"). From True Ultra
     Instinct back to Sign: True left, so every Enhancement, then Sign entered and its Linked enters Autonomous Ultra Instinct again. The
     Transformation window offers the Form in use, picked alone, for it.
+- **Power of Destruction** (the owner's link, 2027-01-01). *My readings, asked of the owner:*
+  - Destroyer's Technique (1)(2)(3) as Autonomous Ultra Instinct's Angelic Technique, the same words.
+  - In the Realm of Destroyers (1), half the Destruction Profile's Ki Point Cost in Divine Ki: never under the attack's Minimum Ki Point Cost, as anything else taken off it. On a Signature
+    Technique, half of what the Profile costs in it.
+  - In the Realm (2), the 2nd effect of Surging ignored: as the Transformation itself is left, too (`ignoresState`, transformations.mjs releaseStates).
+  - Hakai's "Sphere AoE", which names no size, a Standard one; the Hardness Value at the base Tier of Power of who loses the Life Points, as Collision Damage's; you are not among "all Characters".
+  - The Destruction Profile takes the Maximum Life Points once the Damage is settled: the Health Threshold it knocks through is that of the Maximum before. Not with an Absolute Attack's half.
+  - Erased from existence: said on a note, as Zen-O's - the token is the GM's to take off.
 - **A Technique used through a Duel or a United Attack is used** (the owner's, 2026-12-21): Sign of Mastery (4)'s "If you use your Favored
   Technique" ignores a Disadvantage there too, the one that keeps it from being used included.
 - **Concentration does not keep a Technique out of a Duel** (the owner's, 2026-12-26): it bars the Signature Technique Maneuver alone ("through the

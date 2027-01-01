@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22, Brilliant Evolution, Formation, Demon God and the seven the Evolved Stages waited on 2026-12-23)", files.length, 172);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22, Brilliant Evolution, Formation, Demon God and the seven the Evolved Stages waited on 2026-12-23, Power of Destruction 2027-01-01)", files.length, 173);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1734,6 +1734,59 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes('if (branch.notHit === "offered") add("notHit", "Law-Defying Battle", "Not hit by it instead (once a Round)", () => notHitTaken(message, actor));'),
      UM.includes('declared = { ...declared, autoHit: true, determinedNow: true };'), UM.includes("const annihilating = await grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted);")],
     Array(6).fill(true));
+}
+
+// --- Power of Destruction (dbu-rpg.com/power-of-destruction/, the owner's link, 2027-01-01) --------------------------------------------
+
+{
+  const M = await import(modUrl("maneuvers.mjs")), A = await import(modUrl("allies.mjs")), KP = await import(modUrl("ki-pools.mjs")), CH = await import(modUrl("chat.mjs"));
+  const pod = (mastery = 0) => transformation("power-of-destruction", { active: true, mastery });
+  const ids = mastery => ["destroyers-technique", "in-the-realm-of-destroyers", "destructive-cacophony", ...(mastery > 0 ? ["greater-destroyer"] : []), ...(mastery > 1 ? ["true-destroyer"] : [])];
+  const made = (mastery, beside = [], more = {}) => { const own = pod(mastery); return holding([own, ...beside, ...ids(mastery).map(id => traitItem(own, `power-of-destruction-${id}`))], more); };
+  const alone = made(0), beside = made(1, [transformation("super-saiyan-3", { active: true })]), full = made(2, [], { states: { surging: 1 } });
+  const S = alone.system.effects.slots, B = beside.system.effects.slots, bT = beside.system.baseTierOfPower, file = T.transformationFile("power-of-destruction");
+  check("Destroyer's Technique (2)(3)(4): alone the least Natural Result of a Wound Roll 2, no Combat Rolls, the Destruction Profile; beside Super Saiyan 3 (4+), Mastered once, 5 and Combat Rolls 2(bT)",
+    [Number(S["wound.minimumNatural"]?.add), S["profile.destruction"], Number(B["wound.minimumNatural"]?.add),
+     (B["strike"]?.parts ?? []).filter(part => String(part.source ?? part.sourceName ?? "").includes("Destroyer's Technique")).reduce((sum, part) => sum + (Number(part.value) || 0), 0)],
+    [2, true, 5, 2 * bT]);
+  check("(1) its Stress Test as Autonomous Ultra Instinct's: whole beside another, less 2 a Tier of theirs; (5) Hakai, had outside it too; its Burst, Determined till the end of the turn",
+    [file.stressWhole, Number(file.stressLessPerTier), String(getTrait("power-of-destruction-destroyers-technique").grantsUnique), [].concat(getTrait("power-of-destruction-destroyers-technique").permanent).join(),
+     getTrait("power-of-destruction-destructive-cacophony").script.includes("enterState(determined, 1, turn);")], [true, 2, "hakai", "1,5", true]);
+  const P = M.PROFILES.destruction;
+  check("the Destruction Profile: all Foundations, Lethal, 10(T), an Energy Charge, given by an effect alone", [P.foundations.length, P.damageCategory, P.kiCostPerTier, P.grantsEnergyCharge, P.accessSlot,
+    M.profileOpen(alone, "destruction"), M.profileOpen(holding([]), "destruction")], [3, "lethal", 10, 1, "profile.destruction", true, false]);
+  // In the Realm (1): half of the Profile's Ki Point Cost in Divine Ki, never under the attack's Minimum.
+  const listed = M.profileListedKiCost("destruction", alone);
+  check("In the Realm (1): paid in Divine Ki, half of the Destruction Profile's Ki Point Cost; another's whole; never under the Minimum, Ki Wager apart; and the chip asks for the half",
+    [M.divineCostLess(alone, "destruction") * 2 === listed, M.divineCostLess(alone, "beam"), M.divineCostLess(holding([]), "destruction"),
+     M.divineCostLess(alone, "destruction", { cost: listed - 4, floor: listed / 2 }) === (listed / 2) - 4,
+     KP.kiPayers({ system: { ki: { value: 0 }, capacity: { remaining: 99 }, divineKi: { active: true, value: 6 } } }, { amount: 10, divineLess: 5 }).find(each => each.id === "dkp").ok,
+     KP.kiPayers({ system: { ki: { value: 0 }, capacity: { remaining: 99 }, divineKi: { active: true, value: 6 } } }, { amount: 10 }).find(each => each.id === "dkp").ok],
+    [true, 0, 0, true, true, false]);
+  // Greater Destroyer (2): every Opponent the Focus, for the Surging State alone.
+  const foe = { uuid: "Actor.foe", name: "Foe", type: "character", system: {} }, was = { from: globalThis.fromUuidSync, game: globalThis.game };
+  globalThis.fromUuidSync = uuid => (uuid === foe.uuid) ? foe : null;
+  globalThis.game = { ...was.game, user: { targets: [] } };
+  try {
+    const attack = { attacking: true };
+    check("Greater Destroyer (2): any Opponent is your Focus; without it only the one picked", [A.isFocusOf(full, foe.uuid), A.isFocusOf(alone, foe.uuid), A.isFocusOf(full, full.uuid),
+      M.whyNotFocus(full, attack, { profile: "simple" }, foe)], [true, false, false, ""]);
+  } finally { globalThis.fromUuidSync = was.from; globalThis.game = was.game; }
+  const aspects = mastery => T.aspectsOf(made(mastery).items[0]).map(aspect => aspect.id);
+  check("its Masteries: Straining lost, then Natural; a Wound's least 3; Ki Points once an attack", [aspects(0).includes("straining"), aspects(1).includes("straining"), aspects(2).includes("natural"),
+    Number(full.system.effects.slots["wound.minimumNatural"]?.add), full.system.effects.slots["damagedOpponent.first"],
+    getTrait("power-of-destruction-true-destroyer").script.includes("requires firstDamaged;")], [true, false, true, 3, true, true]);
+  // Maximum Life Points taken: off the Maximum as it is, a Minion's too (its own was divided by 4 with the rest).
+  const lost = amount => holding([], { conditions: amount ? { "life-eroded": amount } : {} }).system.life.max;
+  check("Life Eroded: so many Maximum Life Points less, 1 at least", [lost(0) - lost(7), lost(99999)], [7, 1]);
+  const at = (base, key) => ({ system: { baseTierOfPower: base, threshold: { key } } });
+  check("Hakai's Character: a lower base Tier of Power and below the Injured Threshold - 2 lower, whatever theirs",
+    [[5, "critical"], [4, "bruised"], [4, "injured"], [3, "healthy"]].map(([base, key]) => CH.whyNotErased(at(5, "healthy"), at(base, key)) === ""), [false, false, true, true]);
+  const text = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
+  check("wired: the least Wound, the Maximum Life Points, the Clash lost that still costs, the piece destroyed and put back, the Ki Points' first Opponent",
+    [text.includes('actor?.system?.effects?.slots?.["wound.minimumNatural"]?.add'), text.includes("if (landedHere && !eroded && PROFILES[id]?.erodesMaxLife) {"),
+     text.includes("const less = Math.max(0, Number(clash.winEffects.lifeLossLost) || 0);"), text.includes("if (done.destroyed?.length) await requestActorUpdate(target, { items: done.destroyed });"),
+     text.includes("...(await firstDamagedBy(armsUser, message) ? { firstOfAttack: true } : {}),")], Array(5).fill(true));
 }
 
 // --- Ultra Instinct "Sign" and "Complete" (dbu-rpg.com/ultra-instinct/, the user's link, 2026-12-19) ----------------------------------

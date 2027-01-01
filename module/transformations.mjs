@@ -2459,7 +2459,12 @@ export async function releaseStates(actor) {
   const gone = held.filter(entry => (entry.kind === "state") && entry.transformation && !using.has(entry.transformation));
   if (!gone.length) return [];
   await actor.update({ "system.timed": held.filter(entry => !gone.includes(entry)) });
-  const { lowerState } = await import("./conditions.mjs");
+  const { lowerState, stateSumOf } = await import("./conditions.mjs");
+  // "Ignore the 2nd effect of the Surging State" of the Transformation left: the State left with it is left so too, no longer in use as it is asked.
+  const spared = gone.filter(entry => (entry.key === "surging") && ignoredWith(actor, entry.transformation, "surging 2"));
+  if (spared.length && (stateSumOf(actor, "surging") <= gone.filter(entry => entry.key === "surging").reduce((sum, entry) => sum + Math.max(1, Number(entry.levels) || 1), 0))) {
+    await actor.update({ "flags.dbu-ttrpg.surgingSpared": true });
+  }
   for (const entry of gone) await lowerState(actor, entry.key, Math.max(1, Number(entry.levels) || 1));
   return gone.map(entry => ({ ...entry }));
 }
@@ -3537,6 +3542,15 @@ useTransformationQuestion("ignoresAspect", (actor, id) => aspectIgnoredForNow(ac
     return said.split(",").map(aspectId).includes(aspectId(id)) && (!when || headerCondition(owner, fileOf(owner), {}, when));
   });
 }));
+// Whether one of that Transformation's own Traits ignores it, in use or just left (`surging 2` - releaseStates).
+function ignoredWith(actor, itemId, wanted) {
+  const owner = actor?.items?.get?.(itemId) ?? null;
+  return Boolean(owner) && Array.from(actor.items).some(each => (each.type === "racial") && (each.system?.transformation === itemId)
+    && headerEntries(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.ignoresState).some(entry => {
+      const [said, when = ""] = entry.split(/\s+if\s+/i);
+      return said.split(",").some(one => one.trim().toLowerCase() === wanted) && (!when || headerCondition(owner, fileOf(owner), {}, when));
+    }));
+}
 // "Ignore the 2nd effect of the Surging State", "Ignore the effects of the Impaired Combat Condition" - `ignoresState: surging 2, berserk 1`,
 // `ignoresCondition: impaired` on a Trait or Talent that applies (a Trait's [Acclimated] part: "... if original mastered"): the State's and the
 // Condition's own script asks.
