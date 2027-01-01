@@ -42741,6 +42741,8 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
     : worth.filter(each => each > beatable).length;
 
   // Hostile Chase: "a Botch Result on any Strike Roll made for this Attacking Maneuver" - these too, once an attack.
+  // Read again, past what each roll asked: what others put on the card meanwhile stands.
+  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const chased = rolls.some(roll => roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase") && !attack.hostileChased;
   const counted = await againCounted(attacker, attack, rolls);
   requestEdit(message, {

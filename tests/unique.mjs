@@ -826,6 +826,17 @@ const check = (label, actual, expected) => {
      { "system.life.value": 50, "system.ki.value": 30 }, true, null, true, true, true]);
 }
 
+// --- "Spend 3(T) Ki Points" in an effect that is a Maneuver here: no Ki Point Cost (the owner's ruling of 2026-12-27; the review, 2027-01-01) ---
+{
+  const { loadManeuvers, getManeuver, maneuverKiCost } = await import(modUrl("maneuvers.mjs"));
+  await loadManeuvers();
+  const spender = { system: { tierOfPower: 4, baseTierOfPower: 2, kiCostTier: 2, effects: { slots: { "maneuvers.kiCost": { add: -2, multiply: 1, set: null, min: null, max: null, clamp: null, parts: [] }, "godManeuvers.kiCost": { add: -2, multiply: 1, set: null, min: null, max: null, clamp: null, parts: [] } } } } };
+  const spends = id => maneuverKiCost(getManeuver(id), null, spender);
+  check("what an effect has them spend: at the Tier of Power a Transformation makes, lowered by nothing; a Ki Point Cost as ever",
+    [["experienced-fighter-second-effect", "dissipating-dodge-first-effect", "camouflage-first-effect", "cloaking-system-third-effect", "golden-fruit-first-effect"].map(spends), spends("brood-parent-first-effect")],
+    [[12, 4, 16, 16, 6], 8]);
+}
+
 // --- Racial Factor: Saiyan Ancestry - Dormant Saiya Power -------------------------------------------------------------------
 {
   const { getTrait } = await import(modUrl("effects/traits.mjs"));

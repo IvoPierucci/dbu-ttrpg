@@ -86,7 +86,7 @@ from the file every time, so editing the file reaches existing characters. See `
 
 ### A Maneuver
 `traits/maneuvers/<id>.dbu`, with `type:`, `actionCost:`, `kiCost...`, `usageLimit:`, and `special: true` for a
-Special Maneuver.
+Special Maneuver. An effect that has you "spend x Ki Points", made a Maneuver of: `kiSpent: true` too (no Ki Point Cost: nothing lowers it).
 
 ### A Transformation
 - **One folder per Transformation:** `traits/transformations/<awakenings|enhancements|forms/alternate|forms/legendary|evolved>/<id>/`.

@@ -299,9 +299,10 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2027-01-01 (Ivo's Claude, the review's chat):** a review of 48726097..0.3.88, two passes: each change against its text, then who else reads or calls it. For whoever writes code: what of an
+- **2027-01-01 (Ivo's Claude, the review's chat):** a review of 48726097..0.3.88, four passes: each change against its text, who else reads or calls it, how it is paid and given back, and the
+  owner's answers of 2026-12-27 where else they apply. For whoever writes code: what of an
   attack's price is no Ki Point Cost is `apartFromKiCost(declared)` (the wager in Ki, `wagerPaidInKi`, and `kiSpent`), never `kiWager` by itself; `asAllOut` is asked again once the price is
-  settled; `pilotedVehicle` (vehicle-crew.mjs) and `pilotedBy` (vehicles.mjs) are the same question, changed together. Headless only, nothing tried in Foundry or the simulator.
+  settled; an effect's "spend x Ki Points" made a Maneuver says `kiSpent: true` in its file; `pilotedVehicle` (vehicle-crew.mjs) and `pilotedBy` (vehicles.mjs) are the same question, changed together. Headless only, nothing tried in Foundry or the simulator.
 - **2027-01-01 (Ivo's Claude):** in 0.3.88. The Ki Cost Modifications chips (maneuvers.mjs `kiCostModifications`): a new Slot that moves the Ki Point Cost of a whole group goes there too.
   Left to the rows: one Maneuver's, Profile's, Weapon's or Favored Element's own, and the Minimums. Seen on a sheet in the simulator; untested in Foundry.
 - **2027-01-01 (Ivo's Claude):** in 0.3.87. What came up working out Gali's and Sereh's highest rolls by hand: All Out's limit the wager's alone, and its wager shown in the attack window

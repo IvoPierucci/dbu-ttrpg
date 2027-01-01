@@ -5661,12 +5661,19 @@ function surchargeKiCost(maneuver, profileId, actor) {
   return perTier * kiCostTier(actor);
 }
 
+const kiSpentBy = maneuver => getTrait(maneuver?.id ?? "")?.kiSpent === true;
+
 function baseKiCost(maneuver, actor) {
   // "KP Cost: Max Capacity (ignoring any reductions to your Max Capacity)" - its file's `kiCostMaxCapacity`.
   if (actor && (getTrait(uniqueLibraryOf(actor, maneuver) || maneuver.id || "")?.kiCostMaxCapacity === true)) return Number(actor.system?.capacity?.unreduced ?? actor.system?.capacity?.max) || 0;
   // And what each earlier use this Encounter added - Namekian Biology's Healing Surge, 2(bT) more each time.
   const grown = (Number(maneuver.kiCostGrowsPerBaseTier) || 0) * (actor?.system?.baseTierOfPower ?? 1)
     * (actor?.system?.usedManeuvers ?? []).filter(entry => entry === `encounter:${maneuver.id}.grown`).length;
+  // What an effect has them spend, made with a Maneuver here (`kiSpent: true` in its file - Experienced Fighter (2)): no Ki Point Cost, so the Tiers as they are.
+  if (kiSpentBy(maneuver)) {
+    return ((Number(maneuver.kiCostPerTier) || 0) * Math.max(1, Number(actor?.system?.tierOfPower) || 1))
+      + ((Number(maneuver.kiCostPerBaseTier) || 0) * Math.max(1, Number(actor?.system?.baseTierOfPower) || 1));
+  }
   if (maneuver.kiCostPerBaseTier) {
     return (maneuver.kiCostPerBaseTier * (actor?.system?.kiCostBaseTier ?? actor?.system?.baseTierOfPower ?? 1)) + grown;
   }
@@ -6252,6 +6259,8 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
   // applies to attacks in general.
   let cost = applySlot(slots, `${maneuver.id}.kiCost`, base);
   markSlot(`${maneuver.id}.kiCost`, base, maneuver.name);
+  // Spent by an effect, no Ki Point Cost: nothing that changes those changes it.
+  if (kiSpentBy(maneuver)) return Math.max(0, cost);
   // A Unique Ability named by the file it comes from (`time-freeze.kiCost`): its own id is its Item's.
   const library = uniqueLibraryOf(actor, maneuver);
   if (library && (library !== maneuver.id)) {

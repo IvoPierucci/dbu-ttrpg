@@ -3,6 +3,8 @@ name: 2nd effect of Experienced Fighter
 type: instant
 actionCost: 0
 kiCostPerTier: 3
+# "Spend ... Ki Points" in an effect: no Ki Point Cost, so at the Tier of Power as it is and changed by nothing (the owner's, 2026-12-27).
+kiSpent: true
 attacking: false
 requiresTarget: true
 usageLimit: 1/round

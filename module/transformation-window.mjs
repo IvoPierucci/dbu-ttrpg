@@ -304,7 +304,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     const plural = n => `${n} Action${(n > 1) ? "s" : ""}`;
     // The Maneuver's own price - Divine Pulse's for each Action spent - in what pays it (a God Maneuver's Divine Ki).
     const choice = current();
-    const price = (Number(choice.price) || 0) * (choice.perAction ? state.actions : 1);
+    const price = Number(choice.prices?.[state.actions - 1] ?? ((Number(choice.price) || 0) * (choice.perAction ? state.actions : 1))) || 0;
     const cost = price ? ` · ${choice.pool} Cost <b>${price}</b>` : "";
     if (state.byName) return `<b>${plural(state.actions)}</b>${cost} · ${esc(state.name || "a Transformation by name")}`;
     if (!now) return `<b>${plural(state.actions)}</b>${cost} · nothing chosen yet.`;

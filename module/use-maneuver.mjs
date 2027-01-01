@@ -172,6 +172,8 @@ async function transformingChoices(actor, current) {
     return { itemId, maneuver: def, name: def.name, blocked, least, most,
       limit: def.usageLimit ? `${def.usageLimit.amount}/${def.usageLimit.per === "round" ? "Round" : "Encounter"}` : "",
       usesLeft: Number.isFinite(left) ? left : null, price: maneuverKiCost(def, null, actor), perAction: Boolean(def.kiPerAction),
+      // For each number of Actions it may be made with, as it will be paid (kiCostForActions).
+      ...(def.kiPerAction ? { prices: Array.from({ length: most }, (_, n) => kiCostForActions(def, null, actor, n + 1)) } : {}),
       pool: def.godManeuver ? "Divine Ki Point" : "Ki Point", stressPerAction: Number(def.stressPerAction) || 0, noStressTest: Boolean(def.noStressTest),
       entersAspect: String(file.entersAspect ?? ""), text: String(file.text ?? "").trim() };
   }

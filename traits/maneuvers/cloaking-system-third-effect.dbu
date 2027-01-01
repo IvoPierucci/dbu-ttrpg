@@ -3,6 +3,8 @@ name: Cloaking System
 type: standard
 actionCost: 1
 kiCostPerBaseTier: 8
+# "Spend ... Ki Points" in an effect: no Ki Point Cost, so at the Tier of Power as it is and changed by nothing (the owner's, 2026-12-27).
+kiSpent: true
 attacking: false
 requiresTarget: false
 usageLimit: 1/round

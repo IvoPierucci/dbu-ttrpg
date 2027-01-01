@@ -160,6 +160,8 @@ const { getTrait } = await import(modUrl("effects/traits.mjs"));
   check("asked for as the first was: its own outcomes answered, a Critical regardless of the Natural Result", [CHAT.includes("rules: { outcomes: true, forceCritical: Boolean(attack?.profileCritical),"),
     CHAT.includes('if (combatRoll && outcomes && (outcome === "critical")) {'), (CHAT.match(/await againCounted\(attacker, attack, /g) ?? []).length], [true, true, 4]);
   // Dead-Link on one of Combination's (the review, 2027-01-01): each of its two dice answered a Botch of its own.
+  check("Combination's additional Strikes written on the card as it is after them, not as it was before",
+    source(CHAT, "rollFollowUpStrikes").indexOf("attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;") > source(CHAT, "rollFollowUpStrikes").indexOf("rolls.push("), true);
   check("one Strike Roll with Dead-Link: rolled twice by rollSide, answered once", CHAT.includes('rolls.push(await rollSide(attacker, parts(), { ...options, ...(deadLink ? { linked: "low" } : {}) }));'), true);
 }
 

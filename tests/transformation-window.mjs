@@ -282,7 +282,7 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
     limit: "", usesLeft: null, price: 0, perAction: false, pool: "Ki Point", stressPerAction: Number(M.getManeuver(id).stressPerAction) || 0,
     noStressTest: Boolean(M.getManeuver(id).noStressTest), entersAspect: String(M.getManeuver(id).entersAspect ?? ""),
     text: String(M.getManeuver(id).text ?? "").trim(), ...extra });
-  const choices = [choice("transformation"), choice("divine-pulse", { most: 2, price: 4, perAction: true, pool: "Divine Ki Point", limit: "1/Round", usesLeft: 1 }),
+  const choices = [choice("transformation"), choice("divine-pulse", { most: 2, price: 4, prices: [4, 7], perAction: true, pool: "Divine Ki Point", limit: "1/Round", usesLeft: 1 }),
     choice("holy-transformation", { blocked: "no uses left this encounter" })];
   script = [{ click: ss2.id }, { field: "man", value: "m-divine-pulse" }, { click: "actions:1" }, { click: "actions:1" }];
   const answer = await W.transformationWindow(goku, def("transformation"), { rolls: true, choices });
@@ -293,8 +293,8 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
   check("Divine Pulse picked: its Actions beside it, its title, the Stress Bonus 1 lower, 1 Action and its Divine Ki in the footer",
     [seen[2].foot.includes('data-step="actions:1"'), seen[2].title, strip(seen[2].detail).includes("Roll 1d10 + 9 − 1 (Stress Bonus, Divine Pulse: 1 lower for each Action spent)"),
      strip(seen[2].cost).startsWith("1 Action · Divine Ki Point Cost 4")], [true, "Goku - Divine Pulse", true, true]);
-  check("2 Actions, no more: 2 lower, its price twice, and what it answers",
-    [strip(seen[4].detail).includes("Roll 1d10 + 9 − 2"), strip(seen[4].cost).startsWith("2 Actions · Divine Ki Point Cost 8"),
+  check("2 Actions, no more: 2 lower, its price as it is paid - what is taken off it, once -, and what it answers",
+    [strip(seen[4].detail).includes("Roll 1d10 + 9 − 2"), strip(seen[4].cost).startsWith("2 Actions · Divine Ki Point Cost 7"),
      answer.maneuverItemId, answer.actionsSpent], [true, true, "m-divine-pulse", 2]);
   check("its hover the Maneuver's own text", seen[2].foot.includes(Handlebars.escapeExpression(String(M.getManeuver("divine-pulse").text).trim())), true);
 }
