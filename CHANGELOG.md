@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.88
+
 - **Ki Cost Modifications** beside the Maneuvers and Unique Abilities tabs' titles: what lowers (blue) or raises (red) the Ki Point Cost of every Maneuver, of the
   Attacking ones, of a Foundation's, of Signature Techniques or of Unique Abilities right now, each effect by name on its hover. The rows' costs have it in them already.
 
