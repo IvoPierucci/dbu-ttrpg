@@ -5,6 +5,12 @@
   <section class="panel">
     <h3 class="panel-title">
       Unique Abilities
+      {{! What changes the Ki Point Cost of whole groups right now (maneuvers.mjs kiCostModifications; the user's, 2027-01-01): read, never taken off again. }}
+      {{#if kiCostMods.unique.length}}
+      <span class="dbu-kicost"><span>Ki Cost Modifications</span><span class="dbu-kicost-chips" data-kicost-chips>
+        {{#each kiCostMods.unique as |chip|}}<span class="dbu-kicost-chip {{chip.tone}}" data-tooltip-html="{{chip.tip}}">{{chip.label}}: <b>{{chip.value}}</b></span>{{/each}}
+      </span></span>
+      {{/if}}
       <button type="button" class="edit-toggle" data-action="addUniqueAbility"
               data-tooltip="A published Unique Ability: its type and Restrictions asked">Add Unique Ability</button>
     </h3>

@@ -6482,6 +6482,54 @@ export function kiCostTip(maneuver, declared, actor) {
 }
 
 /**
+ * What changes the Ki Point Cost of a whole group of Maneuvers right now, for the chips beside the Maneuvers and Unique Abilities tabs' titles (the user's,
+ * 2027-01-01): "All" wherever something changes every Maneuver; each other group only with something of its own, its number the whole of what it pays more or less,
+ * "All" in it. What changes one Maneuver, Profile or Weapon alone stays on its row, whose cost has all of this in it already - these are only to be read.
+ */
+export function kiCostModifications(actor) {
+  const slots = actor?.system?.effects?.slots ?? {};
+  const own = (...keys) => keys.flatMap(key => {
+    const slot = slots[key];
+    if (!slot) return [];
+    const named = (slot.parts ?? []).filter(part => Number.isFinite(Number(part.value)));
+    const adds = named.filter(part => (part.op === "add") && Number(part.value)).map(part => ({ label: part.source, value: Number(part.value), written: part.written }));
+    const rest = (Number(slot.add) || 0) - adds.reduce((sum, part) => sum + part.value, 0);
+    const times = Number(slot.multiply ?? 1);
+    return [...adds, ...(rest ? [{ label: "Other effects", value: rest }] : []),
+      ...((times !== 1) ? [{ label: [...new Set(named.filter(part => part.op === "multiply").map(part => part.source))].join(", "), times }] : [])];
+  });
+  const again = Number(slots["maneuvers.kiCost.times"]?.add) || 0;
+  const all = [...own("maneuvers.kiCost"),
+    ...(actor?.getFlag?.("dbu-ttrpg", "frozenTurn")?.straining ? [{ label: "Straining Time Freeze", value: 2 * kiCostTier(actor), written: "+2(T)" }] : []),
+    ...(again ? [{ label: [...new Set((slots["maneuvers.kiCost.times"].parts ?? []).map(part => part.source).filter(Boolean))].join(", ") || "Ki Point Cost Multiplier",
+      times: 1 + again }] : [])];
+  const chip = (label, mine, parts = [...all, ...mine]) => {
+    if (!mine.length) return null;
+    const add = Math.floor(parts.reduce((sum, part) => sum + (part.value ?? 0), 0));
+    const times = Number(parts.reduce((by, part) => by * (part.times ?? 1), 1).toFixed(3));
+    const value = [(add || (times === 1)) ? `${(add > 0) ? "+" : (add < 0) ? "\u2212" : ""}${Math.abs(add)}` : "", (times !== 1) ? `\u00d7${times}` : ""].filter(Boolean).join(" ");
+    const lines = parts.map(part => (part.times === undefined) ? partLine(part)
+      : { ...partLine({ label: part.label, value: 0, written: "" }), shown: `\u00d7${part.times}` });
+    return { label, value, tone: ((add > 0) || (!add && (times > 1))) ? "more" : (add || (times !== 1)) ? "less" : "", tip: breakdownTable(lines, value.replace("\u2212", "-")) };
+  };
+  const attacking = own("attack.kiCost", "attack.kiCost.uncapped");
+  const signature = own("signature.kiCost");
+  const under = (label, mine, ...beneath) => chip(label, mine, [...all, ...beneath.flat(), ...mine]);
+  const unique = own("unique.kiCost"), technical = own("unique.technical.kiCost"), magical = own("unique.magical.kiCost");
+  const same = JSON.stringify(technical) === JSON.stringify(magical);
+  return {
+    maneuvers: [chip("All", all, all), chip("Attacking", attacking),
+      ...FOUNDATION_KEYS.map(([key, label]) => under(label, own(`attack.kiCost.${key}`), attacking)),
+      under("Signature", signature, attacking),
+      ...FOUNDATION_KEYS.map(([key, label]) => under(`${label} Signature`, own(`signature.kiCost.${key}`), attacking, own(`attack.kiCost.${key}`), signature)),
+      chip("God Maneuvers", own("godManeuvers.kiCost"))].filter(Boolean),
+    unique: [chip("All", all, all), ...(same ? [chip("Unique Abilities", [...unique, ...technical])]
+      : [chip("Technical", [...unique, ...technical]), chip("Magical", [...unique, ...magical])])].filter(Boolean)
+  };
+}
+const FOUNDATION_KEYS = [["physical", "Physical"], ["energy", "Energy"], ["magic", "Magic"]];
+
+/**
  * What may be made where an effect has them use the Power Up, beside it: a Maneuver "considered the Power Up Maneuver for any effects"
  * (`asPowerUp` - Divine Flame), open to them, with a use left and its Cost held (the owner's, 2026-12-25).
  */

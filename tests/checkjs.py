@@ -199,7 +199,7 @@ parseFloat isNaN setTimeout clearTimeout requestAnimationFrame Intl Proxy Reflec
 BigInt WeakMap WeakSet ArrayBuffer Uint8Array TextEncoder TextDecoder URL Blob
 FormData fetch FilePicker DragDrop TextEditor Token TokenDocument Scene User Folder
 CompendiumCollection Collection HTMLElement Event CustomEvent AbortController
-localStorage structuredClone globalThis process Intl encodeURIComponent
+localStorage ResizeObserver structuredClone globalThis process Intl encodeURIComponent
 decodeURIComponent
 """.split())
 

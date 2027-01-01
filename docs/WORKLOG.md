@@ -299,6 +299,8 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2027-01-01 (Ivo's Claude):** the Ki Cost Modifications chips (maneuvers.mjs `kiCostModifications`): a new Slot that moves the Ki Point Cost of a whole group goes there too.
+  Left to the rows: one Maneuver's, Profile's, Weapon's or Favored Element's own, and the Minimums. Seen on a sheet in the simulator; untested in Foundry.
 - **2027-01-01 (Ivo's Claude):** in 0.3.87. What came up working out Gali's and Sereh's highest rolls by hand: All Out's limit the wager's alone, and its wager shown in the attack window
   (`asAllOut`, `paintAllOut`, `paintLiveCost`); Powered and Complete Annihilation each their own Damage Attribute; an Enhancement kept entering Sign and True Ultra Instinct together
   (`besideLinked`); a Duel's initiator who does not win has used their Technique (`duelInitiatorConcluded`). All Out's window tried in the simulator; none of it in Foundry.

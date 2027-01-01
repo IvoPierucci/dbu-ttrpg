@@ -98,6 +98,7 @@ import {
   whyNotThisFoundation,
   getManeuver,
   maneuverEntry,
+  kiCostModifications,
   maneuverKiCost,
   maneuverUsesLeft,
   recordManeuverType,
@@ -729,13 +730,13 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     combat: { template: "systems/dbu-ttrpg/templates/parts/actor-combat.hbs", scrollable: [""] },
     maneuvers: {
       template: "systems/dbu-ttrpg/templates/parts/actor-maneuvers.hbs",
-      scrollable: [""]
+      scrollable: ["", "[data-kicost-chips]"]
     },
     customBuffs: { template: "systems/dbu-ttrpg/templates/parts/actor-custom-buffs.hbs", scrollable: [""] },
     // A Fusion's own (the user's mockup, 2026-11-16): on a Fusion's sheet only, in its Progression's place.
     fusion: { template: "systems/dbu-ttrpg/templates/parts/actor-fusion.hbs", scrollable: [""] },
     techniques: { template: "systems/dbu-ttrpg/templates/parts/actor-techniques.hbs", scrollable: [""] },
-    uniqueAbilities: { template: "systems/dbu-ttrpg/templates/parts/actor-unique-abilities.hbs", scrollable: [""] },
+    uniqueAbilities: { template: "systems/dbu-ttrpg/templates/parts/actor-unique-abilities.hbs", scrollable: ["", "[data-kicost-chips]"] },
     // The Transformations this character has (transformations.mjs) - the user's approved mockup, 2026-11-16.
     transformations: { template: "systems/dbu-ttrpg/templates/parts/actor-transformations.hbs", scrollable: [""] },
     traits: { template: "systems/dbu-ttrpg/templates/parts/actor-traits.hbs", scrollable: [""] },
@@ -1863,6 +1864,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         name: maneuver.name, img: maneuver.img, shown: !hidden.has(maneuver.itemId) })), outOfSequence: outOfSequenceMode(this.actor),
         instant: instantMode(this.actor) };
     }
+    context.kiCostMods = kiCostModifications(this.actor);
     context.techniques = this._prepareTechniques();
     context.uniqueAbilities = await this.#prepareUniqueAbilities(context.techniques);
     // Progression's one-row table (the user's): the Technique Points left once the Unique Abilities and the Signature
@@ -4264,6 +4266,26 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         search.addEventListener("keydown", event => { if (event.key === "Enter") event.preventDefault(); });
         this.#applyManeuverSearch();
       }
+    }
+
+    // The Ki Cost Modifications beside the Maneuvers and Unique Abilities titles: one line always, moved sideways by the wheel where they do not all fit -
+    // the edge with more past it faded (the user's, 2027-01-01). Watched for its size: a tab not shown has none.
+    for (const chips of this.element.querySelectorAll("[data-kicost-chips]")) {
+      if (chips.dataset.wired) continue;
+      chips.dataset.wired = "true";
+      const fade = () => {
+        const most = chips.scrollWidth - chips.clientWidth;
+        chips.classList.toggle("more-left", chips.scrollLeft > 1);
+        chips.classList.toggle("more-right", chips.scrollLeft < (most - 1));
+      };
+      chips.addEventListener("scroll", fade);
+      chips.addEventListener("wheel", event => {
+        if (chips.scrollWidth <= (chips.clientWidth + 1)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        chips.scrollLeft += event.deltaY || event.deltaX;
+      }, { passive: false });
+      new ResizeObserver(fade).observe(chips);
     }
 
     // Debug's Maneuver Access: its sections, types and search, worked on the page.

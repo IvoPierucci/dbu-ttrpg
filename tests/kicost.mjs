@@ -30,7 +30,7 @@ globalThis.foundry.utils = { ...await import(appUrl("common/utils/_module.mjs"))
 globalThis.ui = { notifications: { warn: () => {}, error: () => {}, info: () => {} } };
 globalThis.Handlebars = { escapeExpression: String };
 
-const { PROFILES, maneuverKiCost, minimumAttackKiCost, profileListedKiCost, profileKiCost } =
+const { PROFILES, kiCostModifications, maneuverKiCost, minimumAttackKiCost, profileListedKiCost, profileKiCost } =
   await import(modUrl("maneuvers.mjs"));
 
 const MANEUVERS = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
@@ -242,6 +242,41 @@ check("and that is the same function the attack is charged with",
   const wrong = Object.keys(PROFILES).filter(id =>
     minimumAttackKiCost(id, fighter(tier)) !== Math.floor(profileListedKiCost(id, fighter(tier)) / 2));
   check("every Profile is floored at half its own listed cost", wrong, []);
+}
+
+// --- The Ki Cost Modifications on the Maneuvers and Unique Abilities titles (the user's, 2027-01-01) ---
+{
+  const off = (value, source, more = {}) => flat({ add: value, parts: [{ op: "add", value, written: "-1(T)", source }], ...more });
+  const shown = (slots, flags = {}) => {
+    const mods = kiCostModifications({ ...fighter(6, slots), getFlag: (scope, key) => flags[key] });
+    return [mods.maneuvers, mods.unique].map(list => list.map(chip => `${chip.label}: ${chip.value}${chip.tone ? ` ${chip.tone}` : ""}`).join(", "));
+  };
+  const slow = { "maneuvers.kiCost": off(-6, "Slow Starter") }, balanced = { "attack.kiCost": off(-6, "Balanced Warrior") };
+  const mass = { "unique.technical.kiCost": off(-12, "Majin Mass-Shift"), "unique.magical.kiCost": off(-12, "Majin Mass-Shift") };
+  check("nothing in force, no chip; All on both tabs; another group only with something of its own, All in its number",
+    [shown({}), shown(slow), shown({ ...slow, ...balanced, ...mass }), shown({ ...balanced, ...mass })],
+    [["", ""], ["All: \u22126 less", "All: \u22126 less"], ["All: \u22126 less, Attacking: \u221212 less", "All: \u22126 less, Unique Abilities: \u221218 less"],
+     ["Attacking: \u22126 less", "Unique Abilities: \u221212 less"]]);
+  check("Technical and Magical apart where they differ, what every Unique Ability has in both; one of them alone, only its chip",
+    [shown({ "unique.kiCost": off(-6, "Bag of Tricks"), "unique.magical.kiCost": off(-12, "God of Magic") })[1], shown({ "unique.magical.kiCost": off(-12, "God of Magic") })[1]],
+    ["Technical: \u22126 less, Magical: \u221218 less", "Magical: \u221212 less"]);
+  check("a Foundation's over the Attacking ones; a Signature Technique's over them, and one of a Foundation's over all three",
+    shown({ ...balanced, "attack.kiCost.physical": off(-6, "Martial Artist"), "signature.kiCost": off(-6, "Technician"), "signature.kiCost.physical": off(-12, "Supreme Fist") })[0],
+    "Attacking: \u22126 less, Physical: \u221212 less, Signature: \u221212 less, Physical Signature: \u221230 less");
+  check("raised, in its own colour; halved, doubled; what cancels out, 0",
+    [shown({ "attack.kiCost": off(12, "Drained") })[0], shown({ "attack.kiCost": flat({ multiply: 0.5, parts: [{ op: "multiply", value: 0.5, source: "Flow" }] }) })[0],
+     shown({ "maneuvers.kiCost.times": off(1, "Custom Buff") })[0], shown({ ...slow, "attack.kiCost": off(6, "Drained") })[0], shown({}, { frozenTurn: { straining: true } })[0]],
+    ["Attacking: +12 more", "Attacking: \u00d70.5 less", "All: \u00d72 more", "All: \u22126 less, Attacking: 0", "All: +12 more"]);
+  // The number is what the price moves by.
+  const both = fighter(6, { ...slow, ...balanced });
+  const plain = { id: "x", attacking: true, kiCost: 60 };
+  check("an attack pays what its chip says", maneuverKiCost(plain, null, both) - maneuverKiCost(plain, null, fighter(6)), -12);
+  const tip = kiCostModifications({ ...both, getFlag: () => undefined }).maneuvers[1].tip;
+  check("its hover: each effect by name, and the whole", ["(Slow Starter)", "(Balanced Warrior)", "[-12]"].every(part => tip.includes(part)), true);
+  const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+  check("on both titles, one line that slides: no bar, kept through a render", [read("templates", "parts", "actor-maneuvers.hbs").includes("kiCostMods.maneuvers"),
+    read("templates", "parts", "actor-unique-abilities.hbs").includes("kiCostMods.unique"), /\.dbu-kicost-chips \{[^}]*overflow-x: auto;[^}]*scrollbar-width: none/.test(read("styles", "dbu-ttrpg.css")),
+    (read("module", "sheets", "actor-character-sheet.mjs").match(/scrollable: \["", "\[data-kicost-chips\]"\]/g) ?? []).length], [true, true, true, 2]);
 }
 
 console.log(`\n${failed} failing`);

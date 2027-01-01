@@ -12,6 +12,12 @@
     <h3 class="panel-title">Maneuvers
       {{#if maneuverManage.outOfSequence.on}}<span class="dbu-mode-word" data-tooltip="The next Standard Maneuver of {{maneuverManage.outOfSequence.actions}} Action(s) or fewer is used out of sequence - Manage">Out of Sequence</span>
       {{else if maneuverManage.instant.on}}<span class="dbu-mode-word" data-tooltip="Your Standard Maneuvers made as Instant Maneuvers - Manage">As Instant</span>{{/if}}
+      {{! What changes the Ki Point Cost of whole groups right now (maneuvers.mjs kiCostModifications; the user's, 2027-01-01): read, never taken off again. }}
+      {{#if kiCostMods.maneuvers.length}}
+      <span class="dbu-kicost"><span>Ki Cost Modifications</span><span class="dbu-kicost-chips" data-kicost-chips>
+        {{#each kiCostMods.maneuvers as |chip|}}<span class="dbu-kicost-chip {{chip.tone}}" data-tooltip-html="{{chip.tip}}">{{chip.label}}: <b>{{chip.value}}</b></span>{{/each}}
+      </span></span>
+      {{/if}}
       {{! Divine Ki pays as any Ki now: chosen on each price's chip (ki-pools.mjs; the user's, 2026-11-28) - no toggle here. }}
     </h3>
     {{! A Maneuver of yours waiting on a choice of its own (maneuver-options.mjs): here, over the tabs - whichever is open, hidden by
