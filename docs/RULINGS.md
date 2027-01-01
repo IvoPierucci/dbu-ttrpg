@@ -922,6 +922,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Copyman (2)**: its Racial Life Modifier never gives Life Points (the owner's, 2026-12-27).
 - **All Out**, "the amount of Ki Points spent cannot exceed your Max Capacity" (the owner's, 2026-12-31): the limit is the Ki Wager's alone - the attack's cost is apart from it, and what an effect adds
   unpaid (Blazing God (2)) is over it. Paid from the pool its chip says, Divine Ki too (maneuvers.mjs `allOutWager`).
+  - Made while Piloting a Vehicle: "set your Capacity to 0" is the Pilot's, the Vehicle's left as it is (the owner's, 2027-01-01). *My reading:* what it wagers is the Vehicle's Ki Points, up to
+    the Vehicle's Max Capacity, as the Vehicle pays its Pilot's attacks.
 - **Critical Wound (1) with Barrier Blow** (the owner's, 2026-12-29): "Roll your Base Die twice for any Wound Roll and use the highest result" goes for the additional Base Die too -
   each of the two is rolled twice, the higher kept (chat.mjs `baseDieFormula`, `woundDice`).
 - **Archetype Focus (2)**: once an attack, however many of its rolls are Critical (the owner's, 2026-12-27).
