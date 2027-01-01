@@ -659,6 +659,10 @@ function given(id, { equipped = true, storedIn = "" } = {}) {
   check("and the Foundation's own where nothing stands in",
     profileWoundParts(attacker, { foundation: "physical", profile: powered[0] })
       .map(part => part.value), [4]);
+  const annihilating = technique => profileWoundParts(attacker, { foundation: "physical", profile: technique.profile ?? powered[0], technique }).map(part => [part.label.replace(/ \(.*/, ""), part.value]);
+  const [one] = annihilating({});
+  check("Powered and Complete Annihilation: the Damage Attribute an additional time for each; either alone, one", [annihilating({ extraDamageAttribute: true }), annihilating({ extraDamageAttribute: true, profile: "simple" }), annihilating({}).length],
+    [[one, ["Complete Annihilation", one[1]]], [["Complete Annihilation", one[1]]], 1]);
 
   // Asked with the declaration, before anything is paid, and backing out stops the attack.
   const at = USE.indexOf("...damageAttributeOffers(Array.from(actor.items ?? []), maneuver),");

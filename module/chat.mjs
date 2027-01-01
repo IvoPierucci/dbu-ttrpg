@@ -42427,9 +42427,9 @@ function profileWoundParts(attacker, attack) {
       // Saibabrute (3)'s, raised.
       + (Number(attacker.system.effects?.slots?.[`damageAttribute.${attack.foundation}`]?.add) || 0);
     const said = own ? own.label : (foundation?.label ?? "");
-    if (profile?.extraDamageAttribute || attack.technique?.extraDamageAttribute) {
-      const source = profile?.extraDamageAttribute ? profile.label : "Complete Annihilation";
-      if (modifier) parts.push({ label: `${source} (${said})`, value: modifier });
+    // Powered's and Complete Annihilation's, each "an additional time" of its own: both where both are on it (found 2026-12-31, one of them lost).
+    for (const source of [profile?.extraDamageAttribute ? profile.label : "", attack.technique?.extraDamageAttribute ? "Complete Annihilation" : ""]) {
+      if (source && modifier) parts.push({ label: `${source} (${said})`, value: modifier });
     }
     if (moreTimes && modifier) {
       const giver = (attacker.system.effects.slots["damageAttribute.times"]?.parts ?? []).map(part => part.source).find(Boolean)
