@@ -9957,10 +9957,13 @@ export async function declareCharge(actor, { foundation = "" } = {}) {
 
   // Only an Attacking Maneuver can be fed, and only one the character can use (the user's: every one carried was offered) - as the
   // Maneuvers tab lists them: not a Special Maneuver nothing has opened, nor a Trait's own effect while the Trait is not on them. Nor
-  // the Signature Technique Maneuver itself: a charge is the Technique's, its own Item (chargeOfFoundation).
+  // the Signature Technique Maneuver itself: a charge is the Technique's, its own Item (chargeOfFoundation). And of those, "through either
+  // the Basic Attack Maneuver or Signature Technique Maneuver" alone: no Tail Attack, Throw nor God Strike (the owner's, 2027-01-01).
   const { traitActive } = await import("./conditions.mjs");
+  const techniques = new Set(signatureTechniquesOf(actor).map(technique => technique.itemId));
   const options = actor.items
     .filter(item => (item.type === "maneuver") && item.system.attacking && !item.system.signatureTechnique)
+    .filter(item => (item.system.maneuverId === "basic-attack") || techniques.has(item.id))
     .filter(item => {
       const definition = definitionOf(item);
       return !(definition.fromTrait && !traitActive(actor, definition.fromTrait)) && !whyNotSpecial(actor, definition);
@@ -9968,7 +9971,7 @@ export async function declareCharge(actor, { foundation = "" } = {}) {
     .map(item => ({ id: item.id, name: item.name }));
 
   if (!options.length) {
-    ui.notifications.warn(`${actor.name} has no Attacking Maneuver to charge.`);
+    ui.notifications.warn(`${actor.name} has no Basic Attack or Signature Technique to charge.`);
     return false;
   }
 

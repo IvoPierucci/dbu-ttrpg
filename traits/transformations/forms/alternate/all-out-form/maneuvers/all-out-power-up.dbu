@@ -3,6 +3,9 @@ name: All-Out Power
 type: instant
 actionCost: 0
 kiCostPerBaseTier: 4
+# "Spend ... Ki Points" in an effect: no Ki Point Cost, so at the Tier of Power as it is and lowered by nothing (the owner's, 2027-01-01) but
+# All-Out Acclimation (3), which names it: "the amount of Ki Points you spend through the 6th effect of All-Out Power".
+kiSpent: true
 attacking: false
 requiresTarget: false
 usageLimit: 1/round

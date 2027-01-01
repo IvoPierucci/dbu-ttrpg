@@ -6560,6 +6560,9 @@ allow counter.free;`).program.blocks[0].requires;
       from(out({ power: 3 }), "strike", "Power Up"), slotOf(out({ power: 3 }), "capacity.maxFraction")?.add, most(out()), most(held(["base-form"]))], [9, 3, 3, 0, 0.25, 0, 2]);
   check("and out of it, Power is Power again", [from(held(["base-form", "all-out-form"], { power: 2 }), "strike", "Power Up"),
     slotOf(held(["base-form", "all-out-form"], { power: 2 }), "power.focused") ?? null], [6, null]);
+  // All-Out Power (6): "you may spend 4(bT) Ki Points" - no Ki Point Cost, lowered by nothing (the owner's, 2027-01-01) but All-Out Acclimation (3), its own.
+  const instantUp = (mastery, off) => { const a = out({ mastery }); if (off) a.system.effects.slots["maneuvers.kiCost"] = { add: -5 }; return M2.maneuverKiCost(M2.getManeuver("all-out-power-up"), null, a); };
+  check("All-Out Power (6): 4(bT) Ki Points, nothing off them but 2M(bT) as it is Mastered", [[0, false], [0, true], [1, true], [2, true]].map(([m, off]) => instantUp(m, off)), [12, 12, 6, 0]);
   const aspects = mastery => T.aspectsOf(out({ mastery }).items[0]).map(aspect => `${aspect.id}${aspect.level ? ` ${aspect.level}` : ""}`).filter(each => !/^enhanced/.test(each)).sort();
   check("its Aspects as it is Mastered", [0, 1, 2].map(aspects), [["difficult 1", "draining 1", "exhausting", "straining"],
     ["difficult 1", "exhausting", "realization", "scaling 1"], ["difficult 1", "realization", "scaling 2"]]);

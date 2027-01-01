@@ -21,6 +21,8 @@ the rule and how it is applied in the code.
 - **"Spend x(T) Ki Points" in an effect is no Ki Point Cost** (the owner's, 2026-12-27, of Like the Dead): that is a Maneuver's. So it is counted at the Tier of Power as it is, a
   Transformation's with it, and nothing that lowers a Ki Point Cost lowers it. *My reading:* on an attack it is paid on top of the Cost, past its Minimum, and still
   paid where the Cost is not (Last Resort) - `kiSpent`, apart from `kiSurcharge`, which is "increase the Ki Point Cost" (Giga Flare).
+  All-Out Power (6)'s too, "you may spend 4(bT) Ki Points to use the Power Up Maneuver" (the owner's, 2027-01-01). *My reading:* All-Out Acclimation (3) still lowers it - it names "the amount of
+  Ki Points you spend through the 6th effect of All-Out Power".
 - **Effect Priority** (the site's text, given by the owner 2026-12-27): "An effect with a higher priority will supersede an effect with a lower priority and thus remain dominant. In
   ascending order of priority, there are: Base values, Aspects, States, Transformation Traits of a Core Transformation, Transformation Traits, Racial Traits, Talents,
   Combat Conditions, Unique Abilities." And: "Multiple effects might occur simultaneously that have set minimums. In this case, always use the minimum set by the effect with the
@@ -911,6 +913,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   - **A State had while in a Transformation** stays as the Encounter ends, for as long as that Transformation is in use.
   - **While charging an attack**, no other Attacking Maneuver, out of sequence either (the Exploit's Basic Attack). A Standard Maneuver made out of sequence is no Standard Maneuver for
     that once, so it may be used - a Power Up. Nor a Duel begun with another: the one charged, its Energy Charges with it, or a Power Duel, which uses none (the owner's, 2027-01-01).
+  - **Energy Charge**, "through either the Basic Attack Maneuver or Signature Technique Maneuver": those two alone are offered, no Tail Attack, Throw nor God Strike (the owner's, 2027-01-01).
+    *My reading:* nor Divine Attack ("as if this was the Basic Attack Maneuver"), nor a Warrior Buddy's Technique, thrown through the Buddy.
   - **The Exploit** is offered by distance, as the Maneuver's line says. *My reading:* the Movement's is offered to those in whose Melee Range you are or were this turn, whether or not you
     leave it; the Triggered Maneuver's "Sphere AoE", which names no size, is a Standard one.
   - **A Vehicle** destroyed, or whose Pilot is Defeated: as with no Pilot.
@@ -922,8 +926,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Copyman (2)**: its Racial Life Modifier never gives Life Points (the owner's, 2026-12-27).
 - **All Out**, "the amount of Ki Points spent cannot exceed your Max Capacity" (the owner's, 2026-12-31): the limit is the Ki Wager's alone - the attack's cost is apart from it, and what an effect adds
   unpaid (Blazing God (2)) is over it. Paid from the pool its chip says, Divine Ki too (maneuvers.mjs `allOutWager`).
-  - Made while Piloting a Vehicle: "set your Capacity to 0" is the Pilot's, the Vehicle's left as it is (the owner's, 2027-01-01). *My reading:* what it wagers is the Vehicle's Ki Points, up to
-    the Vehicle's Max Capacity, as the Vehicle pays its Pilot's attacks.
+  - Made while Piloting a Vehicle: "set your Capacity to 0" is the Pilot's, the Vehicle's left as it is (the owner's, 2027-01-01). What it wagers is the Vehicle's Ki Points, up to
+    the Vehicle's Max Capacity, as the Vehicle pays its Pilot's attacks (the owner's, 2027-01-01).
 - **Critical Wound (1) with Barrier Blow** (the owner's, 2026-12-29): "Roll your Base Die twice for any Wound Roll and use the highest result" goes for the additional Base Die too -
   each of the two is rolled twice, the higher kept (chat.mjs `baseDieFormula`, `woundDice`).
 - **Archetype Focus (2)**: once an attack, however many of its rolls are Critical (the owner's, 2026-12-27).

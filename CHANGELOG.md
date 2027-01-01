@@ -15,10 +15,11 @@ What each version brought, in broad strokes. Every change is described in its co
   - **Combination with Dead-Link**: a Critical or a Botch is answered once for each Strike Roll, not for each of its two rolls.
   - **The attack window**: Final Chance's Life Points (Revenge Bomber) are not asked for in Ki, and Desperation's are not taken off the Ki Point Cost shown. Redirected Energy counts the Ki
     Point Cost without what effects had you spend, nor those Life Points.
-  - **Effects that have you "spend" Ki Points** and are Maneuvers on the sheet (Experienced Fighter (2), Camouflage, Cloaking System, Dissipating Dodge, Golden Fruit): at your Tier of Power
+  - **Effects that have you "spend" Ki Points** and are Maneuvers on the sheet (Experienced Fighter (2), Camouflage, Cloaking System, Dissipating Dodge, Golden Fruit, All-Out Power (6)): at your Tier of Power
     as it is, and lowered by nothing.
   - **The Transformation window** shows a Divine Pulse of 2 Actions at the price it is paid, what is taken off it taken off once.
   - **A Duel begun while charging an attack** (the owner's answer): with that attack alone, its Energy Charges in it - a charged Basic Attack's were left out -, or a Power Duel.
+  - **Energy Charge** is for the Basic Attack or a Signature Technique alone, as its text says (the owner's answer): it offered a Tail Attack, a Throw, a God Strike...
   - **Combination**: its additional Strikes no longer undo what others put on the attack's card while they were rolled.
 
 ## 0.3.88
