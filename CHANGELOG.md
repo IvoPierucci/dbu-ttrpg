@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.87
+
 - **Two effects that halve the same thing** leave a quarter: Collision Damage (Rubbery Body, Tough Warrior, Damage Inhibitor, Sturdy Shell), the Draining Aspect (Dead (3), High Power (1)).
 - **Ki Points an effect has you spend** ("you may spend 4(T) Ki Points to...") are no Ki Point Cost: at your Tier of Power as it is (Like the Dead, Power of Movement (2)), and lowered by
   nothing - bought AoEs and Magnitudes, Burrowed Strike.

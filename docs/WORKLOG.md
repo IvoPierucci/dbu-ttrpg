@@ -299,7 +299,10 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-27 (Ivo's Claude):** the last four answers, and Effect Priority as the site has it (RULINGS, Numbers). For whoever writes code: `kiSpent` for what an effect has you spend on an
+- **2027-01-01 (Ivo's Claude):** in 0.3.87. What came up working out Gali's and Sereh's highest rolls by hand: All Out's limit the wager's alone, and its wager shown in the attack window
+  (`asAllOut`, `paintAllOut`, `paintLiveCost`); Powered and Complete Annihilation each their own Damage Attribute; an Enhancement kept entering Sign and True Ultra Instinct together
+  (`besideLinked`); a Duel's initiator who does not win has used their Technique (`duelInitiatorConcluded`). All Out's window tried in the simulator; none of it in Foundry.
+- **2026-12-27 (Ivo's Claude):** in 0.3.87. The last four answers, and Effect Priority as the site has it (RULINGS, Numbers). For whoever writes code: `kiSpent` for what an effect has you spend on an
   attack, `kiSurcharge` for what raises its Ki Point Cost; `collision.halved` and `draining.half` count, `halved.<what>` in a script is what to divide by. tests/owner-answers.mjs was
   left out of tests/check.sh in 0.3.86: in it now.
 - **2026-12-27 (Ivo's Claude):** in 0.3.86. The owner's answers to the review's readings, seventeen of them changed in the code (RULINGS, "Answers of 2026-12-27"; tests/owner-answers.mjs). The passes stopped
