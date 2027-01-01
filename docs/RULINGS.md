@@ -910,7 +910,7 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   - **A Strike Roll made again** (Combination, Homing, Focused Strike, Majin Mishaps) scores its own Critical or Botch, answered as any; Profile Focus (2) makes it Critical too.
   - **A State had while in a Transformation** stays as the Encounter ends, for as long as that Transformation is in use.
   - **While charging an attack**, no other Attacking Maneuver, out of sequence either (the Exploit's Basic Attack). A Standard Maneuver made out of sequence is no Standard Maneuver for
-    that once, so it may be used - a Power Up.
+    that once, so it may be used - a Power Up. Nor a Duel begun with another: the one charged, its Energy Charges with it, or a Power Duel, which uses none (the owner's, 2027-01-01).
   - **The Exploit** is offered by distance, as the Maneuver's line says. *My reading:* the Movement's is offered to those in whose Melee Range you are or were this turn, whether or not you
     leave it; the Triggered Maneuver's "Sphere AoE", which names no size, is a Standard one.
   - **A Vehicle** destroyed, or whose Pilot is Defeated: as with no Pilot.

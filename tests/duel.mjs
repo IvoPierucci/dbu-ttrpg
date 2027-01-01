@@ -205,6 +205,23 @@ const U = await import(modUrl("united-attack.mjs"));
     CHAT.includes("if (!duelRunning(attack) || duelEscapeOpen(attack.duel)) return;"), true);
 }
 
+// --- While charging an attack: that one, or a Power Duel (the owner's, 2027-01-01) ----------------------------------------------
+{
+  const profiles = { simple: { foundations: ["physical", "energy", "magic"] }, crushing: { foundations: ["physical"] } };
+  const items = new Map([["b", { id: "b", name: "Basic Attack", system: { maneuverId: "basic-attack" } }], ["t", { id: "t", name: "Galick Gun", system: { tags: ["signature"] } }]]);
+  const of = (charging, foundation) => { const one = D.chargedForDuel({ items, system: { charging } }, D.duelFoundations(foundation), profiles); return one && [one.itemId, one.basic, one.foundations, one.heldTo]; };
+  check("nothing charged, nothing held to it", [of({ maneuverId: "" }, "energy"), of(undefined, "energy")], [null, null]);
+  check("a Basic Attack charged: its Profile's Foundations of the Duel's; held to one; none of them", [of({ maneuverId: "b", profile: "simple", charges: 3 }, "energy"),
+    of({ maneuverId: "b", profile: "simple", foundation: "magic", charges: 1 }, "energy"), of({ maneuverId: "b", profile: "crushing", charges: 1 }, "energy")],
+    [["b", true, ["energy", "magic"], ""], ["b", true, ["magic"], "magic"], ["b", true, [], ""]]);
+  check("a Signature Technique charged: itself, no Basic Attack beside it; its Foundation its own, but where it was charged as one", [of({ maneuverId: "t", profile: "simple", charges: 2 }, "magic"), of({ maneuverId: "t", profile: "simple", foundation: "magic" }, "magic")],
+    [["t", false, [], ""], ["t", false, [], "magic"]]);
+  const CHAT = read("module", "chat.mjs");
+  check("asked so, every other one shut, and its Energy Charges with it", [CHAT.includes("const charged = chargedForDuel(actor, group, PROFILES);"),
+    CHAT.includes('const why = ((charged && (charged.itemId !== technique.itemId)) ? charged.why : "")'), CHAT.includes("if (initiating.itemId && (actor.system.charging?.maneuverId === initiating.itemId)) {"),
+    CHAT.includes('((charged?.itemId === technique.itemId) ? charged.heldTo : "") || technique.profileFoundation?.[technique.profile];')], [true, true, true, true]);
+}
+
 // --- Where it is wired -------------------------------------------------------------------------------
 {
   const CHAT = read("module", "chat.mjs");
@@ -279,7 +296,7 @@ console.log(`\n${failed} failing`);
       [extra(duelOf(true, false), "attacker"), extra(duelOf(true, false), "defender"), extra(duelOf(false, true), "defender"), extra(duelOf(false, true), "attacker")],
       [[["Infused with Blue", 12]], [], [["Infused with Blue", 12]], []]);
     check("its mark read before the charge is let go of, and on the winner's attack", [
-      CHAT.includes("if (actor.system.charging.mark) initiating.chargeMark = actor.system.charging.mark;\n      initiating.charges = await collectCharges(actor);"),
+      CHAT.includes("if (actor.system.charging.mark) initiating.chargeMark = actor.system.charging.mark;\n    initiating.charges = await (await import(\"./use-maneuver.mjs\")).collectCharges(actor);"),
       CHAT.includes("...(initiating.chargeMark ? { chargeMark: initiating.chargeMark } : {})")], [true, true]);
   }
   check("Hitting in Duels: the loser's Automatic being-hit effects as it is settled, either way - both ways a Duel is won", [

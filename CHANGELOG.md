@@ -18,6 +18,7 @@ What each version brought, in broad strokes. Every change is described in its co
   - **Effects that have you "spend" Ki Points** and are Maneuvers on the sheet (Experienced Fighter (2), Camouflage, Cloaking System, Dissipating Dodge, Golden Fruit): at your Tier of Power
     as it is, and lowered by nothing.
   - **The Transformation window** shows a Divine Pulse of 2 Actions at the price it is paid, what is taken off it taken off once.
+  - **A Duel begun while charging an attack** (the owner's answer): with that attack alone, its Energy Charges in it - a charged Basic Attack's were left out -, or a Power Duel.
   - **Combination**: its additional Strikes no longer undo what others put on the attack's card while they were rolled.
 
 ## 0.3.88

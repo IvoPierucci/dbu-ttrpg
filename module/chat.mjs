@@ -14,7 +14,7 @@ import { desperationCost, desperationEffect, desperationHolders, payDesperation 
 import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, opponentsWithin, SPHERE_RADIUS, withinGuidance } from "./guidance.mjs";
 import { entryEffectLine, plainText, slotEffectLine } from "./racial.mjs";
 import { getRace } from "./races.mjs";
-import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelParticipants, duelRunning, duelSideOf, duelSides, duelTieLoss, initialWagerEntries, wagerFromStamina,
+import { chargedForDuel, duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelParticipants, duelRunning, duelSideOf, duelSides, duelTieLoss, initialWagerEntries, wagerFromStamina,
   duelTotal, duelUnderway, duelWaitingOn, duelWagerCap, duelWagerRows, endedByDuel, powerDuelWound, settleDuelClash, wagerReturnChanges, whyNotDuel,
   woundResourceStacks, woundResources } from "./duel.mjs";
 import { featureDef } from "./technique.mjs";
@@ -45706,7 +45706,7 @@ async function enterDuel(message, actor) {
 
   // A Signature Technique used for it is a use of it, and takes its charge with it.
   if (initiating.kind === "technique") {
-    const { signatureTechniquesOf, collectCharges } = await import("./use-maneuver.mjs");
+    const { signatureTechniquesOf } = await import("./use-maneuver.mjs");
     const { techniqueUseEntries } = await import("./technique-use.mjs");
     const technique = signatureTechniquesOf(actor).find(entry => entry.itemId === initiating.itemId);
     const door = getManeuver("signature-technique");
@@ -45714,10 +45714,11 @@ async function enterDuel(message, actor) {
     if (technique) await recordManeuverUse(actor, technique);
     const entries = technique ? techniqueUseEntries(technique) : [];
     if (entries.length) await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), ...entries] });
-    if (actor.system.charging?.maneuverId === initiating.itemId) {
-      if (actor.system.charging.mark) initiating.chargeMark = actor.system.charging.mark;
-      initiating.charges = await collectCharges(actor);
-    }
+  }
+  // The attack being charged, thrown: its Energy Charges with it - a Technique's or a Basic Attack's.
+  if (initiating.itemId && (actor.system.charging?.maneuverId === initiating.itemId)) {
+    if (actor.system.charging.mark) initiating.chargeMark = actor.system.charging.mark;
+    initiating.charges = await (await import("./use-maneuver.mjs")).collectCharges(actor);
   }
   // "You may trigger any effects that would occur upon using an Attacking Maneuver ... as if you had
   // used your Initiating Attack" - its own on-used, scoped to the Item that is it.
@@ -45913,12 +45914,14 @@ async function askInitiatingAttack(actor, attack) {
   const { declaredIgnoring, ignorableNow, ignorePick, ignorePicked, wireIgnorePicks } = await import("./ignore-disadvantage.mjs");
   const ignoreTip = slotEffectLine(actor, "favoredTechnique.ignoreDisadvantage");
   const door = getManeuver("signature-technique");
+  // An attack being charged: that one alone, or a Power Duel.
+  const charged = chargedForDuel(actor, group, PROFILES);
   const techniques = signatureTechniquesOf(actor).map(technique => {
-    const pinned = technique.profileFoundation?.[technique.profile];
+    const pinned = ((charged?.itemId === technique.itemId) ? charged.heldTo : "") || technique.profileFoundation?.[technique.profile];
     const foundation = pinned ?? (PROFILES[technique.profile]?.foundations ?? []).find(key => group.includes(key));
     if (!foundation || !group.includes(foundation)) return null;
     const lowStakes = (technique.advantages ?? []).includes("low-stakes-attack");
-    const why = whyNotTechnique(actor, technique, { via: "duel" })
+    const why = ((charged && (charged.itemId !== technique.itemId)) ? charged.why : "") || whyNotTechnique(actor, technique, { via: "duel" })
       || ((!lowStakes && door && (maneuverUsesLeft(actor, door) <= 0))
         ? "the Signature Technique Maneuver has been used this Combat Round" : "")
       || ((maneuverUsesLeft(actor, technique) <= 0) ? "no uses left" : "");
@@ -45932,12 +45935,14 @@ async function askInitiatingAttack(actor, attack) {
     return { technique, why, declaredWith, costWith, ignorable, cost: costWith(ignorable.forced ? ignorable.ids[0] : "") };
   }).filter(Boolean);
 
+  const profileWhy = (charged && !(charged.basic && charged.foundations.length)) ? charged.why : "";
   const rows = [
     `<label class="dbu-technique"><input type="radio" name="how" value="power" checked/>
       <span class="dbu-technique-name">Power Duel</span><span class="dbu-technique-note">0 KP</span></label>`,
-    `<label class="dbu-technique"><input type="radio" name="how" value="profile"/>
-      <span class="dbu-technique-name">A Profile</span>
-      <span class="dbu-technique-note">${escape(group.map(key => DBUCharacterData.FOUNDATIONS[key]?.label ?? key).join(" / "))}</span></label>`,
+    `<label class="dbu-technique${profileWhy ? " dbu-technique-spent" : ""}"${profileWhy ? ` data-tooltip="${escape(profileWhy)}"` : ""}>
+      <input type="radio" name="how" value="profile" ${profileWhy ? "disabled" : ""}/>
+      <span class="dbu-technique-name">${(charged?.basic && !profileWhy) ? `${escape(charged.name)} (charged: ${escape(PROFILES[charged.profile]?.label ?? charged.profile)})` : "A Profile"}</span>
+      <span class="dbu-technique-note">${escape(((charged?.basic && !profileWhy) ? charged.foundations : group).map(key => DBUCharacterData.FOUNDATIONS[key]?.label ?? key).join(" / "))}</span></label>`,
     ...techniques.map(entry => `<label class="dbu-technique${entry.why ? " dbu-technique-spent" : ""}"
         ${entry.why ? `data-tooltip="${escape(entry.why)}"` : ""}>
       <input type="radio" name="how" value="${entry.technique.itemId}" ${entry.why ? "disabled" : ""}/>
@@ -45969,13 +45974,16 @@ async function askInitiatingAttack(actor, attack) {
     return { kind: "power", name: "Power Duel", cost: 0, charges: 0, powerShotRanks: 0, woundCriticalTarget: null };
   }
   if (how === "profile") {
-    const basic = getManeuver("basic-attack");
+    if (profileWhy) return null;
+    // The one charged: with the Profile it was declared with, and its Energy Charges (enterDuel).
+    const basic = charged ? { ...getManeuver("basic-attack"), profile: charged.profile,
+      ...((charged.foundations.length === 1) ? { profileFoundation: { [charged.profile]: charged.foundations[0] } } : {}) } : getManeuver("basic-attack");
     const foundations = Object.fromEntries(Object.entries(DBUCharacterData.FOUNDATIONS)
-      .filter(([key]) => group.includes(key)));
+      .filter(([key]) => (charged?.foundations ?? group).includes(key)));
     const declared = await declareAttack(basic, foundations, actor, { wagerCap: 0, bare: true });
     if (!declared?.profile) return null;
     const cost = maneuverKiCost(basic, { ...declared, kiWager: 0 }, actor);
-    return { kind: "profile", name: `${basic.name} (${PROFILES[declared.profile]?.label ?? declared.profile})`, cost,
+    return { kind: "profile", name: `${basic.name} (${PROFILES[declared.profile]?.label ?? declared.profile})`, cost, ...(charged ? { itemId: charged.itemId } : {}),
       profile: declared.profile, foundation: declared.foundation, advantages: declared.advantages ?? [], charges: 0,
       powerShotRanks: Math.min(featureRanks(declared.advantages ?? [], "power-shot"), POWER_SHOT_MAX_RANKS),
       woundCriticalTarget: PROFILES[declared.profile]?.woundCriticalTarget ?? null };

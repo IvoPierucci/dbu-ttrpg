@@ -15,6 +15,21 @@
 import { getTrait, resourceDefinitions } from "./effects/traits.mjs";
 import { compile } from "./effects/parser.mjs";
 
+/**
+ * While charging an attack, the one a Duel may be begun with: "you cannot use any other Attacking Maneuver" - that one, or a Power Duel, which uses none (the
+ * owner's, 2027-01-01). Null while nothing is charged. `heldTo`: the Foundation it was charged as, where that was settled; `foundations`: a Basic Attack's that
+ * this Duel takes (`group`, duelFoundations), of its Profile's (`profiles`) - a Signature Technique's are its own, read where it is offered.
+ */
+export function chargedForDuel(actor, group, profiles) {
+  const charging = actor?.system?.charging;
+  const held = charging?.maneuverId ? actor.items?.get?.(charging.maneuverId) : null;
+  if (!held) return null;
+  const basic = (held.system?.maneuverId || held.id) === "basic-attack";
+  const foundations = basic ? (charging.foundation ? [charging.foundation] : (profiles?.[charging.profile]?.foundations ?? [])).filter(key => group.includes(key)) : [];
+  return { itemId: held.id, name: held.name, basic, profile: charging.profile ?? "", heldTo: charging.foundation ?? "", foundations,
+    why: `charging ${held.name}: a Duel with that attack${(basic && !foundations.length) ? " (not of this one's Foundation)" : ""}, or a Power Duel` };
+}
+
 /** The Maneuver's own id, as its file names it. */
 export const DUEL_MANEUVER = "duel";
 
