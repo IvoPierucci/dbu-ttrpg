@@ -386,6 +386,12 @@ export function crewWith(crew, uuid, role) {
   return { pilot, passengers, remote: Boolean(crew?.remote) && Boolean(pilot) && (pilot === crew?.pilot) };
 }
 
+/** The controls taken with nobody answering for them: one Defeated at them, and in it, a Passenger from here on. */
+function crewTakenOver(crew, uuid) {
+  const before = crew?.pilot ?? "";
+  return crewWith((before && (before !== uuid) && !crew.remote) ? crewWith(crew, before, "passenger") : crew, uuid, "pilot");
+}
+
 /** Who is in it: its Passengers, and its Pilot unless they Pilot it from afar. */
 export function aboard(vehicle) {
   const crew = vehicle?.system?.crew ?? {};
@@ -532,7 +538,7 @@ export async function askRide(actor) {
     const { vehicle, role } = inside;
     const options = [{ value: "leave", label: `Leave ${vehicle.name}` }];
     if (role === "pilot") options.push({ value: "stop", label: "Stop Piloting" });
-    else options.push({ value: "pilot", label: vehicle.system.crew.pilot ? "Attempt to become the Pilot" : "Become the Pilot" });
+    else options.push({ value: "pilot", label: pilotOf(vehicle) ? "Attempt to become the Pilot" : "Become the Pilot" });
     const action = await askPlayerChoice(actor, `Ride: ${vehicle.name}`, options);
     if (!action) return null;
     if (action === "pilot") {
@@ -558,7 +564,7 @@ export async function askRide(actor) {
     return null;
   }
   let asPilot = false;
-  if (!vehicle.system.crew.pilot && !whyNotPilot(actor, vehicle)) {
+  if (!pilotOf(vehicle) && !whyNotPilot(actor, vehicle)) {
     const role = await askPlayerChoice(actor, `Ride: ${vehicle.name}`,
       [{ value: "pilot", label: "Enter as the Pilot" }, { value: "passenger", label: "Enter as a Passenger" }]);
     if (!role) return null;
@@ -596,7 +602,7 @@ export async function doRide(actor, maneuver, plan) {
   if (action === "enter") {
     const spot = (mine && theirs) ? roomIn(footprint(theirs), footprint(mine), takenOn(scene, mine, theirs), plan.asPilot ? seat : null) : null;
     if (!spot) return `There is no room for ${actor.name} in ${vehicle.name}.`;
-    await writeCrew(vehicle, crewWith(crew, actor.uuid, plan.asPilot ? "pilot" : "passenger"));
+    await writeCrew(vehicle, plan.asPilot ? crewTakenOver(crew, actor.uuid) : crewWith(crew, actor.uuid, "passenger"));
     await moveTokens(scene, [{ _id: mine.id, ...toPixels(scene, spot) }]);
     return `${actor.name} gets into ${vehicle.name}${plan.asPilot ? " as its Pilot" : " as a Passenger"}.`;
   }
@@ -604,10 +610,7 @@ export async function doRide(actor, maneuver, plan) {
   // "Attempt to become the Pilot of the Vehicle." Nobody at the controls: they are theirs.
   const pilot = pilotOf(vehicle);
   if (!pilot) {
-    // One Defeated at them: a Passenger from here on.
-    const before = actorAt(crew.pilot);
-    await takeControls(vehicle, actor, scene, ...((before && (before.uuid !== actor.uuid) && !crew.remote)
-      ? [crewWith(crewWith(crew, before.uuid, "passenger"), actor.uuid, "pilot")] : []));
+    await takeControls(vehicle, actor, scene, crewTakenOver(crew, actor.uuid));
     return `${actor.name} becomes ${vehicle.name}'s Pilot.`;
   }
   // "If the current Pilot is willing, you become the Pilot in their place and swap which Squares you are occupying."
@@ -864,18 +867,20 @@ export async function spendVehicleCost(actor, vehicle, maneuver, cost) {
   if (!cost) return true;
   const ki = Number(vehicle.system.ki?.value) || 0;
   const left = Number(vehicle.system.capacity?.remaining) || 0;
+  // What of it the Capacity counts, where that is less: All Out's Ki Wager ignores it, Perfect Strike halves it (`capacityCost`).
+  const counted = Number.isFinite(maneuver?.capacityCost) ? Math.min(cost, Math.max(0, maneuver.capacityCost)) : cost;
   if (ki < cost) {
     globalThis.ui?.notifications?.warn(`${vehicle.name} needs ${cost} Ki Points for ${maneuver.name} and has ${ki}.`);
     return false;
   }
-  if (cost > left) {
-    globalThis.ui?.notifications?.warn(`${vehicle.name} has ${left} Capacity left this round and ${maneuver.name} costs ${cost}.`);
+  if (counted > left) {
+    globalThis.ui?.notifications?.warn(`${vehicle.name} has ${left} Capacity left this round and ${maneuver.name} costs ${counted}.`);
     return false;
   }
   const { requestActorUpdate } = await import("./chat.mjs");
   await requestActorUpdate(vehicle, { "system.ki.value": ki - cost,
-    "system.capacity.spent": (Number(vehicle.system.capacity?.spent) || 0) + cost });
-  VEHICLE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { vehicleUuid: vehicle.uuid, cost });
+    "system.capacity.spent": (Number(vehicle.system.capacity?.spent) || 0) + counted });
+  VEHICLE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { vehicleUuid: vehicle.uuid, cost, capacity: counted });
   return true;
 }
 
@@ -890,7 +895,7 @@ export async function refundVehicleCost(actor, maneuver) {
   const { requestActorUpdate } = await import("./chat.mjs");
   await requestActorUpdate(vehicle, {
     "system.ki.value": Math.min(Number(vehicle.system.ki?.max) || 0, (Number(vehicle.system.ki?.value) || 0) + paid.cost),
-    "system.capacity.spent": Math.max(0, (Number(vehicle.system.capacity?.spent) || 0) - paid.cost) });
+    "system.capacity.spent": Math.max(0, (Number(vehicle.system.capacity?.spent) || 0) - (paid.capacity ?? paid.cost)) });
   return true;
 }
 
@@ -1289,7 +1294,8 @@ export function remoteVehicleOf(remote) {
 export function whyNotRemote(actor, vehicle) {
   if (!vehicle) return "It is connected to no Vehicle.";
   if (!hasVehicleQuality(vehicle, "remote-controlled")) return `${vehicle.name} has no Remote Controlled Quality.`;
-  if (vehicle.system.crew?.pilot && (vehicle.system.crew.pilot !== actor.uuid)) return `${vehicle.name} has a Pilot: "You cannot use this effect if the Vehicle ... has a Pilot."`;
+  const pilot = pilotOf(vehicle);
+  if (pilot && (pilot.uuid !== actor.uuid)) return `${vehicle.name} has a Pilot: "You cannot use this effect if the Vehicle ... has a Pilot."`;
   return whyNotPilot(actor, vehicle);
 }
 
@@ -1315,7 +1321,7 @@ export async function startRemotePilot(actor, vehicle, device) {
   }
   const other = pilotedBy(actor);
   if (other && (other !== vehicle)) await writeCrew(other, crewWith(other.system.crew, actor.uuid, null));
-  await writeCrew(vehicle, { pilot: actor.uuid, passengers: [...(vehicle.system.crew?.passengers ?? [])], remote: true });
+  await writeCrew(vehicle, { ...crewTakenOver(vehicle.system.crew ?? {}, actor.uuid), remote: true });
   return `${actor.name} Pilots ${vehicle.name} from afar, by ${device?.name ?? "a Remote Control"}.`;
 }
 

@@ -5078,6 +5078,20 @@ allow counter.free;`).program.blocks[0].requires;
     [[["raging", enraged.id], ["raging", enraged.id]], ["god-ki", "raging"]]);
   enraged.system.active = true;
   check("nothing left, nothing off", await T.releaseStates(player), []);
+  // Unleash Dormant Power's Stress Bonus (the review, 2027-01-01): "until they leave that Transformation" - it came back each time that one was entered again.
+  {
+    const lender = through => { const flags = { stressLent: { amount: 2, source: "Unleash Dormant Power", through } };
+      return { items: [enraged, blue], system: { timed: [] }, getFlag: (scope, key) => flags[key], update: async changes => { if ("flags.dbu-ttrpg.stressLent" in changes) flags.stressLent = changes["flags.dbu-ttrpg.stressLent"]; } }; };
+    const inIt = lender([enraged.id]), entering = lender([]);
+    await T.releaseStates(inIt); await T.releaseStates(entering);
+    const held = [Boolean(inIt.getFlag("", "stressLent")), Boolean(entering.getFlag("", "stressLent"))];
+    enraged.system.active = false;
+    await T.releaseStates(inIt);
+    enraged.system.active = true;
+    const chatText = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+    check("the Stress Bonus lent for a Transformation: kept in it and while it is being entered, gone once it is left; entered by a Reroll, had too",
+      [held, inIt.getFlag("", "stressLent"), chatText.includes("if (item && into.stressLent) {"), chatText.includes("if (lent && !lent.through?.length) into = { ...into, stressLent:")], [[true, true], null, true, true]);
+  }
   const TF = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8"), CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
   check("however it is left - another entered, reverted, taken away, unticked - and put back by a Stress Test turned round",

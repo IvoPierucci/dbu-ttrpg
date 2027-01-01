@@ -16,7 +16,7 @@ import { favoredChoiceOf } from "./data/item-maneuver.mjs";
 import { countsAsFavored as favoredOf } from "./favored.mjs";
 import { effectThreshold } from "./custom-buffs.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
-import { allOutWager, kiCostForActions, kiCostTier,
+import { allOutWager, apartFromKiCost, kiCostForActions, kiCostTier, wagerPaidInKi,
   MANEUVER_TYPES,
   PROFILES,
   allManeuvers,
@@ -837,11 +837,12 @@ async function energyHomingAffordable(actor, technique, declared) {
 
 /**
  * An attack with the All Out Super Profile as it is paid, and as its window shows it: all of the Ki, up to the Max Capacity, the cost aside (maneuvers.mjs
- * allOutWager), and only the cost off what Capacity is left. Null without it, or where its Prerequisite - Injured or worse - is not met.
+ * allOutWager), and only the cost off what Capacity is left. Null without it, or where its Prerequisite - Injured or worse - is not met. `listed`:
+ * its cost as it came to for this use - a Free Flowing Stance's user aimed at, Energy Control... -, once that is known; as the Maneuver says till then.
  */
-export function asAllOut(actor, maneuver, declared, modifiersKi = 0) {
+export function asAllOut(actor, maneuver, declared, modifiersKi = 0, listed = null) {
   if (!declared || (maneuver?.superProfile !== "all-out") || !["injured", "critical"].includes(effectThreshold(actor))) return null;
-  const cost = maneuverKiCost(maneuver, { ...declared, kiWager: 0, desperationLife: 0 }, actor);
+  const cost = listed ?? maneuverKiCost(maneuver, { ...declared, kiWager: 0, desperationLife: 0 }, actor);
   const wager = allOutWager(actor, declared, cost, { godManeuver: Boolean(maneuver.godManeuver), modifiersKi });
   return { wager, maneuver: { ...maneuver, capacityCost: cost, wagerIgnoresCapacity: true },
     declared: { ...declared, kiWager: wager + desperationLifeOf(declared), wagerFromLife: false, wagerIgnoresCapacity: true } };
@@ -1978,7 +1979,8 @@ async function techniqueTableQuestions(actor, technique) {
  */
 async function askSpiritualApprentice(actor, maneuver, declared, price) {
   const encounterKey = game.combat?.id ?? "none";
-  const wagerPart = (declared?.wagerFromLife || declared?.wagerFromDivine) ? 0 : (Number(declared?.kiWager) || 0);
+  // What is no Ki Point Cost is paid all the same: the Ki Wager, and what an effect had them spend on it.
+  const wagerPart = apartFromKiCost(declared);
   if (!declared || !maneuver.attacking || !(price > wagerPart) || (actor.system.effects?.slots?.["attack.freeOnce"] !== true)
     || (actor.getFlag?.("dbu-ttrpg", "freeAttackEncounter") === encounterKey)) return price;
   const { declareQuestion } = await import("./maneuvers.mjs");
@@ -7614,16 +7616,17 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         + rehearsed.collected;
       // The attack as postAttack will make it from that.
       const { attackPreview, previewAttack, energyControlDiscount } = await import("./chat.mjs");
+      // The Life Points Final Chance puts on its Ki Wager are paid in no Ki: on the Wound alone, once it is priced - as useManeuverOnce adds them.
+      const lifeOnIt = Number(rehearsed.declared.finalChanceLife) || 0;
+      const bare = lifeOnIt ? { ...rehearsed.declared, kiWager: Math.max(0, (Number(rehearsed.declared.kiWager) || 0) - lifeOnIt) } : rehearsed.declared;
       // All Out's Ki Wager in place of the one typed (the owner's, 2026-12-31): on the Wound, the pools and the box itself.
-      const allOut = asAllOut(actor, rehearsed.maneuver, rehearsed.declared, Number(rehearsed.declared.modifierKi) || 0);
-      const made = allOut?.maneuver ?? rehearsed.maneuver;
-      const answered = allOut?.declared ?? rehearsed.declared;
-      const shown = attackPreview(actor, await previewAttack(actor, made, answered,
-        { target: targetActor, answers: state.answers ?? {}, held }));
+      const modifiersKi = Number(bare.modifierKi) || 0;
+      let allOut = asAllOut(actor, rehearsed.maneuver, bare, modifiersKi);
+      let made = allOut?.maneuver ?? rehearsed.maneuver;
+      let answered = allOut?.declared ?? bare;
       // And its Ki Point Cost as it will be paid (the user's, 2026-12-05: Spiritual Apprentice's 0 not shown) - priced as useManeuverOnce
       // prices it: what its effects add (Giga Flare's, Burrowed Strike's, Employed for Skill's...), Energy Control's 2(T) off, Spiritual
       // Apprentice's none at all. Its Ki Wager apart, as the window shows it.
-      const wagerPart = (answered.wagerFromLife || answered.wagerFromDivine) ? 0 : (Number(answered.kiWager) || 0);
       const workings = [];
       let price = (made.kiPerAction ? kiCostForActions(made, answered, actor, actionsSpent) : maneuverKiCost(made, answered, actor, workings))
         + (targetActor ? (Number(targetActor.system?.conditions?.["free-flowing-stance-mark"]) || 0) * Math.max(1, Number(targetActor.system?.tierOfPower) || 1) : 0);
@@ -7637,12 +7640,22 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       price = Math.max(0, price - discount);
       const free = await askSpiritualApprentice(rehearsalActor(actor), made, answered, price);
       if (free < price) notes.push("Spiritual Apprentice: no Ki Point Cost");
+      // Its cost known, All Out's wager is what that leaves - Evil Points paying it, all of the Ki.
+      const listed = Math.max(0, free - wagerPaidInKi(answered));
+      if (allOut) {
+        const evil = (answered.costPool === "ep") && (await import("./maneuvers.mjs")).givenTechniquePayment(actor, made);
+        allOut = asAllOut(actor, made, answered, modifiersKi, evil ? (Number(answered.kiSpent) || 0) : listed);
+        ({ maneuver: made, declared: answered } = allOut);
+      }
+      const due = listed + wagerPaidInKi(answered);
+      const shown = attackPreview(actor, await previewAttack(actor, made, lifeOnIt ? { ...answered, kiWager: (Number(answered.kiWager) || 0) + lifeOnIt } : answered,
+        { target: targetActor, answers: state.answers ?? {}, held }));
       // What stops it being made as answered (the user's, 2026-12-05) - its price with the Modifiers' Ki as useManeuverOnce checks it
       // (priceShort), a wager in Life or Divine Ki (lifeWagerProblem): the window holds Declare and says why.
-      const short = priceShort(actor, made, answered, free + (Number(answered.modifierKi) || 0));
-      const capacityPart = ((answered.costPool === "dkp") && actor.system.divineKi?.active) ? Math.ceil(free / 2) : free;
+      const short = priceShort(actor, made, answered, due + modifiersKi);
+      const capacityPart = ((answered.costPool === "dkp") && actor.system.divineKi?.active) ? Math.ceil(due / 2) : due;
       const blocked = short ? `${actor.name} cannot pay for ${made.name}: ${short}.` : (lifeWagerProblem(actor, answered, capacityPart) ?? "");
-      return { ...shown, allOut: allOut?.wager ?? null, cost: { value: Math.max(0, free - wagerPart), notes }, ...(blocked ? { blocked } : {}) };
+      return { ...shown, allOut: allOut?.wager ?? null, cost: { value: listed, notes }, ...(blocked ? { blocked } : {}) };
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);
@@ -8795,7 +8808,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if (!crossing) {
     const control = await (await import("./chat.mjs")).energyControlAsk(actor, maneuver, declared, price);
     price = Math.max(0, price - control.discount);
-    const wagerPart = (declared?.wagerFromLife || declared?.wagerFromDivine) ? 0 : (Number(declared?.kiWager) || 0);
+    // What is no Ki Point Cost: its Ki Wager, and what an effect had them spend on it.
+    const wagerPart = apartFromKiCost(declared);
     price = await askSpiritualApprentice(actor, maneuver, declared, price);
     // Villainous Form (3): an Evil Technique's Ki Point Cost paid with half as many Evil Points instead, asked - its Ki Wager still paid.
     // Chosen on the Ki Point Cost's chip (EP) - not asked again; its Ki Wager paid in Ki.
@@ -8811,6 +8825,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       }
     }
     if (control.homing && declared) declared = { ...declared, energyHoming: true };
+    // All Out's wager is what its cost leaves, as that came to for this use.
+    if (allOut) {
+      const listed = Math.max(0, price - wagerPaidInKi(declared));
+      ({ maneuver, declared } = asAllOut(actor, maneuver, declared, modifiers.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0), listed));
+      price = listed + wagerPaidInKi(declared);
+    }
   }
 
   // A wager paid in Life shares the Capacity with the Ki, so both are checked before
@@ -8855,7 +8875,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Desperation's Life Points in the wager are not Ki (spendLifeWager pays them).
   const wagered = (declared?.wagerFromLife || declared?.wagerFromDivine) ? 0
     : Math.max(0, (Number(declared?.kiWager) || 0) - desperationLifeOf(declared));
-  if (perfect) maneuver = { ...maneuver, capacityCost: moving.fromSelf - Math.ceil((moving.fromSelf - wagered) / 2) };
+  // All Out's wager ignores the Capacity still.
+  if (perfect) maneuver = { ...maneuver, capacityCost: moving.fromSelf - Math.ceil((moving.fromSelf - wagered) / 2) - (declared?.wagerIgnoresCapacity ? wagered : 0) };
   // God Strike: the Basic Attack it makes pays as any - in Ki Points, or in Divine Ki as the sheet says.
   if (maneuver.godStrike) maneuver = { ...maneuver, godManeuver: false };
   // A God Maneuver's Ki Wager is "two different instances of paying": paid apart, as any Ki Points are (spendManeuverCost).

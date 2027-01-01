@@ -325,6 +325,21 @@ const check = (label, actual, expected) => {
   const all = asAllOut(hurt(gali(900, null), "injured"), beam, { kiWager: 5 });
   check("the attack as it is paid and as its window shows it: below Injured alone, and with that Super Profile", [all?.wager, all?.declared.kiWager, all?.maneuver.capacityCost,
     asAllOut(hurt(gali(900, null), "healthy"), beam, { kiWager: 5 }), asAllOut(hurt(gali(900, null), "injured"), { ...beam, superProfile: "" }, { kiWager: 5 })], [300, 300, 60, null, null]);
+  // Its cost as it came to for this use (the review, 2027-01-01): a Free Flowing Stance's user aimed at made it ask for more Ki than there was.
+  const { attackKiFloor, apartFromKiCost, wagerPaidInKi } = await import(modUrl("maneuvers.mjs"));
+  const aimed = hurt(gali(200, null, 300), "injured"), first = asAllOut(aimed, beam, { kiWager: 0 });
+  const marked = asAllOut(aimed, first.maneuver, first.declared, 0, 66), cheaper = asAllOut(aimed, first.maneuver, first.declared, 0, 48);
+  check("All Out with its cost raised or lowered for this use: all of the Ki, no more and no less; that cost off the Capacity",
+    [Boolean(priceShort(aimed, first.maneuver, first.declared, 66 + first.wager)), ...[[marked, 66], [cheaper, 48]].flatMap(([one, cost]) => [one.wager + cost, one.maneuver.capacityCost, priceShort(aimed, one.maneuver, one.declared, cost + wagerPaidInKi(one.declared))])],
+    [true, 200, 66, "", 200, 48, ""]);
+  check("what an effect has them spend is under no discount, and paid where the cost is not: with the wager, not Desperation's Life Points",
+    [attackKiFloor({ attacking: true }, { profile: "powered", kiSpent: 8 }, aimed) - attackKiFloor({ attacking: true }, { profile: "powered" }, aimed),
+     apartFromKiCost({ kiWager: 30, desperationLife: 10, kiSpent: 8 }), apartFromKiCost({ kiWager: 30, wagerFromLife: true, kiSpent: 8 })], [8, 28, 8]);
+  const useText = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  check("... so Spiritual Apprentice and Evil Points leave it to pay; the window prices All Out as the use does, and Final Chance's Life Points as no Ki",
+    [(useText.match(/const wagerPart = apartFromKiCost\(declared\);/g) ?? []).length, useText.includes("asAllOut(actor, made, answered, modifiersKi, evil ?"),
+     useText.includes("price = listed + wagerPaidInKi(declared);"), useText.includes("- lifeOnIt) } : rehearsed.declared;"), useText.includes("- (declared?.wagerIgnoresCapacity ? wagered : 0) };")],
+    [2, true, true, true, true]);
   const { paintAllOut, paintLiveCost } = await import(modUrl("maneuvers.mjs"));
   const pools = { dataset: {} }, painted = value => { paintLiveCost({ querySelector: query => (query.includes("pools") ? pools : { value: "physical|powered" }) }, value); return pools.dataset.liveCost; };
   check("the pools' cost: this Profile's as it will be paid; none worked out, the listed one", [painted(63), painted(NaN)], ["physical|powered=63", ""]);

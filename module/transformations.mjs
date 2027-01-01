@@ -2453,6 +2453,9 @@ export function enteredWith(actor, ids, before = []) {
 export async function releaseStates(actor) {
   const held = actor?.system?.timed ?? [];
   const using = new Set(transformationsInUse(actor).map(item => item.id));
+  // Unleash Dormant Power's Stress Bonus, "until they leave that Transformation": gone with it, not kept for the next time it is entered.
+  const lent = actor?.getFlag?.("dbu-ttrpg", "stressLent");
+  if (lent?.through?.length && !lent.through.some(id => using.has(id))) await actor.update({ "flags.dbu-ttrpg.stressLent": null });
   const gone = held.filter(entry => (entry.kind === "state") && entry.transformation && !using.has(entry.transformation));
   if (!gone.length) return [];
   await actor.update({ "system.timed": held.filter(entry => !gone.includes(entry)) });

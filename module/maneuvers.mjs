@@ -4510,9 +4510,11 @@ export function maxLifeWager(actor, advantages = []) {
 /**
  * All Out: "You must Ki Wager all of your Ki Points on this Attacking Maneuver. This Ki Wager ignores your Capacity, but the amount of Ki Points spent cannot
  * exceed your Max Capacity" - the limit is the wager's alone, the Technique's own cost apart from it (the owner's, 2026-12-31). All that is held in the
- * pool the wager is paid from, less what `cost` takes of that same pool (and the Modifier Maneuvers, in Ki).
+ * pool the wager is paid from, less what `cost` takes of that same pool (and the Modifier Maneuvers, in Ki). Piloting, the Vehicle's Ki Points and Capacity.
  */
 export function allOutWager(actor, declared, cost, { modifiersKi = 0, godManeuver = false } = {}) {
+  const vehicle = pilotedBy(actor);
+  if (vehicle) return Math.max(0, Math.min((Number(vehicle.system.ki?.value) || 0) - cost, Number(vehicle.system.capacity?.max) || 0));
   const divine = actor.system.divineKi;
   const costDivine = Boolean(divine?.active) && (godManeuver || (declared?.costPool === "dkp"));
   const inDivine = Boolean(divine?.active) && (Boolean(declared?.wagerFromDivine) || (costDivine && !godManeuver && !declared?.wagerPool));
@@ -4685,7 +4687,9 @@ function bindAttackPools(root) {
     const cost = (live && (livePick === (picked?.value ?? ""))) ? (Number(live) || 0) : picked ? (Number(picked.dataset.cost) || 0) : num("fixedCost");
     const typed = Math.floor(Number(root.querySelector('input[name="kiWager"]')?.value));
     const wager = Number.isFinite(typed) ? Math.max(0, typed) : 0;
-    const lifeOn = poolOf("wagerPool") === "lp";
+    // All Out's is never in Life (asAllOut).
+    const allOut = Boolean(root.querySelector('input[name="kiWager"]')?.readOnly);
+    const lifeOn = !allOut && (poolOf("wagerPool") === "lp");
     const divineWager = !lifeOn && has("divine") && (poolOf("wagerPool") === "dkp");
     const costPool = poolOf("costPool");
     const costInDivine = has("divine") && (cost > 0) && (Boolean(num("god")) || (costPool === "dkp"));
@@ -4703,7 +4707,6 @@ function bindAttackPools(root) {
     const modifierKi = [...(root.querySelectorAll?.('input[name="awModifier"]:checked') ?? [])].reduce((sum, box) => sum + (Number(box.dataset.ki) || 0), 0);
     const kiSpend = costKi + wagerKi - fromStamina + modifierKi;
     const capCost = has("capCost") ? num("capCost") : cost;
-    const allOut = Boolean(root.querySelector('input[name="kiWager"]')?.readOnly);
     const costCap = costInDivine ? Math.ceil(capCost / 2) : capCost;
     let capSpend = Math.max(0, costCap + (allOut ? 0 : divineWager ? Math.ceil(wager / 2) : wager) - fromStamina) + modifierKi;
     // All Out's wager ignores the Capacity, and leaves none of it.
@@ -6146,7 +6149,18 @@ export function minimumAttackKiCost(profileId, actor) {
 export function attackKiFloor(maneuver, declared, actor) {
   if (!maneuver?.attacking || !declared) return 0;
   const wager = (declared.wagerFromLife || declared.wagerFromDivine) ? 0 : Math.max(0, (Number(declared.kiWager) || 0) - desperationLifeOf(declared));
-  return minimumAttackKiCost(declared.profile, actor) + wager;
+  // And what an effect had them spend on it: no Ki Point Cost, lowered by nothing (`kiSpent`).
+  return minimumAttackKiCost(declared.profile, actor) + wager + (Number(declared.kiSpent) || 0);
+}
+
+/** What of a Ki Wager is paid in Ki with the price: none made in Life or in Divine Ki, nor Desperation's Life Points. */
+export function wagerPaidInKi(declared) {
+  return (declared?.wagerFromLife || declared?.wagerFromDivine) ? 0 : Math.max(0, (Number(declared?.kiWager) || 0) - desperationLifeOf(declared));
+}
+
+/** What of an attack's price is no Ki Point Cost, so still paid where something else pays that, or nothing does: its Ki Wager and its `kiSpent`. */
+export function apartFromKiCost(declared) {
+  return wagerPaidInKi(declared) + (Number(declared?.kiSpent) || 0);
 }
 
 /** What a Maneuver costs in Ki once its declared Profile is taken into account. */

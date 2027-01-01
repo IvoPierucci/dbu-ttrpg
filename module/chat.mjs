@@ -10352,24 +10352,6 @@ function offerFollowing(card, actor, maneuver) {
 }
 
 /**
- * Offer the Exploit Maneuver to everyone the Maneuver just used gave an opening to.
- *
- * "Various Standard Maneuvers (even if they are used as another type of Maneuver) and
- * their effects trigger the Exploit Maneuver" - so it is offered off the card whatever
- * type the Maneuver was played as, which is why this hangs off posting a card rather
- * than off the Standard path.
- *
- * Who is in range is the table's to say. The range is written on the offer in the
- * rulebook's own words - "All adjacent Opponents" - and everyone else on the scene
- * holding the Maneuver is offered it, the same answer this system gives every other
- * question about where people are standing. Offered, never played: a Counter Action is
- * the player's to spend.
- *
- * Opponents rather than everyone is the table's call too: there is no notion here of who
- * is on whose side, and inventing one to decide who may punish an opening would be
- * deciding more than the rules asked.
- */
-/**
  * Whether an Opponent is where a Maneuver's Exploitable line says, on the map (the owner's, 2026-12-27): adjacent, one in whose Melee Range you are -
  * or were, this turn, for one you leave: the token may be moved before the Maneuver is used -, not at Long Range, in a Standard Sphere. One that
  * cannot be measured, with no token, is offered it: the table's.
@@ -10392,6 +10374,17 @@ export function exploitReaches(line, actor, other) {
   return !asked.length || asked.some(([, reached]) => reached());
 }
 
+/**
+ * Offer the Exploit Maneuver to everyone the Maneuver just used gave an opening to.
+ *
+ * "Various Standard Maneuvers (even if they are used as another type of Maneuver) and
+ * their effects trigger the Exploit Maneuver" - so it is offered off the card whatever
+ * type the Maneuver was played as, which is why this hangs off posting a card rather
+ * than off the Standard path.
+ *
+ * Offered to the Opponents (allies.mjs areOpponents) where the Maneuver's line says, on the map (exploitReaches); the
+ * line is written on the offer in the rulebook's own words. Offered, never played: a Counter Action is the player's to spend.
+ */
 /** `not`: the one it opens none for - Heran-Raised (2)'s Opponent hit. */
 async function offerExploits(card, actor, maneuver, { not = "" } = {}) {
   const marked = offerMarkedExploits(card, actor, maneuver, not);
@@ -35702,14 +35695,10 @@ async function takeOffer(message, actor, offer, undo = {}) {
     // Taken once: the Power Up or the Transformation, not both, nor again (before, its button stayed).
     // Unleash Dormant Power: the Stress Bonus higher "for the duration of this Transformation Maneuver and then until they leave that Transformation if
     // they succeed" - read with it (actor-character.mjs), kept for what was entered, gone where nothing was.
-    const T = offer.stressLent ? await import("./transformations.mjs") : null;
-    const usingBefore = new Set(T ? T.transformationsInUse(actor).map(item => item.id) : []);
-    if (T) await requestActorUpdate(actor, { [`flags.${SCOPE}.stressLent`]: { amount: Number(offer.stressLent) || 0, source: "Unleash Dormant Power", through: [] } });
+    if (offer.stressLent) await requestActorUpdate(actor, { [`flags.${SCOPE}.stressLent`]: { amount: Number(offer.stressLent) || 0, source: "Unleash Dormant Power", through: [] } });
     const used = await ownOutOfSequence(actor, offer.ownOutOfSequence, "", { enteringThrough: offer.enteringThrough ?? null });
-    if (T) {
-      const entered = used ? T.transformationsInUse(actor).map(item => item.id).filter(id => !usingBefore.has(id)) : [];
-      await requestActorUpdate(actor, { [`flags.${SCOPE}.stressLent`]: entered.length ? { amount: Number(offer.stressLent) || 0, source: "Unleash Dormant Power", through: entered } : null });
-    }
+    // Entered, it is for as long as that one is in use (postTransformation).
+    if (offer.stressLent && !actor.getFlag?.(SCOPE, "stressLent")?.through?.length) await requestActorUpdate(actor, { [`flags.${SCOPE}.stressLent`]: null });
     if (used) requestEdit(message, { type: "offerTaken", actorUuid: offerMark(offer) });
     return marksBack(used);
   }
@@ -36715,7 +36704,7 @@ export async function postAttack(actor, target, maneuver,
                                    extraTargets = [], freeWager = 0, finalChanceLife = 0, costPool = "", wagerPool = "", unitedWith = null,
                                    markFrom = "", compressedElement = false, volleyball = null, longShotRanks = 0,
                                    genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null,
-                                   kiSurcharge = 0, multiProfileKi = 0, superProfileKi = 0, desperationLife = 0, chargeMark = "",
+                                   kiSurcharge = 0, kiSpent = 0, multiProfileKi = 0, superProfileKi = 0, desperationLife = 0, chargeMark = "",
                                    appliedProfiles = [], stretched = false, burrowed = false, doublesDiminishing = false,
                                    woundExtra = [], strikeExtra = [], maliceBacklash = 0, moraleGuard = false, selfExplosion = false,
                                    earthlingCharge = false, featureChoices = null, overwhelm = null, primed = false,
@@ -37330,9 +37319,9 @@ export async function postAttack(actor, target, maneuver,
             kiSurcharge, multiProfileKi, superProfileKi }, actor) }),
           // What it was charged through (chargeMarkOf) - not thrown back's.
           ...((chargeMark && !reflecting && chargeMarkOf(chargeMark)) ? { chargeMark: chargeMarkOf(chargeMark) } : {}),
-          // And what it came to, paid: no Ki Wager - what went on that in Life Points or for nothing was not paid here.
+          // And what it came to, paid: no Ki Wager - what went on that in Life Points or for nothing was not paid here - nor what an effect had them spend.
           ...((paid && !reflecting) ? { kiCostPaid: Math.max(0, (Number(paid.ki) || 0) + (Number(paid.divine) || 0)
-            - (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife })))) } : {}),
+            - (Number(kiSpent) || 0) - (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife }) - (Number(finalChanceLife) || 0)))) } : {}),
           // In Divine Ki Points - Cosmic Flow (4) reads it.
           ...((wagerFromDivine && kiWager) ? { wagerFromDivine: true } : {}),
           // What of its Ki Wager a Duel gives back, and to what (duel.mjs initialWagerEntries): Desperation's Life Points, what the Stamina paid, what
@@ -42692,10 +42681,6 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
   const plan = profile?.followUps;
   if (!plan) return;
 
-  // Only against a defence that was rolled. Direct Hit, Guard and Power Flare answer
-  // with no roll at all, so there is nothing to measure against and nothing to beat -
-  // the follow-ups are made and none of them can land.
-  //
   // Measured against whoever was hit and rolled something. Combination has no area, so
   // in practice that is the one person it was aimed at; taking the first rather than
   // assuming there is only one keeps it honest if that ever changes.
@@ -42745,8 +42730,8 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
   };
   for (let i = 0; i < howMany; i++) {
     const parts = () => [{ label: "Strike", value: attack.result.strike.bonus ?? 0 }, ...lent];
-    const first = await rollSide(attacker, parts(), options);
-    rolls.push(deadLink ? linkedPick(first, await rollSide(attacker, parts(), options), "low").kept : first);
+    // Rolled twice by rollSide itself: one Strike Roll, its Critical or Botch answered once.
+    rolls.push(await rollSide(attacker, parts(), { ...options, ...(deadLink ? { linked: "low" } : {}) }));
   }
 
   // Each as it is worth against them, as the first was.
@@ -49147,6 +49132,9 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   const speaker = ChatMessage.getSpeaker({ actor });
   const said = String(maneuver.says ?? "").trim()
     .replace("1(T) higher for each Action spent", `${Math.max(1, Number(actionsSpent) || 1)}(T) higher`);
+  // Unleash Dormant Power's Stress Bonus with this use: kept with what it enters, so a Stress Test failed and then Rerolled into a success has it too.
+  const lent = actor.getFlag?.(SCOPE, "stressLent");
+  if (lent && !lent.through?.length) into = { ...into, stressLent: { amount: Number(lent.amount) || 0, source: lent.source ?? "" } };
   const enters = `${maneuver.name}: ${actor.name} enters ${into.name}${into.natural ? " (Natural: no Stress Test)" : ""}.${said ? ` ${said}` : ""}`;
   const entered = async () => {
     const card = await ChatMessage.create({ speaker,
@@ -49160,6 +49148,10 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     for (const id of into.stageIds ?? []) {
       const stage = actor.items.get(id);
       if (stage) await T.enterTransformation(actor, stage, { intoTier: into.intoTier, beside: [item?.id, ...into.stageIds].filter(Boolean) });
+    }
+    if (item && into.stressLent) {
+      const came = T.transformationsInUse(actor).map(each => each.id).filter(id => !before.includes(id));
+      await requestActorUpdate(actor, { [`flags.${SCOPE}.stressLent`]: { ...into.stressLent, through: came.length ? came : [item.id] } });
     }
     // Long Transformation taken on for stacks, and entered (Source of Love (3)).
     if (into.stacksFor) await setResource(actor, into.stacksFor.name, (Number(actor.system.resources?.[into.stacksFor.name]?.stacks) || 0) + into.stacksFor.count);

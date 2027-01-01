@@ -199,7 +199,7 @@ const basic = M.getManeuver("basic-attack");
      MAN.includes("if (pane?.hidden) root.querySelector(`[data-profile-tab=\"${CSS.escape(pane.dataset.profilePane)}\"]`)?.click();"),
      MAN.includes(".some(each => (each.value === want) && !each.disabled);")], [true, true, true, true]);
   check("Declare held while it cannot be made as answered, and why (the preview's `blocked`)",
-    [USE.includes("const short = priceShort(actor, made, answered, free + (Number(answered.modifierKi) || 0));"),
+    [USE.includes("const short = priceShort(actor, made, answered, due + modifiersKi);"),
      read("module", "maneuvers.mjs").includes("if (declare) declare.disabled = Boolean(shown?.blocked);")], [true, true]);
 }
 
@@ -537,7 +537,7 @@ const basic = M.getManeuver("basic-attack");
     check("the cost paid: as recorded, else worked out; Dangerous Amplification's limit; the card's own with Genki's and Blazing God's wagers left in",
       [CH.attackKiCost({ kiCostPaid: 40, kiWager: 90, paid: { ki: 60 } }), CH.attackKiCost({ kiWager: 20, paid: { ki: 60 } }),
        CHAT.includes("const most = Math.max(0, Math.min(attackKiCost(attack), Number(actor.system.life?.value) || 0));"),
-       CHAT.includes("- (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife })))) } : {}),"),
+       CHAT.includes("- (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife }) - (Number(finalChanceLife) || 0)))) } : {}),"),
        CHAT.includes("...(reflecting ? {} : { baseKiCost: unreducedKiCost(maneuver, { profile, foundation, advantages, weapon, appliedProfiles,"),
        read("module", "use-maneuver.mjs").includes('name="transformed"${inAFormOrTranscended(actor) ? " checked" : ""}/>')], [40, 40, true, true, true, true]);
   }
@@ -757,7 +757,7 @@ const basic = M.getManeuver("basic-attack");
     html.indexOf("data-aw-strike") < html.indexOf('<div class="dbu-attack-pools"')], [true, true, true]);
   const USE = read("module", "use-maneuver.mjs");
   check("from the window's draft, a Signature Technique's read as the card reads it",
-    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("const made = allOut?.maneuver ?? rehearsed.maneuver;") && USE.includes("const shown = attackPreview(actor, await previewAttack(actor, made, answered,")],
+    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("let made = allOut?.maneuver ?? rehearsed.maneuver;") && USE.includes("const shown = attackPreview(actor, await previewAttack(actor, made, lifeOnIt ?")],
     [true, true]);
 }
 
@@ -1380,7 +1380,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const MAN = read("module", "maneuvers.mjs");
   check("priced as useManeuverOnce: Energy Control, then Spiritual Apprentice (its row's answer, on the stand-in) - the wager apart",
     [USE.includes("const free = await askSpiritualApprentice(rehearsalActor(actor), made, answered, price);"),
-     USE.includes("return { ...shown, allOut: allOut?.wager ?? null, cost: { value: Math.max(0, free - wagerPart), notes }, ...(blocked ? { blocked } : {}) };")], [true, true]);
+     USE.includes("return { ...shown, allOut: allOut?.wager ?? null, cost: { value: listed, notes }, ...(blocked ? { blocked } : {}) };")], [true, true]);
   check("shown in the Ki Point Cost's brackets, marked, its reasons on its hover",
     [MAN.includes("costShown.dataset.value = String(shown.cost.value);"),
      MAN.includes('costShown.classList.toggle("dbu-aw-cost-changed", shown.cost.notes.length > 0);'),

@@ -21,11 +21,12 @@ export function vehicleHolding(actor) {
   return null;
 }
 
-/** The Vehicle a character is Piloting - in it, or from afar by a Remote Control - or null. */
+/** The Vehicle a character is Piloting - in it, or from afar by a Remote Control - or null. One destroyed is Piloted by nobody (the owner's, 2026-12-27). */
 export function pilotedVehicle(actor) {
   const uuid = actor?.uuid;
   if (!uuid) return null;
-  return Array.from(globalThis.game?.actors ?? []).find(vehicle => (vehicle?.type === "vehicle") && (vehicle.system?.crew?.pilot === uuid)) ?? null;
+  return Array.from(globalThis.game?.actors ?? []).find(vehicle => (vehicle?.type === "vehicle") && (vehicle.system?.crew?.pilot === uuid)
+    && !(Number.isFinite(vehicle.system?.life?.value) && (vehicle.system.life.value <= 0))) ?? null;
 }
 
 /** Whether a Vehicle has a Vehicle Quality, by its file's id without the "vehicle-". */

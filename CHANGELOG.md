@@ -5,7 +5,16 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **A review of 0.3.86 to 0.3.88**, what it found put right:
+  - **All Out** wagers what its cost leaves, as that cost came to: aimed at a Free Flowing Stance's user it asked for more Ki than there was and could not be made; with Energy Control or
+    Spiritual Apprentice some Ki was left over. With Perfect Strike its wager ignores the Capacity too. Through a Vehicle it is the Vehicle's Ki Points and Max Capacity.
+  - **Ki Points an effect has you spend** on an attack are paid with Spiritual Apprentice or Evil Points paying its Ki Point Cost (they came free, or at half), and a discount for paying in
+    Divine Ki takes nothing off them.
+  - **A destroyed Vehicle** no longer pays for its Pilot's attacks and Movement; one whose Pilot is Defeated can be entered as its Pilot.
+  - **Unleash Dormant Power**: its Stress Bonus ends as the Transformation is left - it came back whenever that one was entered again - and is had too where a Reroll makes the Stress Test.
+  - **Combination with Dead-Link**: a Critical or a Botch is answered once for each Strike Roll, not for each of its two rolls.
+  - **The attack window**: Final Chance's Life Points (Revenge Bomber) are not asked for in Ki, and Desperation's are not taken off the Ki Point Cost shown. Redirected Energy counts the Ki
+    Point Cost without what effects had you spend, nor those Life Points.
 
 ## 0.3.88
 

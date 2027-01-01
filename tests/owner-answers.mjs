@@ -159,6 +159,8 @@ const { getTrait } = await import(modUrl("effects/traits.mjs"));
     [{ strikeWasCritical: true, criticalCharged: true, energyCharges: 2 }, { strikeWasCritical: true }, { absolute: true }, {}]);
   check("asked for as the first was: its own outcomes answered, a Critical regardless of the Natural Result", [CHAT.includes("rules: { outcomes: true, forceCritical: Boolean(attack?.profileCritical),"),
     CHAT.includes('if (combatRoll && outcomes && (outcome === "critical")) {'), (CHAT.match(/await againCounted\(attacker, attack, /g) ?? []).length], [true, true, 4]);
+  // Dead-Link on one of Combination's (the review, 2027-01-01): each of its two dice answered a Botch of its own.
+  check("one Strike Roll with Dead-Link: rolled twice by rollSide, answered once", CHAT.includes('rolls.push(await rollSide(attacker, parts(), { ...options, ...(deadLink ? { linked: "low" } : {}) }));'), true);
 }
 
 // --- A Vehicle with nobody at its controls, and a Shifting Buddy that is a Weapon ------------------------------------------------
@@ -175,6 +177,21 @@ const { getTrait } = await import(modUrl("effects/traits.mjs"));
   pilot.system.defeated = false;
   car.system.life.value = 0;
   check("a Vehicle destroyed, or its Pilot Defeated: as with no Pilot", [whole, downed, now()], [[true, true], null, [false, false]]);
+  // Asked without vehicles.mjs too, by what pays an attack (the review, 2027-01-01): the one destroyed went on paying.
+  const CREW = await import(modUrl("vehicle-crew.mjs"));
+  const wreck = CREW.pilotedVehicle(pilot);
+  car.system.life.value = 10;
+  check("... nor does one destroyed pay its Pilot's attacks", [wreck, CREW.pilotedVehicle(pilot) === car], [null, true]);
+  // All Out through a Vehicle: its Ki Points and Max Capacity; the wager off none of its Capacity, paid and given back.
+  Object.assign(car.system, { ki: { value: 90, max: 90 }, capacity: { max: 60, spent: 40, remaining: 20 } });
+  car.isOwner = true;
+  car.update = async changes => { for (const [key, value] of Object.entries(changes)) globalThis.foundry.utils.setProperty(car, key, value); };
+  globalThis.fromUuidSync = uuid => ({ "Actor.p": pilot, "Actor.car": car })[uuid] ?? null;
+  const { allOutWager } = await import(modUrl("maneuvers.mjs"));
+  const wagered = allOutWager(pilot, {}, 10), shot = { id: "shot", name: "Shot", capacityCost: 10 };
+  const paid = await V.spendVehicleCost(pilot, car, shot, 10 + wagered), after = [car.system.ki.value, car.system.capacity.spent];
+  await V.refundVehicleCost(pilot, shot);
+  check("All Out made with a Vehicle", [wagered, paid, after, [car.system.ki.value, car.system.capacity.spent]], [60, true, [20, 50], [90, 40]]);
   globalThis.fromUuidSync = kept;
   globalThis.game.actors = actors;
   check("a Shifting Buddy that is a Weapon now: hit as that Weapon, no Buddy to aim at", /fromBuddy === buddy\.id/.test(source(GEAR, "targetableBuddies")) && (G.targetableBuddies([], getTrait).length === 0), true);
