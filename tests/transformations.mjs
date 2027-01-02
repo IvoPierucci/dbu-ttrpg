@@ -1788,6 +1788,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [Number(shadow[0]["kientity.stacks"]?.add) === Math.floor(full.system.life.max / 4), shadow[1], burst[1], shadow[2], burst[2]],
       [true, [["expires", "kientity", "encounter"]], [["recoveryAsIf", 3, "noExploit"]], [], []]);
   }
+  // Light Consumption (1)'s other half (its Trait waited on Transformations): what of theirs depends on light, and it left with no Stress Exhaustion.
+  check("the Transformations that depend on light in use: Divine Halo; none left", [T.lightDependentInUse(plain).map(each => each.name.toLowerCase().replace(/ /g, "-")), T.lightDependentInUse(holding([])).length,
+    Number(T.tierRequirementOf(item(plain)))], [["divine-halo"], 0, 2]);
+  check("and left so: no Stress Exhaustion of the Exhausting Aspect's, its Impediment all the same",
+    [CHS.includes("await T.leaveTransformations(target, bright.map(item => item.id), { unexhausted: true });"), fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8").includes('if (!unexhausted) await untilNextTurnEnds(actor, "stress-exhaustion", "Exhausting");')], [true, true]);
   // The Technique chosen: the Disadvantage on it, whatever was stored of it, at its own TP; 30 TP free.
   const technique = { id: "tech", type: "maneuver", name: "Halo Beam", flags: {}, system: { tags: ["signature"], signature: { level: "super", profile: "beam", features: [{ id: "restricted-transformation", ranks: 1, choice: "form" }] } } };
   technique.parent = { items: [...once.items.map(each => ({ ...each, type: each.type, flags: each.flags, system: { ...each.system, chosen: (each.flags?.["dbu-ttrpg"]?.sourceId === "divine-halo-holy-light")

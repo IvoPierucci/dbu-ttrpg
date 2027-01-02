@@ -29639,16 +29639,17 @@ export async function innateWeapon(actor) {
   return true;
 }
 
-/** Light Consumption (1): "Has any stacks of Power" - the Clash (Corporeal vs Corporeal/Impulsive). */
+/** Light Consumption (1): "In a Transformation with the Light Dependent Aspect", "Has any stacks of Power" - the Clash (Corporeal vs Corporeal/Impulsive). */
 export async function lightConsume(actor, target) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   const power = Number(target?.system?.resources?.power?.stacks) || 0;
-  if (!target || (target.uuid === actor.uuid) || !power) {
-    ui.notifications.warn("Light Consumption: target an Opponent with stacks of Power (one in a Light Dependent Transformation is the table's).");
+  const bright = target ? (await import("./transformations.mjs")).lightDependentInUse(target) : [];
+  if (!target || (target.uuid === actor.uuid) || (!power && !bright.length)) {
+    ui.notifications.warn("Light Consumption: target an Opponent with stacks of Power, or in a Transformation with the Light Dependent Aspect.");
     return UNSPENT;
   }
   return postSaveClash(actor, target, { maneuverName: "Light Consumption", saves: ["corporeal"], defenderSaves: ["corporeal", "impulsive"],
-    reason: `Win and ${target.name}'s Power is yours as Light Stacks.`, lightConsume: { applied: false } });
+    reason: `Win and ${[...(power ? [`${target.name}'s Power`] : []), ...bright.map(item => `${target.name}'s ${item.name}`)].join(" and ")} gone, yours as Light Stacks.`, lightConsume: { applied: false } });
 }
 
 async function settleLightConsume(message, clash) {
@@ -29658,10 +29659,15 @@ async function settleLightConsume(message, clash) {
   const target = fromUuidSync(clash.defenderUuid);
   if (!actor || !target) return;
   const power = Number(target.system.resources?.power?.stacks) || 0;
-  const gained = power * Math.ceil(Math.max(1, Number(target.system.tierOfPower) || 1) / 2);
-  await setResource(target, "power", 0);
+  const half = Math.ceil(Math.max(1, Number(target.system.tierOfPower) || 1) / 2);
+  // Each of theirs that depends on light: left with no Stress Exhaustion, its Tier of Power Requirement and half their Tier of Power in Light Stacks.
+  const T = await import("./transformations.mjs");
+  const bright = T.lightDependentInUse(target);
+  const gained = (power * half) + bright.reduce((sum, item) => sum + (Number(T.tierRequirementOf(item)) || 0) + half, 0);
+  if (bright.length) await T.leaveTransformations(target, bright.map(item => item.id), { unexhausted: true });
+  if (power) await setResource(target, "power", 0);
   await setResource(actor, "lightstacks", (Number(actor.system.resources?.lightstacks?.stacks) || 0) + gained);
-  return settledNote(message, `Light Consumption: ${target.name}'s ${power} Power gone - ${gained} Light Stacks.`);
+  return settledNote(message, `Light Consumption: ${[...(power ? [`${target.name}'s ${power} Power gone`] : []), ...bright.map(item => `${target.name} out of ${item.name}`)].join(", ") || "nothing left to take"} - ${gained} Light Stacks.`);
 }
 
 /** Light Consumption (3): "Regain Ki Points equal to your amount of Light Stacks, then halve your number of Light Stacks." */

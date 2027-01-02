@@ -1372,7 +1372,7 @@ export const VERBS = Object.freeze({
   },
   lightConsume: {
     args: [0, 0],
-    doc: "Light Consumption (1): a Clash at an Opponent with Power - won, their Power as Light Stacks (chat.mjs lightConsume)."
+    doc: "Light Consumption (1): a Clash at an Opponent with Power, or in a Light Dependent Transformation - won, it is gone, as Light Stacks (chat.mjs lightConsume)."
   },
   lightDigest: {
     args: [0, 0],

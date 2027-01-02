@@ -686,6 +686,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
     while if you want to enter a lower Stage or Grade of a Transformation, use the Transformation Maneuver as usual"). From True Ultra
     Instinct back to Sign: True left, so every Enhancement, then Sign entered and its Linked enters Autonomous Ultra Instinct again. The
     Transformation window offers the Form in use, picked alone, for it.
+- **Light Consumption (1)** at one in several Transformations with the Light Dependent Aspect: out of each, each one's Light Stacks; left so, Exhausting gives its Impediment
+  and no Stress Exhaustion. *My reading*, 2027-01-02.
 - **Divine Halo** (the owner's link, 2027-01-01). *My readings:*
   - Circle of Light (1)'s "AoE of your choice", which names no Magnitude, a Standard one; (2)'s second AoE reaches others, nobody twice - who stands in either is added with Add targets.
   - Circle of Light (3): a use of the Unique Abilities tab's mode, as Marvelous Magic (4)'s, once an Encounter.

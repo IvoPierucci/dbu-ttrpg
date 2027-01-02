@@ -2293,7 +2293,7 @@ export async function leaveItsStates(actor, item) {
  * "Stress Exhaustion and Impediment until the end of your next turn" - not into one of a higher Tier of Power Requirement through the
  * Transformation Maneuver. Fading 1: not again this Encounter (said); Fading 2: access lost.
  */
-export async function leftTransformation(actor, item, { into = null, intoTier = undefined, toNormal = false } = {}) {
+export async function leftTransformation(actor, item, { into = null, intoTier = undefined, toNormal = false, unexhausted = false } = {}) {
   const items = Array.from(actor.items);
   const aspects = aspectsOf(item, items);
   const level = id => aspects.find(aspect => aspect.id === id)?.level ?? (aspects.some(aspect => aspect.id === id) ? 1 : 0);
@@ -2306,11 +2306,11 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
   }
   if (level("exhausting") && !higher && !higherStageOf(into, item, items)) {
     const { untilNextTurnEnds } = await import("./durations.mjs");
-    await untilNextTurnEnds(actor, "stress-exhaustion", "Exhausting");
+    if (!unexhausted) await untilNextTurnEnds(actor, "stress-exhaustion", "Exhausting");
     await untilNextTurnEnds(actor, "impediment", "Exhausting");
     // "Upon gaining this Combat Condition, return to your Normal State": whatever else was in use - where it is left by itself (`toNormal`: the Revert
     // Maneuver, an effect), not for one being entered, nor where what leaves it says what stays (a failed Stress Test, No Energy).
-    if (toNormal && !into) await returnToNormal(actor);
+    if (toNormal && !into && !unexhausted) await returnToNormal(actor);
     // Into another that is no exception to it: that one left too, once entered - but one with the Natural Aspect (the owner's, 2026-12-27).
     else if (into) EXHAUSTED_INTO.add(actor.uuid);
   }
@@ -2522,8 +2522,11 @@ function alongsideLeaving(actor, leavingIds, enteringId = null) {
     .map(each => each.id);
 }
 
-/** Leave Transformations - the Revert Maneuver's, a failed Stress Test's: put by, and what leaving each does. The States left with them (releaseStates). */
-export async function leaveTransformations(actor, ids, { toNormal = false } = {}) {
+/**
+ * Leave Transformations - the Revert Maneuver's, a failed Stress Test's: put by, and what leaving each does. The States left with them (releaseStates).
+ * `unexhausted`: "but they do not gain Stress Exhaustion" (Light Consumption (1)) - Exhausting's Impediment all the same.
+ */
+export async function leaveTransformations(actor, ids, { toNormal = false, unexhausted = false } = {}) {
   const leavingIds = new Set(ids);
   for (let size = -1; size !== leavingIds.size;) {
     size = leavingIds.size;
@@ -2544,7 +2547,7 @@ export async function leaveTransformations(actor, ids, { toNormal = false } = {}
   await actor.updateEmbeddedDocuments("Item", [...items.map(item => ({ _id: item.id, "system.active": false, "system.prelude": false })),
     ...extra]);
   const states = await releaseStates(actor);
-  for (const item of items) await leftTransformation(actor, actor.items.get(item.id) ?? item, { toNormal });
+  for (const item of items) await leftTransformation(actor, actor.items.get(item.id) ?? item, { toNormal, unexhausted });
   return states;
 }
 
@@ -2563,6 +2566,11 @@ export function outOfEnergy(actor) {
     for (const each of linkedTo(actor, out)) out.add(each.id);
   }
   return using.filter(item => out.has(item.id));
+}
+
+/** The Enhancements and Forms in use with the Light Dependent Aspect of their own. */
+export function lightDependentInUse(actor) {
+  return transformationsInUse(actor).filter(item => (kindOf(fileOf(item)) !== "awakening") && aspectsOf(item, actor.items).some(aspect => aspect.id === "light-dependent"));
 }
 
 /** Those in use Linked to one of these left ("If you have to leave the Linked Enhancement due to any effects, also leave this Transformation"). */

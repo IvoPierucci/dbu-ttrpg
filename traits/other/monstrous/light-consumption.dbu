@@ -18,8 +18,7 @@ text: >
 ---
 
 [passive]
-# (1) Its own Maneuver, on the Maneuvers tab (maneuvers/light-consumption-first-effect.dbu). The Light Dependent Aspect's half waits on
-# Transformations.
+# (1) Its own Maneuver, on the Maneuvers tab (maneuvers/light-consumption-first-effect.dbu).
 # (2) Targeted by an Energy Attack or the Elemental (Light) Profile: a button on its card before it is settled - a Counter Action, a
 # Might Clash; won, it hits you for no Damage, its Wound Urgent, half its Dice Score your Ki (chat.mjs lightButtons).
 allow light.counter;
