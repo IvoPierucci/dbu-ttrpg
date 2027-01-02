@@ -22621,7 +22621,16 @@ export async function lifeBurn(actor) {
   await setCondition(actor, "life-burned", quarter);
   await lasting(actor, { kind: KINDS.CONDITION, key: "life-burned", edge: EDGES.ENCOUNTER, source: "Life Burn" });
   await setCondition(actor, "life-burn-mark", 1);
-  return reduceLifePoints(actor, quarter, { reason: "Life Burn", own: true });
+  const lost = await reduceLifePoints(actor, quarter, { reason: "Life Burn", own: true });
+  // Half of them lost by the Dead (2).
+  await lifeToMaximum(actor);
+  return lost;
+}
+
+/** Maximum Life Points taken: no more Life Points than there may be now. */
+async function lifeToMaximum(actor) {
+  const most = Number(actor.system.life?.ceiling ?? actor.system.life?.max) || 0;
+  if ((Number(actor.system.life?.value) || 0) > most) await requestActorUpdate(actor, { "system.life.value": most });
 }
 
 /** Half their Surgency, rounded down - every Refined Combat Option's measure. */
@@ -52524,6 +52533,8 @@ export async function erodeMaxLife(message, target, damage, source) {
   if (await setCondition(target, "life-eroded", held + by) === false) return;
   // One clock for all of it: an amount, gone whole.
   if (!held) await lasting(target, { kind: KINDS.CONDITION, key: "life-eroded", edge: EDGES.ENCOUNTER, source });
+  // Fewer Life Points lost than the Damage was: Narrative Stamina spent on it, Tides of Time.
+  await lifeToMaximum(target);
   if (gone) await settledNote(message, `${target.name}'s Maximum Life Points are reduced to 0: erased from existence.`);
 }
 

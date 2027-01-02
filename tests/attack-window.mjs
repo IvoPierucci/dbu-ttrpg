@@ -751,7 +751,7 @@ const basic = M.getManeuver("basic-attack");
         eroded = [toppo.system.conditions["life-eroded"], toppo.system.timed.length, said.some(each => /erased/.test(each))];
         toppo.system.life.max = 5;
         await CH.erodeMaxLife({ speaker: {} }, toppo, 5, "Destruction");
-        eroded.push(said.some(each => /erased from existence/.test(each)));
+        eroded.push(said.some(each => /erased from existence/.test(each)), toppo.system.life.value);
         // Hakai itself, played: a Character two base Tiers lower next to its user, who has the Karma Points and pays them; then once an Encounter;
         // a Feature 2 Squares from them, destroyed, and the Clash at who stands by it.
         const scene = { id: "s", grid: { size: 100 }, tokens: [] };
@@ -796,7 +796,7 @@ const basic = M.getManeuver("basic-attack");
         hakaiPlayed, [[["piece:sword", "erase", "item", "no"], ["karma", "erased"], ["piece:sword", "item", "no"], ["feature", "item", "no"]], [1, 1, true], [48, 16], true]);
       check("Hakai's Feature Clash lost: 10 Life Points; rerolled into a win: those back, 30 taken. A Weapon destroyed and 24 Life Points won; rerolled "
         + "into a loss, both back", [feature, piece], [[[80, false, true], [60, false, true]], [[66, true, false], [90, false, true]]]);
-      check("the Destruction Profile's Damage off the Maximum: 12 and 8, one mark of 20 on one clock; down to 0, erased, said", eroded, [20, 1, false, true]);
+      check("the Destruction Profile's Damage off the Maximum: 12 and 8, one mark of 20 on one clock; down to 0, erased, said, and no more Life Points than that", eroded, [20, 1, false, true, 5]);
     }
     // Every other outcome: marked turned, each settled one settled again, the winner's and loser's Moments answered again - not a Grapple's
     // or winEffects' (their own), nor Express Ticket's or Judo's (the winner's own buttons); none where the card holds no journal.
