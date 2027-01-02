@@ -1803,6 +1803,8 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [count({}, "attacker", "profile"), count({ wound: 1 }, "attacker", "profile"), count({ wound: -1 }, "defender", "technique"), count({ wound: 1 }, "defender", "power"), (CHS.match(/duelDice\(attack, (side|"attacker"|"defender")\)/g) ?? []).length],
       ["1d12", "1d12+1d12", "", "1d10", 4]);
   }
+  check("the Damage line says what an effect adds to it, whose on hover",
+    [/- Soak \$\{soak\}\$\{stepped\}\$\{dr\}\$\{added\}/.test(CHS), CHS.includes("const moreParts = [own.incomingDamage, own.beforeWoundDamage].filter(Boolean);")], [true, true]);
   // What an attack owes is on the attack: one called off leaves nothing behind (found 2027-01-02). And a stack the attack owes Battle Born with is spent.
   const { ownFreeStacks } = await import(modUrl("effects/conditions.mjs"));
   const owing = (owed, bag) => ({ system: { resources: bag }, getFlag: (scope, key) => (key === "battleBornOwed") ? owed : undefined });

@@ -50502,8 +50502,13 @@ function outcomeFor(attack, { own, uuid }) {
   const dr = reduction ? ` - DR ${reduction}` : "";
   const barred = own.barrier ? ` - ${own.barrier.name} ${own.barrier.total}` : "";
   const down = own.punchingDown ? ` + Punching Down ${own.punchingDown}` : "";
+  // What an effect adds to the Damage itself (the Superior State (2)'s 2(T)), once there is some: its own term, whose it is on hover - the line did not add up.
+  const moreParts = [own.incomingDamage, own.beforeWoundDamage].filter(Boolean);
+  const more = (damage > 0) ? moreParts.reduce((sum, slot) => sum + (Number(slot.add) || 0), 0) : 0;
+  const moreBy = [...new Set(moreParts.flatMap(slot => slot.parts ?? []).map(part => part.source).filter(Boolean))].join(", ");
+  const added = more ? ` ${(more > 0) ? "+" : "-"} <span class="dbu-wound-against"${moreBy ? ` data-tooltip="${Handlebars.escapeExpression(moreBy)}"` : ""}>${Math.abs(more)}</span>` : "";
   const woundText = woundTip ? `<span class="dbu-wound-against"${woundTip}>Wound ${effectiveWound}</span>` : `Wound ${effectiveWound}`;
-  const detail = `${woundText}${named}${reduced} - Soak ${soak}${stepped}${dr}${barred}${down}${damageAnswerNotes(attack, own, uuid)}`;
+  const detail = `${woundText}${named}${reduced} - Soak ${soak}${stepped}${dr}${added}${barred}${down}${damageAnswerNotes(attack, own, uuid)}`;
   return (damage <= 0) ? `${detail}: no damage` : `${detail} = ${damage} damage`;
 }
 

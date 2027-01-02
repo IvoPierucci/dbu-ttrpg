@@ -7,6 +7,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **A Duel Clash's Critical Target**: what your effects take off a Wound Roll's (Savior from Heaven, Feral Fist, Bruising Wound...) counts there too, as the Duel's rules say - only the Profile's did. And its
   Tier of Power Extra Dice are the Wound Roll's: once more with the Super Saiyan Form Aspect, once less with Impediment.
+- **The attack's card** says what an effect adds to the Damage (the Superior State's 2(T)): the line did not add up.
 - **Savior from Heaven**: a Signature Technique called off with Instantaneous Control no longer has the next attack leave the Transformation; Borrowed Light lent for an attack called off ends with it.
 - **Battle Born an attack owes** (Saiyans Are a True Warrior Race (7)) is not there to be spent again before it is lost.
 
