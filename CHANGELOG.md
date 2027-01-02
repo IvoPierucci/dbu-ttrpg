@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+## 0.3.90
+
 - **Savior from Heaven** (the owner's link): a Legendary Form for Saiyans, 2+ - Primal Light, Awakened to Emptiness, its four Mastery Traits, Scarring Light and the **Borrowed Light** State, which your stacks
   lend an Ally. Its *Unstable Battle Born* is the Battle Born on your Wound Rolls itself, never what only counts as it (Divine Battle Born, True Power of the Saiyan Race's Power).
 - **Ferocity** (Feral Fist) for a Critical Result on a Wound Roll, **Focused State of Mind (5)**'s Counter Action (Serene Form) and **Fury Infusement (5)**'s Basic Attack (Furious Form): asked, and nothing came of them.
