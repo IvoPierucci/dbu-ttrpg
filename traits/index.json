@@ -2598,6 +2598,18 @@
     "transformations/enhancements/divine-halo/traits/circle-of-light.dbu",
     "transformations/enhancements/divine-halo/traits/holy-light.dbu",
     "transformations/enhancements/divine-halo/traits/manifestation-of-divine-might.dbu",
-    "transformations/enhancements/divine-halo/traits/pristine-halo.dbu"
+    "transformations/enhancements/divine-halo/traits/pristine-halo.dbu",
+    "transformations/forms/legendary/savior-from-heaven/maneuvers/savior-from-heaven-borrowed-light.dbu",
+    "transformations/forms/legendary/savior-from-heaven/maneuvers/savior-from-heaven-movement.dbu",
+    "transformations/forms/legendary/savior-from-heaven/maneuvers/savior-from-heaven-power-up.dbu",
+    "transformations/forms/legendary/savior-from-heaven/savior-from-heaven.dbu",
+    "transformations/forms/legendary/savior-from-heaven/states/borrowed-light.dbu",
+    "transformations/forms/legendary/savior-from-heaven/traits/awakened-to-emptiness.dbu",
+    "transformations/forms/legendary/savior-from-heaven/traits/great-sage-equal-to-heaven.dbu",
+    "transformations/forms/legendary/savior-from-heaven/traits/monkey-king-pilgrim.dbu",
+    "transformations/forms/legendary/savior-from-heaven/traits/primal-light.dbu",
+    "transformations/forms/legendary/savior-from-heaven/traits/scarring-light.dbu",
+    "transformations/forms/legendary/savior-from-heaven/traits/steel-muscles-iron-bones.dbu",
+    "transformations/forms/legendary/savior-from-heaven/traits/victorious-fighting-buddha.dbu"
   ]
 }

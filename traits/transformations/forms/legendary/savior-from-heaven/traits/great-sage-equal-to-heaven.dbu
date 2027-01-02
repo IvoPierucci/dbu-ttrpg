@@ -1,0 +1,34 @@
+id: savior-from-heaven-great-sage-equal-to-heaven
+name: >
+  Great Sage, Equal to Heaven
+order: 5
+slot: mastery
+mastery: 3
+# (1) It holds outside the Transformation too: its Stress Test Requirement 9 higher, its Attribute Modifier Bonuses 1(T) (transformations.mjs).
+permanent: 1
+stressAdd: 9
+bonusesAdd: AG/FO/TE/IN/MA 1(T)
+# (5) With 2+ Unstable Battle Born: the Raging Aspect.
+grantsAspectTo: This = Raging if battlebornwound.own >= 2
+description: >
+  You have reached some degree of enlightenment, enabling you to break through your perceived limits and unleash the true might of your Primal Light.
+text: >
+  Great Sage, Equal to Heaven (3): You have reached some degree of enlightenment, enabling you to break through your perceived limits and unleash the true might of your Primal Light.
+  (1)-[Permanent]: Increase the Stress Test Requirement of this Transformation by 9 and its Attribute Modifier Bonus (AG/FO/TE/IN/MA) by 1(T).
+  (2)-[Passive]: Ignore the 2nd effect of Primal Light.
+  (3)-[Passive]: The 6th effect of Primal Light loses the [1/Encounter] effect and gains the [Passive] effect.
+  (4)-[Passive]: Increase your Critical Result Extra Dice by M Dice Categories.
+  (5)-[Passive]: While you have 2+ stacks of Unstable Battle Born, this Transformation gains the Raging Aspect.
+  (6)-[Passive]: Double the amount of Life and Ki Points regained through the 4th effect of Awakened to Emptiness.
+
+---
+
+# (1), (5) Its header. (2) Primal Light (2) and (6) Awakened to Emptiness (4) doubled: written there, by the Mastery.
+
+# (3) The Signature Technique Maneuver while Feral, always (states/feral.dbu).
+[passive, effect 3]
+allow feral.signatureAlways;
+
+# (4) The Critical Extra Dice M Categories up.
+[passive, effect 4]
+dice.critical.category += $M;

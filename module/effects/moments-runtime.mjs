@@ -1371,6 +1371,22 @@ async function runVerb(actor, call, context) {
     case "studiedAllySurging": return (await import("../chat.mjs")).studiedAllySurging(actor, call?.use?.name ?? "");
     case "defeatKnocked": return (await import("../chat.mjs")).defeatKnocked(actor, context?.knockedUuid);
     case "superiorOrSurgingInferior": return (await import("../chat.mjs")).superiorOrSurgingInferior(actor, String(args[0] ?? "turn"), call?.use?.name ?? "");
+    case "leaveAfterAttack": return (await import("../chat.mjs")).leaveAfterAttack(actor, call?.use ?? null);
+    case "lendStateForStacks": return (await import("../chat.mjs")).lendStateForStacks(actor, String(args[0] ?? ""), String(args[1] ?? ""), Number(args[2]) || 1,
+      String(args[3] ?? ""), context?.targets?.[0] ?? null, call?.use ?? null);
+    case "gainUpTo": {
+      const name = String(args[0] ?? "").toLowerCase();
+      const { resourceCeiling, resourceDefinitions } = await import("./traits.mjs");
+      const definition = resourceDefinitions()[name], had = Number(actor.system.resources?.[name]?.stacks) || 0;
+      const most = Math.min(Math.max(0, Math.floor(Number(args[1]) || 0)),
+        definition ? Math.max(Number(actor.system.resources?.[name]?.max) || 0, resourceCeiling(definition, actor)) - had : Infinity);
+      if (most <= 0) return UNSPENT;
+      const { askPlayerAmount, setResource } = await import("../chat.mjs");
+      const gained = (most === 1) ? 1 : Math.min(most, Math.max(0, Math.floor(Number(await askPlayerAmount(actor, `${actor.name}: ${definition?.label ?? name}`, most, "Stacks gained")) || 0)));
+      if (!gained) return UNSPENT;
+      await setResource(actor, name, had + gained);
+      return stacksGained(actor, [name], { [name]: gained });
+    }
     case "oweStacks": return (await import("../chat.mjs")).oweStacks(actor, String(args[0] ?? ""), Number(args[1]) || 1);
     case "moreEnergyCharge": {
       // Its price, a Resource and how many, once the Charge is there: at the most one can hold, or its window closed, none is taken.

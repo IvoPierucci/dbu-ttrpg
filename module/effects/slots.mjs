@@ -848,6 +848,12 @@ const TABLE = [
     doc: "Added to a Strike Roll at your Focus - the Surging State's - Rampant Beast (4) (chat.mjs focusStrikeParts)." },
   { key: "combatRoll.naturalUpBonus", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "Added to a Combat Roll whose Natural Result `combatRoll.naturalUp` raised - Potential of the Form (3)." },
+  { key: "wound.chargeForStackAlways", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "`wound.chargeForStack.<resource>` without its once a Round - once an attack all the same: an Energy Charge to each." },
+  { key: "feral.signatureOnce", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "Once an Encounter, the Signature Technique Maneuver in the Feral State, Wild (1) ignored for it (maneuvers.mjs askFerocious)." },
+  { key: "feral.signatureAlways", phase: PHASES.TIER, kind: F, ops: ["allow"],
+    doc: "The Signature Technique Maneuver in the Feral State, Wild (1) ignored for it (states/feral.dbu reads it)." },
   { key: "strike.declareBotch", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Once an Encounter, a Strike Roll of yours a Botch Result after rolling it, an Energy Charge on that attack if it still hits - Fury Infusement (6) (chat.mjs NUDGERS)." },
   { key: "wound.declareCritical", phase: PHASES.CORE, kind: F, ops: ["allow"],
@@ -1928,6 +1934,16 @@ const PATTERNS = [
     valid: () => true,
     doc: "Uses of one named Maneuver's limit, beyond its own - Energizing Training's \"use the Surge "
        + "Maneuver an additional time during each Combat Encounter\" is `surge.uses += 1`." },
+  { match: /^(\w[\w-]*)\.encounterUses$/, phase: PHASES.CORE, kind: N, ops: ["set"], valid: () => true,
+    doc: "That Maneuver so many times an Encounter in place of its once - \"loses the [1/Encounter] Keyword and gains the [M/Encounter] Keyword\" (use-maneuver.mjs byItsRound)." },
+  { match: /^wound\.chargeForStack\.(\w+)$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
+    doc: "Your Attacking Maneuver deals an Opponent Damage while you hold a stack of that Resource of its own: an Energy Charge on it - its dice on the Wound Roll made - the "
+       + "stack lost. In Re-do Wound, before the Damage is dealt; once a Round, once an attack (chat.mjs stackChargeOptions)." },
+  { match: /^united\.lends\.([\w-]+)\.for\.(\w+)$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
+    doc: "An Ally joined your attack with the United Attack Maneuver: for a stack of that Resource, they enter that State for its duration - a button on its card, once "
+       + "an Encounter (chat.mjs unitedLendButtons)." },
+  { match: /^clash\.duelCharges(\d+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "Added to your Duel Clashes with an Attacking Maneuver of yours that has so many Energy Charges or more (chat.mjs duelSideRows)." },
   { match: /^(\w[\w-]*)\.everyRound$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
     doc: "One named Maneuver's [1/Encounter] a [1/Round] (use-maneuver.mjs byItsRound) - Deeper Blue (3)'s Concentrated Blue." },
   // An Attribute of yours as an attack's Damage Attribute (chat.mjs declaredSlots), an Advantage on it for this use, and one that may be taken for

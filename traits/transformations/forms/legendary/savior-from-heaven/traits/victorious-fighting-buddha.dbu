@@ -1,0 +1,44 @@
+id: savior-from-heaven-victorious-fighting-buddha
+name: Victorious Fighting Buddha
+order: 6
+slot: mastery
+mastery: 4
+# (1) It holds outside the Transformation too - as it is entered.
+permanent: 1
+aspects: -Rampaging, +Scaling 2
+description: >
+  One with the universe, one with the Primal Light, one with the battle ahead, and one with certain victory.
+text: >
+  Victorious Fighting Buddha (4): One with the universe, one with the Primal Light, one with the battle ahead, and one with certain victory.
+  (1)-[Permanent]: Savior from Heaven loses the Rampaging Aspect and gains 2 levels of the Scaling Aspect.
+  (2)-[Passive]: Halve the amount of Life Points lost through the 1st effect of Primal Light.
+  (3)-[Passive]: While you have 4+ stacks of Battle Born, increase your Tier of Power Extra Dice by 2 Dice Categories.
+  (4)-[Triggered/Start of Turn]: Reduce your Life Points by 4(bT) to gain a stack of Unstable Battle Born.
+  (5)-[Triggered/Power, 1/Encounter]: Lose all stacks of Unstable Battle Born. For each stack lost, regain 2(bT) Life and Ki Points.
+
+---
+
+# (1) Its header's aspects.
+
+# (2) Primal Light (1) halved (primal-light.dbu reads the mark).
+[passive, effect 2]
+allow mark.primal-light-halved;
+
+# (3) With 4+ Battle Born: the Tier of Power Extra Dice 2 Categories up - beside Awakened to Emptiness (2)'s 1.
+[passive, effect 3]
+if (stacksAtLeast(4, "battlebornstrike", "battleborndodge", "battlebornwound")) {
+    dice.extra.category += 2;
+}
+
+# (4) As your turn begins: Life Points 4(bT) for a stack.
+[triggered/start-of-turn, chosen, effect 4]
+requires roomFor("battlebornwound");
+life.value -= 4(bT);
+battlebornwound.stacks += 1;
+
+# (5) With the Power Up, once an Encounter: every stack lost, 2(bT) Life and Ki Points each.
+[triggered/power, 1/encounter, chosen, effect 5]
+requires battlebornwound.own >= 1;
+life.value += battlebornwound.own * 2(bT);
+ki.value += battlebornwound.own * 2(bT);
+battlebornwound.stacks -= battlebornwound.own;

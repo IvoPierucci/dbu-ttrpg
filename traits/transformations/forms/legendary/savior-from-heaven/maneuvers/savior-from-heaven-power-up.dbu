@@ -1,0 +1,27 @@
+id: savior-from-heaven-power-up
+name: Awakened to Emptiness: Power Up
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+usageLimit: 1/encounter
+# A Special Maneuver, open while its Trait effect applies (its `allow`).
+special: true
+requiresTarget: false
+# A stack of Battle Born on the Wound Roll itself - given back where what it hands over is not taken.
+stacksCost: battlebornwound 1
+handsOver: all
+source: Core Rule
+description: >
+  The Power Up Maneuver as an Instant Maneuver, for a stack of Unstable Battle Born.
+text: >
+  You may spend a stack of Unstable Battle Born to use the Power Up Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A (a stack of Unstable Battle Born)
+  –Effect: Use the Power Up Maneuver.
+
+---
+
+[on used]
+maneuverOutOfSequence(power-up);

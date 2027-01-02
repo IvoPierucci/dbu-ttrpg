@@ -1,0 +1,65 @@
+id: savior-from-heaven-awakened-to-emptiness
+name: Awakened to Emptiness
+order: 2
+slot: trait
+description: >
+  Overtaken by instincts, you burn with golden light yet embrace the emptiness within.
+text: >
+  Awakened to Emptiness: Overtaken by instincts, you burn with golden light yet embrace the emptiness within.
+  (1)-[Passive]: The 4th effect of Scarring Light loses the [1/Round] Keyword.
+  (2)-[Passive]: While you possess 4+ stacks of Battle Born, increase the Tier of Power Extra Dice by 1 Dice Category.
+  (3)-[Passive]: Increase the Duel Clashes of your Attacking Maneuvers that possess 3+ Energy Charges by 1(T).
+  (4)-[Triggered/Start of Turn]: If you have no Unstable Battle Born stacks, regain Life and Ki Points equal to 1/4 of your Surgency.
+  (5)-[1/Encounter]: You may spend a stack of Unstable Battle Born to use the Power Up Maneuver as an Instant Maneuver.
+  (6)-[Triggered, 1/Encounter]: If an Ally uses the United Attack Maneuver in response to your Attacking Maneuver, you may spend a stack of Unstable Battle Born to allow them to enter the Borrowed Light State for the duration of that Attacking Maneuver.
+  (7)-[Triggered/Power, 1/Encounter]: If you have 4+ stacks of Unstable Battle Born, enter the Unhinged Level of the Feral State and the Apoplectic Level of the Raging State until the start of your next turn.
+
+  Borrowed Light
+  (1)-[Automatic/Borrowed Light]: If you have access to a Transformation with the Super Saiyan Form Aspect, use the Transformation Maneuver as an Out-of-Sequence Maneuver but it must be to enter a Transformation with the Super Saiyan Form Aspect.
+  (2)-[Passive]: If you do not have access to a Transformation with the Super Saiyan Form Aspect, apply your Tier of Power Extra Die an additional time and increase your Maximum Ki Points and Max Capacity by 1/4 of their maximums. However, reduce your Stress Bonus by 2.
+  (3)-[Passive]: For each stack of Unstable Battle Born spent on the effect for you to enter this State, increase your Attribute Modifier (FO/MA) by 1(T).
+
+---
+
+# (1) Scarring Light (4) without its once a Round - once an attack all the same.
+[passive, effect 1]
+allow wound.chargeForStackAlways;
+
+# (2) With 4+ Battle Born: the Tier of Power Extra Dice a Category up.
+[passive, effect 2]
+if (stacksAtLeast(4, "battlebornstrike", "battleborndodge", "battlebornwound")) {
+    dice.extra.category += 1;
+}
+
+# (3) Duel Clashes 1(T), with an Attacking Maneuver of yours that has 3+ Energy Charges.
+[passive, effect 3]
+clash.duelCharges3 += 1(T);
+
+# (4) No Unstable Battle Born as your turn begins: Life and Ki 1/4 of your Surgency - twice that with Great Sage, Equal to Heaven (6).
+[triggered/start-of-turn, effect 4]
+requires battlebornwound.own == 0;
+if (!($M >= 3)) {
+    life.value += floor(surgency / 4);
+    ki.value += floor(surgency / 4);
+}
+if ($M >= 3) {
+    life.value += floor(surgency / 4) * 2;
+    ki.value += floor(surgency / 4) * 2;
+}
+
+# (5) The Power Up as an Instant for a stack: its own Maneuver (maneuvers/). Monkey King, Pilgrim (3): M times an Encounter.
+[passive, effect 5]
+if (stacksFree("battlebornwound", 1)) {
+    allow maneuver.savior-from-heaven-power-up;
+}
+
+# (6) An Ally joined your attack with the United Attack Maneuver: a button on its card, once an Encounter - a stack, and they are in the Borrowed Light
+# State (states/) till it is over, what they add to its Wound Roll read with it on them (chat.mjs unitedLendButtons).
+[passive, effect 6]
+allow united.lends.borrowed-light.for.battlebornwound;
+
+# (7) The Power Up with 4+ Unstable Battle Born, once an Encounter: Unhinged and Apoplectic till the start of your next turn.
+[triggered/power, 1/encounter, chosen, effect 7]
+requires battlebornwound.own >= 4;
+enterStateLevel(feral, 2, start-of-next-turn);
+enterStateLevel(raging, 3, start-of-next-turn);

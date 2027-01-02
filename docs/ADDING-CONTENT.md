@@ -220,6 +220,8 @@ Special Maneuver. An effect that has you "spend x Ki Points", made a Maneuver of
 - **What a declaration puts on its attack:** `attack.damageAttributeAgain += 1`, `attack.hits = true`, `attack.lethal = true` (never reduced), `attack.damageAttribute.agility = true`, `attack.advantage.charging-assault = true`.
   Any time another Attribute may be the Damage Attribute: `allow damageAttribute.may.personality`, its Wound with it `damageAttribute.mayWound.personality`.
 - **A stack lost only once the attack is over:** `oweStacks(superpower, 1)` - and what else spends them asks `stacksFree("superpower", 1)`, that one spent already. **A mark of one Attacking Maneuver of yours:** `attackMark: true` in its file (`counterMark: true` for one of a Counter Maneuver of yours).
+- **What answers a Critical or a Botch Result:** `critical-scored`, `botch-scored` (`woundRolled`, `strikeOrWound`, `dodgeRolled` ask which roll). The Moments `critical` and `botch` only change the roll itself (`roll.total`) - a stack or
+  a Maneuver there is never given. **A Resource's own stacks, without what counts as it:** `<resource>.own`. **The Transformation left once the attack is over:** `leaveAfterAttack();`.
 - **For a stack of a Resource** (Formation's Love): `stackCharges.love = 3` answering a declaration, up to 3 Energy Charges; `strike.rerollFor.love += 1`, `dodge.rerollFor.love += 1`, that roll again; `calledShot.forStack.love += 1`, the
   Called Shot without its Action; `exploit.undoneFor.love += 1`, an Exploit at you never triggered. Each once a Round.
 - **Given Ki through an Empower:** the Moment `empowered` (`given`, `actionsSpent`, `givenByMinion`); `markGiver(<mark>, amount)` on who gave them; `allyEmpowers(2)`, an Ally's Empower at you.

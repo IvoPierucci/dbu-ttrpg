@@ -6870,27 +6870,30 @@ export async function masterfulMove(actor, destroyed) {
  */
 export async function askFerocious(actor, maneuver, preset = undefined) {
   const slots = actor?.system?.effects?.slots ?? {};
-  if (!(maneuver?.tags ?? []).includes("signature") || (slots["ferocious.signature"] !== true)
-    || !((Number(actor.system?.states?.feral) || 0) > 0) || (slots.signatureTechniques !== false)) return false;
+  // Another effect's the same (`feral.signatureOnce`), its own once an Encounter: whichever is had and not used yet.
   const encounter = game.combat?.id ?? "none";
-  if (actor.getFlag?.("dbu-ttrpg", "ferociousEncounter") === encounter) return false;
+  const through = [{ flag: "ferociousEncounter", slot: "ferocious.signature", name: "Ferocious Fighter" },
+    { flag: "feralSignatureEncounter", slot: "feral.signatureOnce", name: "Signature Technique" }]
+    .find(each => (slots[each.slot] === true) && (actor.getFlag?.("dbu-ttrpg", each.flag) !== encounter));
+  if (!(maneuver?.tags ?? []).includes("signature") || !through
+    || !((Number(actor.system?.states?.feral) || 0) > 0) || (slots.signatureTechniques !== false)) return false;
   // Made from its Declaration card: as it was answered there, not asked again (use-maneuver.mjs useManeuver `make.ferocious`).
   if (preset === false) return false;
   const yes = (preset === true) || await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
-    window: { title: `${actor.name} - Ferocious Fighter` },
+    window: { title: `${actor.name} - ${through.name}` },
     content: '<p data-tooltip="Once an Encounter: Wild\'s first effect ignored for this Maneuver">Use it, Feral?</p>', rejectClose: false });
   if (!yes) return false;
-  await actor.setFlag("dbu-ttrpg", "ferociousEncounter", encounter);
+  await actor.setFlag("dbu-ttrpg", through.flag, encounter);
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "ferocious-mark", 1);
-  return true;
+  return through.flag;
 }
 
 /** Ferocious Fighter (4) asked, and the Signature Technique not used after all: its mark off, its once an Encounter back. */
-export async function ferociousUndo(actor) {
+export async function ferociousUndo(actor, flag = "ferociousEncounter") {
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "ferocious-mark", 0);
-  await actor.unsetFlag("dbu-ttrpg", "ferociousEncounter");
+  await actor.unsetFlag("dbu-ttrpg", (typeof flag === "string") ? flag : "ferociousEncounter");
 }
 
 /** This Combat Round's, for what reads whether one was had in it. */

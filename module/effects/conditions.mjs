@@ -566,6 +566,8 @@ const PREDICATES = {
   /** "While in a Transformation with the Super Saiyan Form Aspect" - one in use with it, an Evolved Stage with its Original's. */
   aspectInUse: (scope, name) => transformationQuestion("aspectInUse", scope.data?.parent, String(name?.value ?? name ?? "")) === true,
   /** "Suffering from the effects of the Weakening Aspect": a Transformation in use whose bonuses it halves now (transformations.mjs weakened). */
+  /** A Transformation with that Aspect had, in use or not: "If you have access to a Transformation with the Super Saiyan Form Aspect". */
+  aspectHad: (scope, name) => transformationQuestion("aspectHad", scope.data?.parent, String(name?.value ?? name ?? "")) === true,
   suffersWeakening: scope => transformationQuestion("suffersWeakening", scope.data?.parent) === true,
   /**
    * The Attacking Maneuver declared has "a Ki Wager equal to or exceeding 1/4 of your Max Capacity" (rounded down) - the declaration's
@@ -1089,6 +1091,8 @@ const PREDICATES = {
   absoluteAlready: scope => Boolean(scope.context?.absolute),
   /** And an Attacking Maneuver's Wound Roll (Arcosian Genes', Konatsian Genes'). */
   attackWoundRolled: scope => (String(scope.context?.rollKind ?? "") === "wound") && Boolean(scope.context?.attackRoll),
+  /** It was a Wound Roll, an attack's or an answer's (Primal Light (5)). */
+  woundRolled: scope => String(scope.context?.rollKind ?? "") === "wound",
   /** And a Dodge Roll (Defensive Design's). */
   dodgeRolled: scope => String(scope.context?.rollKind ?? "") === "dodge",
 

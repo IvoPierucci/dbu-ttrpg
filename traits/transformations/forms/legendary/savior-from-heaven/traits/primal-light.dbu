@@ -1,0 +1,73 @@
+id: savior-from-heaven-primal-light
+name: Primal Light
+order: 1
+slot: trait
+description: >
+  You are a Golden Warrior overflowing with Primal Light, but it is unstable and corrupt.
+text: >
+  Primal Light: You are a Golden Warrior overflowing with Primal Light, but it is unstable and corrupt.
+  (1)-[Automatic/Start of Turn]: For each stack of Unstable Battle Born you possess, reduce your Life Points by 2(bT).
+  (2)-[Passive]: For each stack of Unstable Battle Born you possess, reduce your Surgency by 1(T).
+  (3)-[Passive]: You may apply an unlimited number of Battle Born stacks to your Wound Rolls.
+  (4)-[Passive]: For each stack of Battle Born you have applied to a Combat Roll, reduce the Critical Target for that Combat Roll by 1.
+  (5)-[Triggered, 1/Round]: If you score a Critical Result on a Wound Roll, gain a stack of Unstable Battle Born.
+  (6)-[1/Encounter]: You may use the Signature Technique Maneuver, ignoring the 1st effect of the Wild Level of the Feral State.
+  (7)-[Triggered, 1/Encounter]: If you use a Signature Technique, you may spend up to 3 stacks of Unstable Battle Born to apply an equal number of Energy Charges to that Attacking Maneuver. If you do, after concluding that Attacking Maneuver, leave this Transformation.
+
+---
+
+# "Unstable Battle Born" is Battle Born on the Wound Roll itself (Scarring Light (1)): its own stacks alone, `battlebornwound.own` - never what only
+# counts as Battle Born on the Wound, as Divine Battle Born does (the owner's, 2027-01-02). "Battle Born" alone is any, with what counts as it.
+
+# (1) Life Points 2(bT) a stack as your turn begins - half with Victorious Fighting Buddha (2).
+[automatic/start-of-turn, effect 1]
+requires battlebornwound.own >= 1;
+if (!flagged("mark.primal-light-halved")) {
+    life.value -= battlebornwound.own * 2(bT);
+}
+if (flagged("mark.primal-light-halved")) {
+    life.value -= floor(battlebornwound.own * 2(bT) / 2);
+}
+
+# (2) Surgency 1(T) a stack lower - not with Great Sage, Equal to Heaven (2).
+[passive, effect 2]
+if (!($M >= 3)) {
+    surgency -= battlebornwound.own * 1(T);
+}
+
+# (3) Any number of Battle Born on the Wound Rolls.
+[passive, effect 3]
+battlebornwound.max += 99;
+
+# (4) A Combat Roll's Critical Target 1 lower a stack of Battle Born on it.
+[passive, effect 4]
+if (stacksAtLeast(1, "battlebornstrike")) {
+    criticalTarget.strike -= battlebornstrike.stacks;
+}
+if (stacksAtLeast(1, "battleborndodge")) {
+    criticalTarget.dodge -= battleborndodge.stacks;
+}
+if (stacksAtLeast(1, "battlebornwound")) {
+    criticalTarget.wound -= battlebornwound.stacks;
+}
+
+# (5) A Critical Result on a Wound Roll: a stack - once a Round; M times a Round with Monkey King, Pilgrim (2).
+[triggered/critical-scored, 1/round, effect 5]
+requires woundRolled && !($M >= 2) && roomFor("battlebornwound");
+battlebornwound.stacks += 1;
+
+[triggered/critical-scored, $M/round, effect 5]
+requires woundRolled && $M >= 2 && roomFor("battlebornwound");
+battlebornwound.stacks += 1;
+
+# (6) Once an Encounter: the Signature Technique Maneuver while Feral - asked as it is used (maneuvers.mjs askFerocious). Great Sage, Equal to
+# Heaven (3): always.
+[passive, effect 6]
+allow feral.signatureOnce;
+
+# (7) A Signature Technique, once an Encounter: up to 3 stacks, an Energy Charge each - ticked as it is declared, how many asked under it - and this
+# Transformation left once the attack is over.
+[triggered/declare-maneuver, 1/encounter, effect 7]
+requires usingSignature && stacksFree("battlebornwound", 1);
+stackCharges.battlebornwound = 3;
+leaveAfterAttack();

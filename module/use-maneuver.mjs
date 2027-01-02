@@ -3595,6 +3595,9 @@ export function definitionOf(item) {
 
 /** "Loses the [1/Encounter] Keyword and gains the [1/Round] Keyword" (`<maneuver>.everyRound`): its limit counted by the Round while it holds. */
 function byItsRound(item, definition) {
+  // "Loses the [1/Encounter] Keyword and gains the [M/Encounter] Keyword" (`<maneuver>.encounterUses`): so many, never fewer than its own.
+  const more = (definition.usageLimit?.per === "encounter") ? Number(item?.parent?.system?.effects?.slots?.[`${definition.id}.encounterUses`]?.set) || 0 : 0;
+  if (more > (Number(definition.usageLimit?.amount) || 1)) definition = { ...definition, usageLimit: { ...definition.usageLimit, amount: more } };
   if ((definition.usageLimit?.per !== "encounter")
     || (item?.parent?.system?.effects?.slots?.[`${definition.id}.everyRound`] !== true)) return definition;
   return { ...definition, usageLimit: { ...definition.usageLimit, per: "round" } };
@@ -6038,7 +6041,7 @@ export async function useManeuver(actor, maneuver, options = {}) {
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (geneticFlag && game.combat?.started && (actor.getFlag?.("dbu-ttrpg", geneticFlag) === round)) {
     ui.notifications.warn(`${actor.name}: Genetic Catalogue - a Donor's ${(genetic.kind === "technique") ? "Signature Technique" : "Unique Ability"} already used this Combat Round.`);
-    if (ferocious) await ferociousUndo(actor);
+    if (ferocious) await ferociousUndo(actor, ferocious);
     return false;
   }
   // Mystic Power (2): readied this Round - the Unique Ability now used, Might and Saving Throws 1(T) for it. As it is made.
@@ -6063,11 +6066,11 @@ export async function useManeuver(actor, maneuver, options = {}) {
   // Declared only: nothing of it taken - Ferocious Fighter's given back, kept on its card to be taken as it is made.
   // Handed back as such - a use that switched in its window to one declared only is declared only too, not counted where it began.
   if (used === DECLARED) {
-    if (ferocious) await ferociousUndo(actor);
+    if (ferocious) await ferociousUndo(actor, ferocious);
     return DECLARED;
   }
   if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0, vehiclePaid: undo.vehiclePaid?.() ?? null });
-  if (ferocious && !used) await ferociousUndo(actor);
+  if (ferocious && !used) await ferociousUndo(actor, ferocious);
   if (mystic && !used) await (await import("./chat.mjs")).mysticPowerBack(actor, mystic);
   if (used && geneticFlag && game.combat?.started) await actor.setFlag("dbu-ttrpg", geneticFlag, round);
   return used;

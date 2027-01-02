@@ -688,6 +688,14 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
     Transformation window offers the Form in use, picked alone, for it.
 - **Light Consumption (1)** at one in several Transformations with the Light Dependent Aspect: out of each, each one's Light Stacks; left so, Exhausting gives its Impediment
   and no Stress Exhaustion. *My reading*, 2027-01-02.
+- **Savior from Heaven** (the owner's link, 2027-01-02). "Unstable Battle Born" is the real Battle Born on the Wound, "el que es originalmente asi" - not what an effect says is counted as Battle Born,
+  as Divine Battle Born (the owner's). In a script: `battlebornwound.own`; `battlebornwound.stacks` is any. *My readings:*
+  - Scarring Light (4), "If you deal Damage to an Opponent ... you may apply an Energy Charge to that Attacking Maneuver": taken once the Wound Roll is seen to deal Damage, before it is dealt - the Energy Charge's
+    dice are added to that Wound Roll. Once an attack even with no [1/Round], no more Energy Charges than the attack may have.
+  - "Stacks of Battle Born" with no "Unstable" (the 4+ ones, Primal Light (4)'s Critical Target) are any of them, with what counts as Battle Born.
+  - Victorious Fighting Buddha (3)'s 2 Categories are beside Awakened to Emptiness (2)'s 1: 3.
+  - Primal Light (7) leaves it with what leaving it brings (Exhausting's Stress Exhaustion and Impediment).
+  - The third Mastery's base Tier of Power 4+ is the table's, as Pure Form's. So is whether Borrowed Light's Ally is adjacent and willing.
 - **Divine Halo** (the owner's link, 2027-01-01). *My readings:*
   - Circle of Light (1)'s "AoE of your choice", which names no Magnitude, a Standard one; (2)'s second AoE reaches others, nobody twice - who stands in either is added with Add targets.
   - Circle of Light (3): a use of the Unique Abilities tab's mode, as Marvelous Magic (4)'s, once an Encounter.

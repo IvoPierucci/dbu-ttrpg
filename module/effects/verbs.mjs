@@ -1059,6 +1059,18 @@ export const VERBS = Object.freeze({
     args: [1, 1], names: [0], wantsUse: true,
     doc: "The Superior State, or the Surging State with this Round's Inferior its Focus, which asked, for that duration (Tuffle Supremacy (1); chat.mjs)."
   },
+  leaveAfterAttack: {
+    args: [0, 0], wantsUse: true,
+    doc: "The Transformation this effect is of left once the attack being made is over, as leaving it by any means (chat.mjs leaveAfterAttack, leaveOwed)."
+  },
+  gainUpTo: {
+    args: [2, 2], names: [0],
+    doc: "Up to so many stacks of a Resource, how many asked - one alone, not asked (moments-runtime.mjs)."
+  },
+  lendStateForStacks: {
+    args: [4, 4], names: [0, 1, 3], wantsUse: true,
+    doc: "The Ally targeted enters that State, its level the stacks of a Resource spent on it - up to so many, how many asked - for that duration (chat.mjs lendStateForStacks)."
+  },
   oweStacks: {
     args: [1, 2], names: [0],
     doc: "So many stacks of a Resource lost once the attack being made - yours, or one at you - is over (Chosen by Power (5)(6); chat.mjs oweStacks)."

@@ -2830,6 +2830,10 @@ useTransformationQuestion("suffersWeakening", actor => transformationsInUse(acto
 useTransformationQuestion("aspectInUse", (actor, name) => transformationsInUse(actor)
   .some(item => aspectsWithOriginal(item, actor.items).some(aspect => aspect.id === aspectId(name))));
 
+// - aspectHad: one had with that Aspect, in use or not ("If you have access to a Transformation with the ... Aspect").
+useTransformationQuestion("aspectHad", (actor, name) => transformationItems(actor)
+  .some(item => aspectsWithOriginal(item, actor.items).some(aspect => aspect.id === aspectId(name))));
+
 // - aspectOnlyThrough: that Aspect in use through the Transformation of this Trait (its Item's id) and no other - "this Transformation loses the Armored
 //   Aspect for the duration of that Attacking Maneuver" (Shining Evolution (3)) takes nothing where another in use has it.
 useTransformationQuestion("aspectOnlyThrough", (actor, name, traitId) => {

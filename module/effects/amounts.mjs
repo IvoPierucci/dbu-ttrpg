@@ -271,6 +271,8 @@ export function resolvePath(p, scope) {
   // Through one another too, each once (All-Out Power as Power, and so as Battle Born on the Wound - the owner's, 2026-12-19: "counts as"
   // gives no second 1(T)).
   if ((parts[1] === "stacks") && (parts.length === 2) && data.stacksAlso?.[root]?.length) return stacksCounted(data, [root]);
+  // `<name>.own`: its own stacks alone, nothing that only counts as them - 0 where none is held (ownStacksAtLeast's number).
+  if ((parts[1] === "own") && (parts.length === 2) && !(root in data)) return Math.max(0, Number(data.resources?.[root]?.stacks) || 0);
   // A Resource is read as `<name>.stacks` or `<name>.max`.
   if (data.resources?.[root]) {
     return numeric(foundry.utils.getProperty(data.resources[root], parts.slice(1).join(".")), p, scope);

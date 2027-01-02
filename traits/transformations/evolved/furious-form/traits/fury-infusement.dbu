@@ -30,7 +30,7 @@ allow momentum.noReduced;
 allow ragingTalent.lifeAsKi;
 
 # (5) A Botch Result on a Combat Roll, once a Round: the Basic Attack out of sequence.
-[triggered/botch, 1/round, outOfSequence, effect 5]
+[triggered/botch-scored, 1/round, outOfSequence, effect 5]
 basicStrike();
 
 # (6) A Strike Roll made a Botch Result after rolling it, once an Encounter - beside its rerolls -: an Energy Charge on that attack if it still hits

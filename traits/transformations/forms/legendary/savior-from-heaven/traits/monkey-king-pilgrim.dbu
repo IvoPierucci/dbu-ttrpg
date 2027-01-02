@@ -1,0 +1,31 @@
+id: savior-from-heaven-monkey-king-pilgrim
+name: >
+  Monkey King, Pilgrim
+order: 4
+slot: mastery
+mastery: 2
+# (1) It holds outside the Transformation too.
+permanent: 1
+description: >
+  You have reached the apex of what your average Saiyan can with this Transformation, standing at the top of the mountain, yet seeking more.
+text: >
+  Monkey King, Pilgrim (2): You have reached the apex of what your average Saiyan can with this Transformation, standing at the top of the mountain, yet seeking more.
+  (1)-[Permanent]: You cannot master Savior from Heaven for the 3rd time unless your base Tier of Power is 4+.
+  (2)-[Passive]: The 5th effect of Primal Light loses the [1/Round] Keyword and gains the [M/Round] Keyword.
+  (3)-[Passive]: The 5th effect of Awakened to Emptiness loses the [1/Encounter] Keyword and gains the [M/Encounter] Keyword.
+  (4)-[1/Round]: As a Standard Maneuver with an Action Cost of 1 Action, you may spend up to 2 stacks of Unstable Battle Born to target an adjacent Ally. That Ally may enter the Borrowed Light State until the end of their next turn.
+
+---
+
+# (1) Its third Mastery only at base Tier of Power 4+: Mastery is the table's to give, as Pure Form's.
+# (2) Primal Light (5) M times a Round: written there, by the Mastery.
+
+# (3) Awakened to Emptiness (5)'s Maneuver M times an Encounter.
+[passive, effect 3]
+savior-from-heaven-power-up.encounterUses = $M;
+
+# (4) Up to 2 stacks on an adjacent Ally, once a Round: its own Maneuver (maneuvers/).
+[passive, effect 4]
+if (stacksFree("battlebornwound", 1)) {
+    allow maneuver.savior-from-heaven-borrowed-light;
+}

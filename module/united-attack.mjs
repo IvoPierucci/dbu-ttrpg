@@ -104,7 +104,11 @@ export function unitedWoundParts(attack) {
   // card its winner rolls.
   const duel = Boolean(attack?.duel || attack?.fromDuel);
   return (attack?.united ?? []).map(entry => {
-    const value = (duel && Number.isFinite(entry.modifier)) ? Math.floor(entry.modifier / 4) : entry.wound;
+    // Lent a State for the attack (chat.mjs unitedLendButtons): their Modifier as it is in it.
+    const lent = entry.lent ? globalThis.fromUuidSync?.(entry.uuid) : null;
+    const now = lent ? unitedWoundBonus(lent, attack.foundation) : null, times = entry.kiFused ? 2 : 1;
+    const modifier = now ? Math.max(now.modifier * times, Number(entry.modifier) || 0) : entry.modifier;
+    const value = (duel && Number.isFinite(modifier)) ? Math.floor(modifier / 4) : now ? Math.max(now.value * times, Number(entry.wound) || 0) : entry.wound;
     return { label: `United Attack (${entry.name}, 1/${duel ? 4 : 2} ${entry.attributeLabel})`, value };
   }).filter(part => part.value).concat(unitedStrikeParts(attack));
 }

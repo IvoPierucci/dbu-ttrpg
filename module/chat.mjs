@@ -302,6 +302,8 @@ function applyRequest(request) {
     // A Combat Condition put on a character by a client that may not ask them what it could be instead (gainedInstead).
     case "setCondition": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? import("./conditions.mjs").then(({ setCondition }) => setCondition(who, request.key, request.stacks)) : null; }
     case "answerFor": return answerFor(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {});
+    case "leaveOwed": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? leaveOwed(who, String(request.messageId ?? "")) : null; }
+    case "lentStateEnds": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? lentStateEnds(who, String(request.state ?? "")) : null; }
     case "payOwedBattleBorn": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? payOwedBattleBorn(who) : null; }
     case "payOwedStacks": return payOwedStacks(fromUuidSync(request.actorUuid ?? ""));
     case "fireChosen": {
@@ -8253,7 +8255,7 @@ function offerableTo(situation, message) {
       return reason ? { ...effect, blocked: reason, available: false } : effect;
     }), ...resolveRerollOption(situation.actor, situation.side), ...damaRerollOption(situation.actor), ...nekoGenesRerollOption(situation),
     ...luckyRerollOptions(situation.actor), ...chanceNaturalOptions(situation), ...lightOptions(situation),
-    ...taiChiRerollOptions(situation, message), ...nudgeOptions(situation), ...cantLoseOptions(situation, message),
+    ...taiChiRerollOptions(situation, message), ...nudgeOptions(situation), ...stackChargeOptions(situation, message), ...cantLoseOptions(situation, message),
     ...guidanceOptions(situation)];
 }
 
@@ -8371,6 +8373,51 @@ function nudgeOptions(situation) {
       text: `Your ${nudger.roll}'s Natural Result ${step > 0 ? "1 higher" : "1 lower"} - a Critical or a Botch, if it comes to one.`,
       costLabel: `Natural Result ${step > 0 ? "+1" : "-1"}`, available: !blocked, ...(blocked ? { blocked } : {}) }));
   });
+}
+
+/** An Energy Charge for a stack once the attack deals Damage, by the key it is picked with - `stack-charge:<resource>`. */
+const STACK_CHARGE = "stack-charge";
+
+/**
+ * "If you deal Damage to an Opponent with an Attacking Maneuver while you have 1+ ... stacks, you may apply an Energy Charge to that Attacking Maneuver.
+ * If you do, after concluding that Attacking Maneuver, lose a stack" (`wound.chargeForStack.<resource>`): the attacker's, in Re-do Wound, where the Wound
+ * Roll deals an Opponent Damage not taken yet - its own stacks alone, one owed already not counted. Once a Round (`wound.chargeForStackAlways`: any), once
+ * an attack; no more Energy Charges than it may have.
+ */
+function stackChargeOptions(situation, message) {
+  const actor = situation?.actor;
+  if (!actor || (situation.kind !== "attack") || (situation.stage !== "wound") || situation.answering) return [];
+  const slots = actor.system?.effects?.slots ?? {};
+  const attack = message?.getFlag?.(SCOPE, ATTACK_FLAG);
+  if (!attack || ((attack.woundBy || attack.attackerUuid) !== actor.uuid)) return [];
+  // Had as its Wound Roll was made, its Transformation left since (leaveOwed): the Damage is dealt before the attack is concluded.
+  const kept = actor.getFlag?.(SCOPE, "stackChargeKept");
+  const had = (kept?.messageId && (kept.messageId === message.id)) ? kept : null;
+  const always = (slots["wound.chargeForStackAlways"] === true) || Boolean(had?.always);
+  return [...new Set([...Object.keys(slots).filter(key => key.startsWith("wound.chargeForStack.") && (slots[key] === true)), ...(had?.keys ?? [])])].map(key => {
+    const resource = key.slice("wound.chargeForStack.".length);
+    const held = (Number(actor.system.resources?.[resource]?.stacks) || 0) - (Number(actor.getFlag?.(SCOPE, "stacksOwed")?.[resource]) || 0);
+    const label = resourceDefinitions()[resource]?.label ?? resource;
+    const dealt = woundRedoBranches(attack).some(entry => ((Number(entry.own?.damage) || 0) > 0) && areOpponents(fromUuidSync(entry.uuid), actor));
+    const charges = Number(attack.energyCharges) || 0;
+    const blocked = attack.stackCharged ? "Once an attack" : !dealt ? "No Damage to an Opponent" : (held <= 0) ? `No ${label}`
+      : (!always && (actor.getFlag?.(SCOPE, "stackChargeRound") === roundKey())) ? "Once a Combat Round"
+      : (Math.min(chargesHeld(attack, charges + 1), maxEnergyCharges(attack.profile, DBUCharacterData.MAX_ENERGY_CHARGES, actor)
+        + (Number(attack.technique?.chargeCeilingBonus) || 0)) <= charges) ? "At its most Energy Charges" : "";
+    return { key: `${STACK_CHARGE}:${resource}`, trait: true, when: "after", wonToo: true, name: slotSource(actor, key) || had?.source || "An Energy Charge",
+      text: `An Energy Charge on this attack: its dice on this Wound Roll. A stack of ${label} lost.`, costLabel: "Energy Charge",
+      available: !blocked, ...(blocked ? { blocked } : {}) };
+  });
+}
+
+async function takeStackCharge(message, situation, key) {
+  const taken = stackChargeOptions(situation, message).find(effect => (effect.key === key) && effect.available);
+  if (!taken) return;
+  const resource = key.slice(STACK_CHARGE.length + 1);
+  await requestActorUpdate(situation.actor, { [`flags.${SCOPE}.stackChargeRound`]: roundKey() });
+  // Lost now: the Wound Roll made, what the attack had of it is counted and the attack concluded (frozenTurnAfterAttack).
+  await spendStacks(situation.actor, resource, 1);
+  return resettleAttack(message, situation, { spent: [], slots: {}, queue: [], woundCharge: taken.name });
 }
 
 /** Blessed by Fate (5)'s option, by the key it is picked with - the holder's uuid after it. */
@@ -9109,6 +9156,7 @@ export async function takeAfterTheFact(message, situation, key) {
   if (String(key).startsWith(`${LUCKY_REROLL}:`)) return takeLuckyReroll(message, situation, key);
   if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);
   if (String(key).startsWith(`${NUDGE}:`)) return takeNudge(message, situation, key);
+  if (String(key).startsWith(`${STACK_CHARGE}:`)) return takeStackCharge(message, situation, key);
   if (String(key).startsWith(`${LIGHT}:`)) return takeLight(message, situation, key);
   if (String(key).startsWith(`${CANT_LOSE}:`)) return takeCantLose(message, situation, key);
   if (String(key).startsWith(`${GUIDANCE}:`)) return takeGuidance(message, situation, key);
@@ -9363,6 +9411,7 @@ export async function criticalTurned(attack, actor, before, after, rollKind, { f
     if (charged) return { ...was, criticalCharged: true, ...((rollKind === "strike") ? { energyCharges: chargesHeld(attack, (Number(attack.energyCharges) || 0) + 1) } : {}) };
     return was;
   }
+  if ((after?.outcome === "botch") && (before?.outcome !== "botch")) await answerFor(actor, "botch-scored", { rollKind, ...(attackRoll ? { attackRoll: true } : {}) });
   if (attackRoll && (rollKind === "strike") && attack.criticalCharged && (before?.outcome === "critical") && (after?.outcome !== "critical")) {
     return { criticalCharged: false, energyCharges: Math.max(0, (Number(attack.energyCharges) || 0) - 1) };
   }
@@ -9513,6 +9562,16 @@ async function resettleWound(message, situation, attack, result, given = null) {
   spendChosen(situation.actor, answered);
   const turned = await criticalTurned(attack, situation.actor, mineNow, settled, "wound", { flare: !isAttacker });
   if (isAttacker && turned.criticalCharged && !settled.rules?.chargedRoll) settled = await chargedWound(situation.actor, attack, settled);
+
+  // An Energy Charge applied once the Damage is seen (takeStackCharge): its dice on the roll, there still where its Base Die is replaced after.
+  if (isAttacker && given?.woundCharge) {
+    const more = await new Roll(energyChargeDice(situation.actor, { ...attack, energyCharges: 1 })).evaluate();
+    const line = extraDiceLine(more.dice, `Energy Charge (${given.woundCharge})`), lines = [...(settled.lines ?? []), ...(line ? [{ ...line, outcome: false }] : [])];
+    const total = settled.total + more.total;
+    settled = { ...settled, total, lines, breakdown: breakdownText(lines, total),
+      ...(Number.isFinite(settled.beforeOutcome) ? { beforeOutcome: settled.beforeOutcome + more.total } : {}) };
+    attack = { ...attack, stackCharged: true, energyCharges: chargesHeld(attack, (Number(attack.energyCharges) || 0) + 1) };
+  }
 
   const wound = isAttacker ? settled : result.wound;
   return settleWoundAgain(message, attack, result, wound, branches, { isAttacker, counterWound: isAttacker ? null : settled });
@@ -16133,6 +16192,9 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     }
   }
 
+  // "If you score a Botch Result on a Combat Roll" - what does something of its own (Fury Infusement (5)); what changes the roll answered it above.
+  if (combatRoll && outcomes && (outcome === "botch")) await answerFor(actor, "botch-scored", { ...(slot ? { rollKind: slot } : {}), ...(attackingManeuver ? { attackRoll: true } : {}) });
+
   // The finished total is a system value like any other: a Botch takes what it takes,
   // but never past zero. Otherwise a bad roll turns into a negative that an opponent
   // has to beat from below, which is not a thing the rules ask anyone to do.
@@ -21914,6 +21976,7 @@ async function frozenTurnAfterAttack(attack, message = null, { marked = false, l
   await attackDurationEnds(attack);
   // "After concluding that Maneuver, lose 1 stack of Battle Born": it hit or not (it was lost only where nobody was hit).
   await settleOwedBattleBorn(attack);
+  await leaveOwed(fromUuidSync(attack?.attackerUuid ?? ""), message?.id ?? "");
   await combatWisdomEnds(attack);
   await fleetSpent(attack);
   if (!charged) {
@@ -29395,6 +29458,7 @@ async function attackDurationEnds(attack) {
       if (((Number(stacks) || 0) > 0) && (getTrait(key)?.counterMark === true)) await setCondition(target, key, 0);
     }
   }
+  await lentStatesEnd(attack);
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   if (!attacker?.isOwner) return;
   // And a mark of one Attacking Maneuver of theirs (its file's `attackMark: true` - Instant Kill's).
@@ -46261,7 +46325,12 @@ function duelSideRows(attack, side) {
   // Duel Clashes" - each side's own attack in it, for its maker.
   const mark = (side === "attacker") ? attack.chargeMark : chargeMarkOf(attack.duel.initiating?.chargeMark);
   const tier = Math.max(1, Number(roller.system.tierOfPower) || 1);
-  return [...duelClashRows(roller), ...(mark?.duel ? [{ label: mark.name, written: `+${mark.duel}(T)`, value: mark.duel * tier }] : [])];
+  // "Increase the Duel Clashes of your Attacking Maneuvers that possess 3+ Energy Charges" (`clash.duelCharges<n>`).
+  const charges = Number((side === "attacker") ? attack.energyCharges : attack.duel.initiating?.charges) || 0;
+  const charged = Object.entries(roller.system?.effects?.slots ?? {}).filter(([key, held]) => /^clash\.duelCharges\d+$/.test(key)
+    && (charges >= Number(key.replace(/\D/g, ""))) && (Number(held?.add) || 0))
+    .map(([, held]) => ({ label: (held.parts ?? []).map(part => part.source).find(Boolean) ?? "Energy Charges", value: Number(held.add), written: slotWritten(held) }));
+  return [...duelClashRows(roller), ...charged, ...(mark?.duel ? [{ label: mark.name, written: `+${mark.duel}(T)`, value: mark.duel * tier }] : [])];
 }
 
 /** Duel Wager: what one side's primary may wager on top of 1/3 of their Max Capacity - the attack's Charges and Power Shot, its allies. */
@@ -46449,7 +46518,7 @@ async function powerDuelShaken(winner, loser) {
 function unitedRows(attack) {
   const escape = Handlebars.escapeExpression;
   const rows = (attack.united ?? []).map(entry => `<div class="dbu-respond-hint">United Attack: ${escape(entry.name)}${
-    entry.techniqueName ? ` (${escape(entry.techniqueName)})` : ""} &middot; Wound +${entry.wound}${
+    entry.techniqueName ? ` (${escape(entry.techniqueName)})` : ""}${entry.lent ? ` &middot; ${escape(getTrait(entry.lent)?.name ?? entry.lent)}` : ` &middot; Wound +${entry.wound}`}${
     entry.wager ? ` &middot; ${entry.wager} KP wagered` : ""}${
     entry.advantages.length ? ` &middot; ${escape([...new Set(entry.advantages)].map(id =>
       `${featureDef(id)?.name ?? id}${(entry.advantages.filter(other => other === id).length > 1)
@@ -50558,6 +50627,8 @@ function renderAttack(message, html) {
   if (!result && !committed && !attack.reflectedFrom && !duelUnderway(attack.duel)) {
     unitedButtons(message, attack, container);
   }
+  // An Ally who joined it, lent a State for its duration - till the Wound Roll is made.
+  unitedLendButtons(message, attack, container);
   // What answers being targeted or hit, for those it is not denied (a charge's mark, answersDenied): the rest of its targets.
   const answering = openToAnswers(attack);
   // Demonic Resilience (2): targeted, a Pressure Check before it is settled.
@@ -51449,6 +51520,117 @@ export async function settleOwedBattleBorn(attack) {
     await payOwedBattleBorn(who);
     await payOwedStacks(who);
   }
+}
+
+/**
+ * "If you do, after concluding that Attacking Maneuver, leave this Transformation" (the verb `leaveAfterAttack`): the Transformation that Trait is of - the
+ * higher Stage had it through - left once the attack being made is over, as by any means (its Exhausting with it).
+ */
+export async function leaveAfterAttack(actor, use) {
+  const T = await import("./transformations.mjs");
+  const id = T.traitThrough(actor, actor?.items?.get(String(use?.sourceId ?? ""))?.system?.transformation ?? "");
+  if (id) await requestActorUpdate(actor, { [`flags.${SCOPE}.leaveOwed`]: id });
+}
+
+/** Theirs, by whoever may write on them: the GM, where another player concluded it. */
+async function leaveOwed(who, messageId = "") {
+  const id = who?.getFlag?.(SCOPE, "leaveOwed");
+  if (!id) return;
+  if (!who.isOwner) {
+    if (game.users.activeGM && !game.user.isGM) game.socket.emit(CHANNEL, { type: "leaveOwed", actorUuid: who.uuid, messageId });
+    return;
+  }
+  await who.update({ ...unset(`flags.${SCOPE}.leaveOwed`) });
+  // What it may still do with the Damage of that attack, not dealt yet (stackChargeOptions).
+  const slots = who.system?.effects?.slots ?? {}, keys = Object.keys(slots).filter(key => key.startsWith("wound.chargeForStack.") && (slots[key] === true));
+  if (messageId && keys.length) {
+    await who.setFlag(SCOPE, "stackChargeKept", { messageId, keys, always: slots["wound.chargeForStackAlways"] === true, source: slotSource(who, keys[0]) || "" });
+  }
+  const T = await import("./transformations.mjs");
+  if (T.transformationsInUse(who).some(each => each.id === id)) await T.leaveTransformations(who, [id]);
+}
+
+/** A State lent to somebody for one attack: what it is called on its clock, to be found and taken off as that attack is over. */
+const LENT_FOR = "Lent for an Attacking Maneuver";
+
+/** The Resources the States an effect lends its United Attack's Allies are had for (`united.lends.<state>.for.<resource>`), a stack free of each. */
+function unitedLends(actor) {
+  const slots = actor?.system?.effects?.slots ?? {};
+  return Object.keys(slots).filter(key => slots[key] === true).map(key => /^united\.lends\.([\w-]+)\.for\.(\w+)$/.exec(key)).filter(Boolean)
+    .map(([key, state, resource]) => ({ key, state, resource,
+      free: (Number(actor.system.resources?.[resource]?.stacks) || 0) - (Number(actor.getFlag?.(SCOPE, "stacksOwed")?.[resource]) || 0) }));
+}
+
+/**
+ * "If an Ally uses the United Attack Maneuver in response to your Attacking Maneuver, you may spend a stack of ... to allow them to enter the ... State for
+ * the duration of that Attacking Maneuver": a button on its card for each who joined, before its Wound Roll - once an Encounter. What they add to the Wound
+ * Roll is read again with the State on them (united-attack.mjs unitedWoundParts).
+ */
+function unitedLendButtons(message, attack, container) {
+  const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  if (!attacker?.isOwner || attack.result?.wound || attack.icCancelled || attack.unitedFailed) return;
+  for (const { key, state, resource, free } of unitedLends(attacker)) {
+    if ((free <= 0) || (attacker.getFlag?.(SCOPE, "unitedLendEncounter") === (game.combat?.id ?? "none"))) continue;
+    for (const entry of (attack.united ?? []).filter(each => !each.lent && areAllies(fromUuidSync(each.uuid), attacker))) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "dbu-clash-button";
+      button.textContent = `${getTrait(state)?.name ?? state}: ${entry.name}`;
+      button.dataset.tooltip = `${slotSource(attacker, key) || "An effect"}, once an Encounter: a stack of ${resourceDefinitions()[resource]?.label ?? resource} - ${entry.name} in that State for this attack`;
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+        if (fresh.result?.wound || !(unitedLends(attacker).find(each => each.key === key)?.free > 0)) return;
+        await attacker.setFlag(SCOPE, "unitedLendEncounter", game.combat?.id ?? "none");
+        await spendStacks(attacker, resource, 1);
+        await requestEdit(message, { type: "attack", attack: { ...fresh, united: (fresh.united ?? []).map(each => (each.uuid === entry.uuid) ? { ...each, lent: state } : each) } });
+        const { enterState } = await import("./effects/moments-runtime.mjs");
+        await enterState(fromUuidSync(entry.uuid), state, 1, "encounter", LENT_FOR);
+      });
+      container.append(button);
+    }
+  }
+}
+
+/** The States lent for this attack, left as it is over: by whoever may write on those they were lent to. */
+async function lentStatesEnd(attack) {
+  for (const entry of (attack?.united ?? []).filter(each => each.lent)) {
+    const who = fromUuidSync(entry.uuid);
+    if (!who) continue;
+    if (!who.isOwner) {
+      if (game.users.activeGM && !game.user.isGM) game.socket.emit(CHANNEL, { type: "lentStateEnds", actorUuid: who.uuid, state: entry.lent });
+    } else await lentStateEnds(who, entry.lent);
+  }
+}
+
+async function lentStateEnds(who, state) {
+  const timed = [...(who?.system?.timed ?? [])];
+  const at = timed.findIndex(each => (each.kind === "state") && (each.key === state) && (each.source === LENT_FOR));
+  if (at < 0) return;
+  const [entry] = timed.splice(at, 1);
+  await who.update({ "system.timed": timed });
+  await (await import("./conditions.mjs")).lowerState(who, state, Math.max(1, Number(entry.levels) || 1));
+}
+
+/**
+ * "You may spend up to 2 stacks of ... to target an adjacent Ally. That Ally may enter the ... State": how many, asked; the State entered at that level - what
+ * its own script reads as the stacks spent. Nobody targeted, or none spent: nothing done.
+ */
+export async function lendStateForStacks(actor, state, resource, most, duration, ally, use) {
+  const { UNSPENT, enterState } = await import("./effects/moments-runtime.mjs");
+  const who = ally?.system ? ally : ally?.actor ?? null;
+  const key = resource.toLowerCase(), label = resourceDefinitions()[key]?.label ?? key;
+  const free = (Number(actor.system.resources?.[key]?.stacks) || 0) - (Number(actor.getFlag?.(SCOPE, "stacksOwed")?.[key]) || 0);
+  if (!who || (who.uuid === actor.uuid) || (free <= 0)) {
+    ui.notifications.warn(!who || (who.uuid === actor.uuid) ? `${use?.name ?? "It"} needs an Ally as its target.` : `${actor.name}: no ${label} to spend.`);
+    return UNSPENT;
+  }
+  const top = Math.min(free, Math.max(1, Number(most) || 1));
+  const spent = (top === 1) ? 1 : Math.min(top, Math.max(0, Math.floor(Number(await askPlayerAmount(actor, `${actor.name}: ${getTrait(state)?.name ?? state}`, top, `${label} spent on ${who.name}`)) || 0)));
+  if (!spent) return UNSPENT;
+  await spendStacks(actor, key, spent);
+  await enterState(who, state, spent, duration, use?.name ?? "");
+  return { says: `${who.name}: ${getTrait(state)?.name ?? state}` };
 }
 
 /**

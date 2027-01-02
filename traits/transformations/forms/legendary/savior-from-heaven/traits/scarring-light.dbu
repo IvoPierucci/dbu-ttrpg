@@ -1,0 +1,34 @@
+id: savior-from-heaven-scarring-light
+name: Scarring Light
+order: 7
+slot: legendary
+description: >
+  As the burns on your body left by the blessed flames have forever changed your body, so too has your power been forever altered.
+text: >
+  Scarring Light: As the burns on your body left by the blessed flames have forever changed your body, so too has your power been forever altered.
+  (1)-[Ruling]: Your stacks of Battle Born applied to your Wound Rolls are also known as stacks of ‘Unstable Battle Born’.
+  (2)-[Passive]: While you have no Unstable Battle Born stacks, increase your Soak Value and Surgency by 1(T).
+  (3)-[Passive]: While you have 2+ Unstable Battle Born stacks, increase your Wound Rolls by 1(T).
+  (4)-[Triggered, 1/Round]: If you deal Damage to an Opponent with an Attacking Maneuver while you have 1+ Unstable Battle Born stacks, you may apply an Energy Charge to that Attacking Maneuver. If you do, after concluding that Attacking Maneuver, lose a stack of Unstable Battle Born.
+
+---
+
+# (1) Another name for Battle Born on the Wound Roll itself - `battlebornwound.own` - not for what only counts as it, as Divine Battle Born and True
+# Power of the Saiyan Race's Power do (the owner's, 2027-01-02).
+
+# (2) None: Soak Value and Surgency 1(T). (3) 2+: Wound Rolls 1(T).
+[passive, effect 2]
+if (battlebornwound.own == 0) {
+    soakValue += 1(T);
+    surgency += 1(T);
+}
+
+[passive, effect 3]
+if (battlebornwound.own >= 2) {
+    wound += 1(T);
+}
+
+# (4) Your attack deals an Opponent Damage with a stack held: an Energy Charge, its dice on the Wound Roll made, for a stack - in Re-do Wound, before the
+# Damage is dealt (chat.mjs stackChargeOptions). Once a Round; not with Awakened to Emptiness (1).
+[passive, effect 4]
+allow wound.chargeForStack.battlebornwound;

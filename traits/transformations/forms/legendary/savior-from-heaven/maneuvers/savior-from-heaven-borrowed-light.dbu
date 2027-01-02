@@ -1,0 +1,27 @@
+id: savior-from-heaven-borrowed-light
+name: >
+  Monkey King, Pilgrim: Borrowed Light
+type: standard
+actionCost: 1
+kiCost: 0
+attacking: false
+usageLimit: 1/round
+# A Special Maneuver, open while its Trait effect applies (its `allow`).
+special: true
+requiresTarget: true
+# None spent, or nobody targeted: its Action back.
+handsOver: all
+source: Core Rule
+description: >
+  Up to 2 stacks of Unstable Battle Born: an adjacent Ally enters the Borrowed Light State till the end of their next turn.
+text: >
+  As a Standard Maneuver with an Action Cost of 1 Action, you may spend up to 2 stacks of Unstable Battle Born to target an adjacent Ally. That Ally may enter the Borrowed Light State until the end of their next turn.
+  –Maneuver Type: Standard Maneuver
+  –Action Cost: 1 Action
+  –KP Cost: N/A (a stack of Unstable Battle Born)
+  –Effect: Up to 2 stacks, how many asked - the State's 3rd effect counts them. Whether they are adjacent and will is the table's.
+
+---
+
+[on used]
+lendStateForStacks(borrowed-light, battlebornwound, 2, next-turn);

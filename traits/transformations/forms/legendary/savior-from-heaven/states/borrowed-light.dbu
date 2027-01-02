@@ -1,0 +1,39 @@
+id: borrowed-light
+name: Borrowed Light
+kind: states
+# Its level is how many stacks of Unstable Battle Born were spent for it - 2 at most (Monkey King, Pilgrim (4)).
+levels: 2
+# A Special State of Savior from Heaven's, entered through its effects alone - Awakened to Emptiness (6), Monkey King, Pilgrim (4). Never offered
+# on the sheet.
+specialState: true
+automaticByDefault: true
+source: Savior from Heaven
+description: >
+  The Transformation Maneuver into one with the Super Saiyan Form Aspect, out of sequence; without access to one, what that Aspect gives and the
+  Stress Bonus 2 lower. Force and Magic Modifiers 1(T) for each stack spent.
+text: >
+  Borrowed Light
+  (1)-[Automatic/Borrowed Light]: If you have access to a Transformation with the Super Saiyan Form Aspect, use the Transformation Maneuver as an Out-of-Sequence Maneuver but it must be to enter a Transformation with the Super Saiyan Form Aspect.
+  (2)-[Passive]: If you do not have access to a Transformation with the Super Saiyan Form Aspect, apply your Tier of Power Extra Die an additional time and increase your Maximum Ki Points and Max Capacity by 1/4 of their maximums. However, reduce your Stress Bonus by 2.
+  (3)-[Passive]: For each stack of Unstable Battle Born spent on the effect for you to enter this State, increase your Attribute Modifier (FO/MA) by 1(T).
+
+---
+
+# (1) With access to one with the Super Saiyan Form Aspect: the Transformation Maneuver out of sequence, its window listing only those.
+[triggered/state/borrowed-light, outOfSequence, effect 1]
+requires aspectHad("super-saiyan-form");
+transformationOutOfSequence("aspect:super-saiyan-form");
+
+# (2) With none: what the Super Saiyan Form Aspect gives, the Stress Bonus 2 lower.
+[passive, effect 2]
+if (!aspectHad("super-saiyan-form")) {
+    dice.extra.times += 1;
+    ki.max *= 1.25;
+    capacity.maxFraction += 0.25;
+    stressBonus -= 2;
+}
+
+# (3) Force and Magic Modifiers 1(T) a stack spent: its level.
+[passive from 1, effect 3]
+force.mod += L(T);
+magic.mod += L(T);

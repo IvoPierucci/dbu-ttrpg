@@ -29,7 +29,7 @@ requires counterManeuver("defend");
 life.value += 3(bT);
 
 # (5) A Critical Result on a Combat Roll, once a Round: a Counter Action.
-[triggered/critical, 1/round, effect 5]
+[triggered/critical-scored, 1/round, effect 5]
 actions.counterGained += 1;
 
 # (6) A Wound Roll made a Critical Result after rolling it, once an Encounter - beside its rerolls -, the Calm level's 2nd effect ignored for it (chat.mjs

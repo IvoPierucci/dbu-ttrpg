@@ -194,7 +194,7 @@ const basic = M.getManeuver("basic-attack");
   const MAN = read("module", "maneuvers.mjs");
   check("declared only, handed back as such (a switch in its window to one declared is not counted where it began); a Counter's boost "
     + "ended as it is made; the declared Profile's tab shown; a radio group put back only where its pick still can be",
-    [USE.includes("if (ferocious) await ferociousUndo(actor);") && USE.includes("    return DECLARED;"),
+    [USE.includes("if (ferocious) await ferociousUndo(actor, ferocious);") && USE.includes("    return DECLARED;"),
      USE.includes("if (!outOfSequence && !declareOnly) await (await import(\"./chat.mjs\")).endCounterBoost(actor);"),
      MAN.includes("if (pane?.hidden) root.querySelector(`[data-profile-tab=\"${CSS.escape(pane.dataset.profilePane)}\"]`)?.click();"),
      MAN.includes(".some(each => (each.value === want) && !each.disabled);")], [true, true, true, true]);

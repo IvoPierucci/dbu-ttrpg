@@ -52,5 +52,6 @@ requires using("movement");
 ferocity.stacks += 1;
 
 # (5) The Movement Maneuver used, or a Critical on a Wound Roll: a stack of Ferocity (max. 3).
-[triggered/critical, effect 5]
+[triggered/critical-scored, effect 5]
+requires attackWoundRolled;
 ferocity.stacks += 1;

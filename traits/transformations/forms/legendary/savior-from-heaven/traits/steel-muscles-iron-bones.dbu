@@ -1,0 +1,39 @@
+id: savior-from-heaven-steel-muscles-iron-bones
+name: >
+  Steel Muscles, Iron Bones
+order: 3
+slot: mastery
+mastery: 1
+# (1) It holds outside the Transformation too - as it is entered.
+permanent: 1
+aspects: -Draining, -Exhausting, +Scaling (LV M, max 2), +Realization
+description: >
+  You have honed your body into a stronger vessel, and the Primal Light responds with a greater fervor.
+text: >
+  Steel Muscles, Iron Bones (1): You have honed your body into a stronger vessel, and the Primal Light responds with a greater fervor.
+  (1)-[Permanent]: Savior from Heaven loses both the Draining and Exhausting Aspects and gains M levels of the Scaling Aspect (max. 2) and the Realization Aspect.
+  (2)-[Passive]: While you have 4+ stacks of Battle Born, increase your Soak Value and Surgency by 1(T).
+  (3)-[1/Round]: Spend a stack of Unstable Battle Born to use the Movement Maneuver as an Instant Maneuver.
+  (4)-[Triggered/Transform, 1/Encounter]: Gain up to M Unstable Battle Born stacks.
+
+---
+
+# (1) Its header's aspects.
+
+# (2) With 4+ Battle Born: Soak Value and Surgency 1(T).
+[passive, effect 2]
+if (stacksAtLeast(4, "battlebornstrike", "battleborndodge", "battlebornwound")) {
+    soakValue += 1(T);
+    surgency += 1(T);
+}
+
+# (3) The Movement Maneuver as an Instant for a stack, once a Round: its own Maneuver (maneuvers/).
+[passive, effect 3]
+if (stacksFree("battlebornwound", 1)) {
+    allow maneuver.savior-from-heaven-movement;
+}
+
+# (4) Entering it, once an Encounter: up to M stacks, how many asked.
+[triggered/transform, 1/encounter, effect 4]
+requires roomFor("battlebornwound");
+gainUpTo(battlebornwound, $M);

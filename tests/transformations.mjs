@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22, Brilliant Evolution, Formation, Demon God and the seven the Evolved Stages waited on 2026-12-23, Power of Destruction and Divine Halo 2027-01-01)", files.length, 174);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22, Brilliant Evolution, Formation, Demon God and the seven the Evolved Stages waited on 2026-12-23, Power of Destruction and Divine Halo 2027-01-01, Savior from Heaven 2027-01-02)", files.length, 175);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1734,6 +1734,64 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes('if (branch.notHit === "offered") add("notHit", "Law-Defying Battle", "Not hit by it instead (once a Round)", () => notHitTaken(message, actor));'),
      UM.includes('declared = { ...declared, autoHit: true, determinedNow: true };'), UM.includes("const annihilating = await grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted);")],
     Array(6).fill(true));
+}
+
+// --- Savior from Heaven (dbu-rpg.com/savior-from-heaven/, the owner's link, 2027-01-02) ------------------------------------------------
+
+{
+  const M = await import(modUrl("maneuvers.mjs")), UA = await import(modUrl("united-attack.mjs"));
+  const CHS = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
+  const ids = m => ["primal-light", "awakened-to-emptiness", "scarring-light", "steel-muscles-iron-bones", "monkey-king-pilgrim", "great-sage-equal-to-heaven", "victorious-fighting-buddha"].slice(0, 3 + m);
+  const made = (m, born = {}, more = {}) => { const own = transformation("savior-from-heaven", { active: true, mastery: m });
+    return holding([own, ...ids(m).map(id => traitItem(own, `savior-from-heaven-${id}`))], { resources: Object.fromEntries(Object.entries(born).map(([key, stacks]) => [key, { stacks, max: 99 }])), ...more }); };
+  const slots = who => who.system.effects.slots, tier = made(0).system.tierOfPower, add = (who, key) => Number(slots(who)[key]?.add) || 0;
+  const aspects = who => T.aspectsOf(who.items[0], who.items).map(aspect => aspect.id + (aspect.level > 1 ? ` ${aspect.level}` : ""));
+  const all = [0, 1, 2, 3, 4].map(m => made(m, { battlebornwound: 5 }));
+  check("Savior from Heaven: no script error at any Mastery, with stacks or none", [...all, ...[0, 4].map(m => made(m))].flatMap(who => who.system.effects.errors), []);
+  // Unstable Battle Born is Battle Born on the Wound itself; what only counts as it is Battle Born, not Unstable.
+  const divine = own => { const form = transformation("savior-from-heaven", { active: true, mastery: 0 });
+    return holding([form, ...[...ids(0).map(id => `savior-from-heaven-${id}`), "super-saiyan-god-song-of-hope"].map(id => traitItem(form, id))],
+      { resources: { ...(own ? { battlebornwound: { stacks: own, max: 99 } } : {}), divinebattleborn: { stacks: 3, max: 3 } } }); };
+  check("Unstable Battle Born: its own stacks alone - 3 Divine Battle Born count for the Critical Target and the 4+, never for Surgency, Soak or the Maneuvers",
+    [0, 1].map(own => { const who = divine(own); return [add(who, "surgency") / tier, add(who, "soakValue") / tier, add(who, "criticalTarget.wound"), add(who, "dice.extra.category"),
+      slots(who)["maneuver.savior-from-heaven-power-up"] === true]; }), [[1, 1, -3, 0, false], [-1, 0, -4, 1, true]]);
+  check("Primal Light (2)(4), Scarring Light (2)(3): Surgency 1(T) a stack lower - none held, 1(T) higher, Soak too; the Wound 1(T) at 2; the Critical Target 1 a stack",
+    [[0, 1, 2].map(n => { const who = made(0, n ? { battlebornwound: n } : {}); return [add(who, "surgency") / tier, add(who, "soakValue") / tier, add(who, "wound") / tier, add(who, "criticalTarget.wound")]; }),
+     add(made(0, { battlebornstrike: 2 }), "criticalTarget.strike")],
+    [[[1, 1, 0, 0], [-1, 0, 0, -1], [-2, 0, 1, -2]], -2]);
+  check("its Aspects by Mastery: Draining and Exhausting lost at the 1st, Scaling 1, 2, 2, then 4; Rampaging lost at the 4th; Raging at the 3rd with 2+",
+    all.map(who => ["draining", "exhausting", "rampaging", "raging", "scaling", "scaling 2", "scaling 4", "realization"].filter(id => aspects(who).includes(id)).join()),
+    ["draining,exhausting,rampaging", "rampaging,scaling,realization", "rampaging,scaling 2,realization", "rampaging,raging,scaling 2,realization", "raging,scaling 4,realization"]);
+  check("Great Sage (1)(2)(4): the Stress Test 12, 21 then; the bonuses 1(T), then 2; Surgency no lower; Critical Extra Dice M Categories",
+    [[2, 3].map(m => T.ownStressRequirement(all[m].items[0])), [2, 3].map(m => T.bonusesOf(all[m].items[0]).force?.coefficient), add(all[3], "surgency") / tier, [3, 4].map(m => add(all[m], "dice.critical.category"))],
+    [[12, 21], [1, 2], 1, [3, 4]]);
+  check("4+ Battle Born: the Extra Dice a Category up, 3 with Victorious Fighting Buddha (3); the Power Up M times an Encounter from the 2nd",
+    [[0, 4].map(m => add(all[m], "dice.extra.category")), add(made(0, { battlebornwound: 3 }), "dice.extra.category"), [1, 2, 4].map(m => Number(slots(all[m])["savior-from-heaven-power-up.encounterUses"]?.set) || 0)], [[1, 3], 0, [0, 2, 4]]);
+  check("its Maneuvers open with a stack alone, by Mastery; the Signature Technique in the Feral State, once an Encounter - always from the 3rd",
+    [["power-up", "movement", "borrowed-light"].map(id => [made(2), all[0], all[2]].map(who => slots(who)[`maneuver.savior-from-heaven-${id}`] === true)),
+     [0, 3].map(m => slots(made(m, {}, { states: { feral: 1 } })).signatureTechniques === false)],
+    [[[false, true, true], [false, false, true], [false, false, true]], [true, false]]);
+  // Borrowed Light: Force and Magic 1(T) a stack spent; without the Super Saiyan Form Aspect, what it gives and the Stress Bonus 2 lower.
+  const lent = (level, items = []) => holding(items, { states: { "borrowed-light": level } });
+  const ssj = transformation("super-saiyan-1", { active: false });
+  check("Borrowed Light: Force and Magic 1(T) a stack; the Extra Dice again and the Stress Bonus 2 lower only without access to a Super Saiyan Form",
+    [[1, 2].map(level => [add(lent(level), "force.mod"), add(lent(level), "magic.mod")].map(n => n / tier)), [lent(1), lent(1, [ssj])].map(who => [add(who, "dice.extra.times"), add(who, "stressBonus")])],
+    [[[1, 1], [2, 2]], [[1, -2], [0, 0]]]);
+  // What the Ally lent it adds to the Wound Roll: their Modifier as it is now, never less than as they joined.
+  {
+    const was = globalThis.fromUuidSync; globalThis.fromUuidSync = () => ({ system: { attributes: { force: { mod: 20 } } } });
+    const entry = { uuid: "a", name: "Ally", wound: 5, modifier: 10, attributeLabel: "Force" };
+    try { check("an Ally lent Borrowed Light: their Modifier read again on the Wound Roll, 1/4 in a Duel", [[entry], [{ ...entry, lent: "borrowed-light" }]].flatMap(united => [{}, { duel: {} }].map(more =>
+      UA.unitedWoundParts({ united, foundation: "physical", ...more })[0].value)), [5, 2, 10, 5]); } finally { globalThis.fromUuidSync = was; }
+  }
+  // The Moments `critical` and `botch` change the roll itself and carry out nothing else: what gives a stack, a Counter Action or a Maneuver answers the
+  // scored ones (Ferocity, Focused State of Mind (5), Fury Infusement (5) did nothing, found 2027-01-02).
+  check("nothing but a change of the roll answers `critical` or `botch`; Primal Light (5) a Wound Roll's Critical Result alone",
+    [(await import(modUrl("effects/traits.mjs"))).allTraits().filter(trait => String(trait.script ?? "").split(/^(?=\[)/m).some(block => /^\[(triggered|automatic)\/(critical|botch)[,\]\s]/.test(block)
+      && block.split("\n").slice(1).some(row => /^(?!#|requires |roll\.|allow (roll|strike)\.|\s*$)/.test(row)))).map(trait => trait.id),
+     (String(getTrait("savior-from-heaven-primal-light").script).match(/critical-scored, [^\n]*\nrequires woundRolled/g) ?? []).length], [[], 2]);
+  check("Scarring Light (4) in Re-do Wound, a stack lost, once an attack; Primal Light (7) leaves it as the attack is over, and what it lent is taken back",
+    [/wound\.chargeForStack\./.test(CHS), /attack\.stackCharged \? "Once an attack"/.test(CHS), /await leaveOwed\(/.test(CHS), /await lentStatesEnd\(attack\);/.test(CHS), typeof M.askFerocious], [true, true, true, true, "function"]);
 }
 
 // --- Divine Halo (dbu-rpg.com/divine-halo/, the owner's link, 2027-01-01) --------------------------------------------------------------
@@ -5179,7 +5237,7 @@ allow counter.free;`).program.blocks[0].requires;
     [2, 2, 1, 2, 2, 4]);
   check("each of them told by its text, written so", every().filter(trait => trait.slot && /M levels of the Scaling Aspect \(max\. 2\)/.test(String(trait.text ?? "")))
     .map(trait => [trait.id, String(trait.aspects).includes("+Scaling (LV M,max 2)") || String(trait.aspects).includes("+Scaling (LV M, max 2)")]).sort(),
-    [["majin-power-initial-majin-power", true], ["power-boost-initial-power", true], ["pure-form-directed-chaos", true]]);
+    [["majin-power-initial-majin-power", true], ["power-boost-initial-power", true], ["pure-form-directed-chaos", true], ["savior-from-heaven-steel-muscles-iron-bones", true]]);
 }
 
 // --- Adversary Transformations kept out of a Character's Add window (the user's, 2026-11-28) -------------------------------------------

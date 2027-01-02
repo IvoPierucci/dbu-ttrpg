@@ -215,6 +215,9 @@ const TABLE = [
   { key: "comfort-gained", label: "You gain a stack of Comfort", provides: [],
     doc: "Fired as Comfortable Count's Comfort is gained (moments-runtime.mjs stacksGained). What is the player's is asked "
        + "in a window first." },
+  { key: "botch-scored", label: "A Botch Result scored on a Combat Roll", provides: [],
+    doc: "Once a roll, its outcome known - what does something of its own; `botch` is for what changes the roll itself, and nothing else of it is carried out "
+       + "(chat.mjs outcomeTurn). Fury Infusement (5)." },
   { key: "critical-scored", label: "A Critical Result scored on a Combat Roll", provides: [],
     doc: "Fired once a Combat Roll of yours came out a Critical Result - and when one is declared so (chat.mjs rollSide, "
        + "declareStrikeCritical) - Evolved Right Eye's Critical Eye. An attack's Strike or Wound names its `foundation` "
