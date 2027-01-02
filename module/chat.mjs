@@ -2264,10 +2264,11 @@ export function hitSpends(actor, attack, own) {
       label: `Damage Reduction +${pairs * tier} - a stack of ${(pays.length > 1) ? "it" : (pays[0]?.label ?? "Battle Born")} lost after the attack`,
       tip: traitEffectLine("full-power-super-saiyan-full-power-of-the-super-saiyan", 3) });
   }
-  // Power of Evil (3): up to 5(bT) Evil Points, as much Damage Reduction.
+  // Power of Evil (3): "when you are targeted" - Declare Defense's (evilGuardOption, the owner's, 2027-01-02). Here for a Duel's losers alone, hit by a
+  // card they never declared a defence against.
   const evil = Number(actor.system.resources?.evilpoints?.stacks) || 0;
   const evilMost = Math.min(evil, 5 * base);
-  if ((slots["evilPoints.onReduction"] === true) && (evilMost > 0)) {
+  if ((slots["evilPoints.onReduction"] === true) && (evilMost > 0) && attack.fromDuel) {
     rows.push({ key: "evil", kind: "amount", name: "Power of Evil", max: evilMost, each: 1,
       label: `Evil Points - as much Damage Reduction (up to 5(bT) [${5 * base}], ${evil} held)`, tip: traitEffectLine("evil-aura-power-of-evil", 3) });
   }
@@ -12152,6 +12153,8 @@ async function respondDialog(message, respondable, { initials = new Map(), check
     const balanced = balancedOption(actor, attack, answersAttack);
     // A Counter Action for its Combat Rolls and Soak against this attack (Inherited Freedom).
     const guarded = counterGuardOption(actor, attack, answersAttack);
+    // Power of Evil (3): Evil Points for Damage Reduction against this attack.
+    const evilGuard = evilGuardOption(actor, attack, answersAttack);
     // The Declare Defense window's parts (the user's, 2026-12-05): the Counters' list, the Defend's options, Heartbeat's Transformations,
     // the Effects - Willing failure, Balanced Defender, the Triggered effects, the Karmic Effects.
     const layout = {
@@ -12163,7 +12166,7 @@ async function respondDialog(message, respondable, { initials = new Map(), check
       absolute: Boolean(attack?.absolute),
       heartbeat: heartbeatOptions(actor),
       effects: `${willing}${balanced}${triggers.filter(askable).length ? triggerRows : ""}${targetedTriggers.map(effect => rowOf(effect)).join("")}${
-        counterTriggers.map(effect => rowOf(effect, "counter")).join("")}${guarded}${karmic}`,
+        counterTriggers.map(effect => rowOf(effect, "counter")).join("")}${evilGuard}${guarded}${karmic}`,
       counterRequires
     };
     return {
@@ -12246,14 +12249,15 @@ function respondRollData(actor, attack) {
   // Direct Hit and Guard: "Wound - Soak - DR", the Soak as it will stand and the Damage Category known before any Wound (the user's).
   // `extra` on the Soak Value before the Category - Balanced Defender's 1(T), ticked (the user's), as it is added when settled.
   // `steps` the Category moved by what is ticked in the window - Damage Inhibitor (2), Hard as Steel (5) - as it is settled (heldAt).
-  const damage = (key, extra = 0, steps = 0, by = "Balanced Defender") => {
+  // `reduced` more Damage Reduction: Power of Evil (3)'s Evil Points, as they are typed.
+  const damage = (key, extra = 0, steps = 0, by = "Balanced Defender", reduced = 0) => {
     const from = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0);
     const category = resolveDamageCategory(attack.damageCategory, (attack.damageCategoryShift ?? 0) + stepsOn(attack, DEFENCES[key]?.damageCategoryShift)
       + stepsOn(attack, steps));
     const own = Number(actor.system.soakValue) || 0;
     const base = own + extra;
     const soak = DEFENCES[key].soak(Math.floor(base * (DAMAGE_CATEGORIES[category]?.soakMultiplier ?? 1)));
-    const reduction = Number(actor.system.damageReduction) || 0;
+    const reduction = (Number(actor.system.damageReduction) || 0) + reduced;
     const label = (key === "guard") ? "Guard" : "Direct Hit";
     const fromLabel = DAMAGE_CATEGORIES[from]?.label ?? "";
     const toLabel = DAMAGE_CATEGORIES[category]?.label ?? "";
@@ -12265,15 +12269,15 @@ function respondRollData(actor, attack) {
           extra ? `, +${extra} ${by}` : ""}${
           (DAMAGE_CATEGORIES[category]?.soakMultiplier ?? 1) !== 1 ? `, ${toLabel} Category: ${DAMAGE_CATEGORIES[category].summary}` : ""}${
           (key === "directHit") ? ", +1/2 for Direct Hit" : ""}`)}">${soak} Soak</span>`
-        + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="Damage Reduction">${reduction} DR</span>`
+        + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="Damage Reduction${reduced ? `, +${reduced} Power of Evil` : ""}">${reduction} DR</span>`
     };
   };
   return {
     // The Direct Hit box again with the Category steps ticked (respondActorWindow's redraw).
     // And with the Counter Action's (counterGuardOption) ticked, Balanced Defender or not.
-    damageGuarded: (key, balanced, steps) => { const guard = counterGuardOf(actor, attack);
-      return damage(key, (balanced ? balancedTier : 0) + guard.value, steps, `${balanced ? "Balanced Defender, " : ""}${guard.source}`); },
-    damageWith: (key, balanced, steps) => damage(key, balanced ? balancedTier : 0, steps),
+    damageGuarded: (key, balanced, steps, reduced = 0) => { const guard = counterGuardOf(actor, attack);
+      return damage(key, (balanced ? balancedTier : 0) + guard.value, steps, `${balanced ? "Balanced Defender, " : ""}${guard.source}`, reduced); },
+    damageWith: (key, balanced, steps, reduced = 0) => damage(key, balanced ? balancedTier : 0, steps, "Balanced Defender", reduced),
     dodge: formula("dodge"), parry: formula("parry"), crossCounter: formula("crossCounter"),
     crossCounterSignature: formula("crossCounterSignature"),
     // And as it stands with Balanced Defender ticked, where it can be.
@@ -12406,6 +12410,15 @@ function defenseWindowHtml(entry, { fromPicker = false } = {}) {
   </div>`;
 }
 
+/** What its Power of Evil (3) rows say - how many Evil Points, and Controlled Dark Ki (6)'s box, shown from those it asks for. */
+function readEvilGuard(element, id) {
+  const input = element.querySelector(`input[name="evilGuard-${id}"]`);
+  const evilGuard = Math.max(0, Math.min(Number(input?.max) || 0, Math.floor(Number(input?.value) || 0)));
+  const row = element.querySelector("[data-evil-lowers]");
+  if (row) row.hidden = evilGuard < (Number(row.dataset.evilLowers) || 0);
+  return { evilGuard, evilLower: Boolean(row && !row.hidden && row.querySelector("input")?.checked) };
+}
+
 async function respondActorWindow(message, entry, { fromPicker = false, initial = null } = {}) {
   const { actor } = entry;
   const id = actor.id;
@@ -12428,13 +12441,14 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     const balanced = element.querySelector(`input[name="balanced-${id}"]`)?.checked ?? false;
     const guardBox = element.querySelector(`input[name="counterGuard-${id}"]`);
     const counterGuard = guardBox?.checked ?? false;
+    const { evilGuard, evilLower } = readEvilGuard(element, id);
     const summary = [counter ? `${String(picked?.textContent ?? "").trim()}${defendOption ? ` (${optionText})` : ""}` : "",
-      balanced ? "Balanced Defender" : "", counterGuard ? name(guardBox) : "", ...triggers.map(name), karma ? name(karmaInput) : ""].filter(Boolean).join(" &middot; ");
+      balanced ? "Balanced Defender" : "", counterGuard ? name(guardBox) : "", evilGuard ? `Power of Evil (${evilGuard})` : "", ...triggers.map(name), karma ? name(karmaInput) : ""].filter(Boolean).join(" &middot; ");
     return {
       actor, counter, instant: null, defendOption,
       flareFoundation: element.querySelector(`select[name="flareFoundation-${id}"]`)?.value || "energy",
       willing: element.querySelector(`input[name="willing-${id}"]`)?.checked ?? null,
-      karma, triggers: triggers.map(input => input.value), balanced, counterGuard,
+      karma, triggers: triggers.map(input => input.value), balanced, counterGuard, evilGuard, evilLower,
       heartbeat: element.querySelector(`select[name="heartbeat-${id}"]`)?.value ?? "",
       convert: Math.max(0, Math.min(Number(element.querySelector(`input[name="convert-${id}"]`)?.max) || 0,
         Number(element.querySelector(`input[name="convert-${id}"]`)?.value) || 0)),
@@ -12446,6 +12460,8 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
 
   const redraw = element => {
     const select = counterOf(element);
+    // Controlled Dark Ki (6)'s box, from the Evil Points it asks for.
+    const { evilGuard, evilLower } = readEvilGuard(element, id);
     // The Counter Actions there are - with what was turned by hand.
     const convert = Math.max(0, Math.min(Number(element.querySelector(`input[name="convert-${id}"]`)?.max) || 0,
       Number(element.querySelector(`input[name="convert-${id}"]`)?.value) || 0));
@@ -12568,13 +12584,13 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     if (!roll || !key) { box.style.visibility = "hidden"; return; }
     if ((key === "directHit") || (key === "guard")) {
       const balanced = Boolean(element.querySelector(`input[name="balanced-${id}"]`)?.checked && roll[key].balanced);
-      const steps = (key === "directHit") ? [...element.querySelectorAll(`input[name="trigger-${id}"]:checked`)].filter(shown)
-        .reduce((sum, input) => sum + (Number(entry.categorySteps?.[input.value]) || 0), 0) : 0;
+      const steps = ((key === "directHit") ? [...element.querySelectorAll(`input[name="trigger-${id}"]:checked`)].filter(shown)
+        .reduce((sum, input) => sum + (Number(entry.categorySteps?.[input.value]) || 0), 0) : 0) - (evilLower ? 1 : 0);
       if (roll.damageGuarded && element.querySelector(`input[name="counterGuard-${id}"]`)?.checked) {
-        const guarded = roll.damageGuarded(key, balanced, steps);
+        const guarded = roll.damageGuarded(key, balanced, steps, evilGuard);
         return show(guarded.what, guarded.line);
       }
-      const result = (steps && roll.damageWith) ? roll.damageWith(key, balanced, steps) : (balanced ? roll[key].balanced : roll[key]);
+      const result = ((steps || evilGuard) && roll.damageWith) ? roll.damageWith(key, balanced, steps, evilGuard) : (balanced ? roll[key].balanced : roll[key]);
       return show(result.what, result.line);
     }
     const formula = (key === "powerFlare")
@@ -12610,6 +12626,10 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
         if (balancedBox && !balancedBox.disabled && initial.balanced) balancedBox.checked = true;
         const guardBox = element.querySelector(`input[name="counterGuard-${id}"]`);
         if (guardBox && initial.counterGuard) guardBox.checked = true;
+        const evilBox = element.querySelector(`input[name="evilGuard-${id}"]`);
+        if (evilBox && initial.evilGuard) evilBox.value = String(Math.min(Number(evilBox.max) || 0, initial.evilGuard));
+        const evilLowerBox = element.querySelector(`input[name="evilLower-${id}"]`);
+        if (evilLowerBox && initial.evilLower) evilLowerBox.checked = true;
         const willing = element.querySelector(`input[name="willing-${id}"]`);
         if (willing && (initial.willing !== null) && (initial.willing !== undefined)) willing.checked = initial.willing;
         const convert = element.querySelector(`input[name="convert-${id}"]`);
@@ -15071,6 +15091,8 @@ async function applyResponses(message, chosen, attack) {
 
     // Balanced Defender (2), picked with the answer: paid and kept on the attack before it is rolled.
     if (choice.balanced) await payBalanced(message, choice.actor);
+    // Power of Evil (3), the same.
+    if (choice.evilGuard) await payEvilGuard(message, choice.actor, choice.evilGuard, choice.evilLower);
 
     if (choice.instant && (choice.instant !== "none")) {
       await playInstant(message, choice.actor, choice.instant);
@@ -32458,6 +32480,56 @@ function counterGuardOption(actor, attack, answering) {
     </label>`;
 }
 
+/**
+ * Power of Evil (3): "When you are targeted by an Attacking Maneuver, you may spend up to 5(bT) Evil Points to gain an equal amount of Damage
+ * Reduction for the duration of that Attacking Maneuver" - the most of them, 0 where there is none to spend or some are on this attack already;
+ * `lowers`, how many Controlled Dark Ki (6) asks for its Damage Category one lower, 0 where it is not open.
+ */
+function evilGuardOf(actor, attack) {
+  const most = Math.min(Number(actor?.system?.resources?.evilpoints?.stacks) || 0, 5 * Math.max(1, Number(actor?.system?.baseTierOfPower) || 1));
+  const taken = (attack?.balanced ?? []).some(entry => (entry.uuid === actor?.uuid) && (entry.source === "Power of Evil") && !entry.carried);
+  const open = (actor?.system?.effects?.slots?.["evilPoints.onReduction"] === true) && !taken;
+  return { most: open ? Math.max(0, most) : 0, lowers: (open && evilLowers(actor, most)) ? 5 * Math.max(1, Number(actor.system.baseTierOfPower) || 1) : 0 };
+}
+
+/** Its rows in the Declare Defense window's Effects, for a target still to answer: how many - and, from 5(bT), the Damage Category one lower. */
+function evilGuardOption(actor, attack, answering) {
+  if (!answering || !attack || (actor.uuid === attack.attackerUuid) || answersDenied(attack, actor)) return "";
+  const { most, lowers } = evilGuardOf(actor, attack);
+  if (!most) return "";
+  const esc = text => Handlebars.escapeExpression(text);
+  return `
+    <label class="dbu-respond-option" data-tooltip="${esc(slotEffectLine(actor, "evilPoints.onReduction"))}">
+      <input type="number" class="dbu-roll-number" name="evilGuard-${actor.id}" min="0" max="${most}" value="0"/>
+      <span class="dbu-respond-name">Power of Evil</span>
+      <span class="dbu-respond-source">Evil Points - as much Damage Reduction (up to ${most}), spent hit or not</span>
+    </label>${lowers ? `
+    <label class="dbu-respond-option" data-tooltip="${esc(slotEffectLine(actor, "evilPoints.reductionCategory"))}" data-evil-lowers="${lowers}" hidden>
+      <input type="checkbox" name="evilLower-${actor.id}"/>
+      <span class="dbu-respond-name">${esc(slotSource(actor, "evilPoints.reductionCategory"))}</span>
+      <span class="dbu-respond-source">Its Damage Category one lower for you - once a Round</span>
+    </label>` : ""}`;
+}
+
+/** Them picked, carried out: the Evil Points spent, and what they bring kept on the attack - hit or not. */
+async function payEvilGuard(message, actor, amount, lower = false) {
+  const fresh = message.getFlag(SCOPE, ATTACK_FLAG);
+  const { most, lowers } = evilGuardOf(actor, fresh);
+  const spent = Math.min(most, Math.max(0, Math.floor(Number(amount) || 0)));
+  if (!spent || fresh?.result) return;
+  const lowered = Boolean(lower && lowers && (spent >= lowers));
+  await setResource(actor, "evilpoints", (Number(actor.system.resources?.evilpoints?.stacks) || 0) - spent);
+  if (lowered) await requestActorUpdate(actor, { [`flags.${SCOPE}.evilReductionRound`]: roundKey() });
+  const now = message.getFlag(SCOPE, ATTACK_FLAG);
+  await requestEdit(message, { type: "attack", attack: { ...now, balanced: [...(now.balanced ?? []),
+    { uuid: actor.uuid, value: spent, source: "Power of Evil", written: "", only: "Damage Reduction", ...(lowered ? { lowers: 1 } : {}) }] } });
+}
+
+/** The steps Controlled Dark Ki (6) takes off that attack's Damage Category for one of its targets - that attack's alone, not one it is carried on. */
+function evilGuardSteps(attack, uuid) {
+  return (attack?.balanced ?? []).filter(entry => (entry.uuid === uuid) && !entry.carried).reduce((sum, entry) => sum + (Number(entry.lowers) || 0), 0);
+}
+
 /** It picked, carried out - after the Counter Maneuver picked beside it, whose Counter Action goes first: paid, and kept on the attack. */
 async function payCounterGuard(message, actor) {
   const { value, source, taken } = counterGuardOf(actor, message.getFlag(SCOPE, ATTACK_FLAG));
@@ -38343,6 +38415,8 @@ export function beingHitParts(target, attacker, attack, own) {
     // Full Power of the Super Saiyan (3)'s Battle Born, Power of Evil (3)'s Evil Points - spent in Apply effects (hitSpends).
     { label: "Full Power of the Super Saiyan", value: Number(own?.battleBornReduction) || 0 },
     { label: "Power of Evil", value: Number(own?.evilReduction) || 0 },
+    // And taken as they were targeted, in Declare Defense (payEvilGuard).
+    ...(attack?.balanced ?? []).filter(entry => (entry.uuid === target.uuid) && (entry.only === "Damage Reduction")).map(entry => ({ label: entry.source, value: Number(entry.value) || 0 })),
     // Party Tactics', Petrification Plating's, Full Metal Body's... each by its own name.
     ...(attack?.partyReduction ?? []).filter(entry => entry.uuid === target.uuid).map(entry => ({ label: entry.label || "Party Tactics", value: Number(entry.value) || 0 })),
     { label: "Genetic Focus: Yardrat", value: mine(attack?.bioBondReduction) },
@@ -39367,10 +39441,11 @@ function readyAttacker(message, armed = []) {
 function answerOf(choice) {
   const answer = { counter: choice.counter ?? null, instant: choice.instant ?? null, defendOption: choice.defendOption ?? null,
     flareFoundation: choice.flareFoundation ?? "energy", willing: choice.willing ?? null, karma: choice.karma ?? null,
-    triggers: choice.triggers ?? [], convert: Number(choice.convert) || 0, balanced: Boolean(choice.balanced), counterGuard: Boolean(choice.counterGuard), summary: choice.summary ?? "",
+    triggers: choice.triggers ?? [], convert: Number(choice.convert) || 0, balanced: Boolean(choice.balanced), counterGuard: Boolean(choice.counterGuard),
+    evilGuard: Number(choice.evilGuard) || 0, evilLower: Boolean(choice.evilLower), summary: choice.summary ?? "",
     windowMoments: choice.windowMoments ?? [] };
   const something = answer.counter || (answer.instant && (answer.instant !== "none")) || answer.triggers.length || answer.karma
-    || answer.willing || answer.balanced || answer.counterGuard;
+    || answer.willing || answer.balanced || answer.counterGuard || answer.evilGuard;
   return something ? answer : null;
 }
 
@@ -40450,6 +40525,8 @@ async function resolveAttackWork(message, attack) {
       + (critSpecialist?.step ? 1 : 0)
       // Divine Flex: "reduce the Damage Category of that Attacking Maneuver by 1 Category" - against the one who flexed.
       + stepsOn(attack, defenceFor(attack, uuid)?.divineFlex ? -1 : 0)
+      // Controlled Dark Ki (6), taken as they were targeted (payEvilGuard).
+      + stepsOn(attack, -evilGuardSteps(attack, uuid))
       // Jolt Counter (2): "increase the Damage Category of both your and your Opponent's Attacking Maneuver by 1 Category".
       + (defenceFor(attack, uuid)?.jolt ? 1 : 0)
       // Karmic: "Increase the Damage Category by 1 Category against Characters who have an opposing

@@ -4251,8 +4251,8 @@ allow counter.free;`).program.blocks[0].requires;
     "direct-hit", { data: steel.system, errors: [], context: {}, queue: [] }).slots, "incoming.damage.category.shift", 0));
   check("Hard as Steel (5) ticked in Respond: the Direct Hit box one Category lower (chat.mjs directHitStep, categorySteps, damageWith)",
     [step, CH.includes('const { slots } = collectReactive([{ ...entry, armed: true }], "direct-hit", scope);'),
-     CH.includes(".reduce((sum, input) => sum + (Number(entry.categorySteps?.[input.value]) || 0), 0) : 0;"),
-     CH.includes("const result = (steps && roll.damageWith) ? roll.damageWith(key, balanced, steps) : (balanced ? roll[key].balanced : roll[key]);")],
+     CH.includes(".reduce((sum, input) => sum + (Number(entry.categorySteps?.[input.value]) || 0), 0) : 0) - (evilLower ? 1 : 0);"),
+     CH.includes("const result = ((steps || evilGuard) && roll.damageWith) ? roll.damageWith(key, balanced, steps, evilGuard) : (balanced ? roll[key].balanced : roll[key]);")],
     [[-1], true, true, true]);
 }
 
@@ -7351,6 +7351,42 @@ check("index.json names every file under transformations/ and aspects/, and no o
   const broke = { attack: { attackerUuid: "Actor.foe" }, getFlag() { return this.attack; } };
   await payCounterGuard(broke, free);
   check("no Counter Action left: nothing put on it", broke.attack.balanced ?? null, null);
+  // Power of Evil (3) and Controlled Dark Ki (6) in Declare Defense (the owner's, 2027-01-02): their rows, what they spend, what they leave on the attack.
+  {
+    const spentOn = [], flags = {};
+    const evil = new Function("SCOPE", "ATTACK_FLAG", "requestEdit", "requestActorUpdate", "setResource", "slotEffectLine", "slotSource", "Handlebars", "roundKey",
+      `${["evilGuardOf", "evilGuardOption", "payEvilGuard", "evilGuardSteps", "readEvilGuard", "carriedMarks"].map(cut).join("\n").replaceAll("answersDenied(attack, actor)", "Boolean(attack.denied)")}
+       ${CH.slice(CH.indexOf("const evilLowers ="), CH.indexOf(";", CH.indexOf("const evilLowers =")) + 1)}
+       return { evilGuardOption, payEvilGuard, evilGuardSteps, readEvilGuard, carriedMarks };`)("dbu-ttrpg", "attack", async (message, edit) => { message.attack = edit.attack; },
+      async (actor, changes) => { Object.assign(flags, { evilReductionRound: changes["flags.dbu-ttrpg.evilReductionRound"] }); },
+      async (actor, name, stacks) => { spentOn.push(actor.system.resources[name].stacks - stacks); actor.system.resources[name].stacks = stacks; }, () => "", () => "Controlled Dark Ki",
+      { escapeExpression: text => String(text) }, () => "none:0");
+    const dark = (stacks, slots = { "evilPoints.onReduction": true, "evilPoints.reductionCategory": true }) => ({ id: "dk", uuid: "Actor.dk", getFlag: (scope, key) => flags[key],
+      system: { baseTierOfPower: 2, resources: { evilpoints: { stacks } }, effects: { slots } } });
+    const at = { attackerUuid: "Actor.foe" };
+    const rows = (who, on = at, answering = true) => { const html = evil.evilGuardOption(who, on, answering);
+      return [/name="evilGuard-dk" min="0" max="(\d+)"/.exec(html)?.[1] ?? null, /data-evil-lowers="(\d+)"/.exec(html)?.[1] ?? null]; };
+    check("Power of Evil (3): up to 5(bT) Evil Points, the Category from 5(bT); none for its maker, one already rolled, one that lets nothing answer, without the Trait",
+      [rows(dark(14)), rows(dark(6)), rows(dark(14, { "evilPoints.onReduction": true })), rows(dark(14), { attackerUuid: "Actor.dk" }), rows(dark(14), at, false),
+       rows(dark(14), { ...at, denied: true }), rows(dark(14, {})), rows(dark(0))],
+      [["10", "10"], ["6", null], ["10", null], [null, null], [null, null], [null, null], [null, null], [null, null]]);
+    const pay = async (stacks, amount, lower, already = {}) => { const who = dark(stacks), on = { attack: { ...at, ...already }, getFlag() { return this.attack; } };
+      await evil.payEvilGuard(on, who, amount, lower); return [who.system.resources.evilpoints.stacks, (on.attack.balanced ?? []).map(entry => [entry.value, entry.only, entry.lowers ?? 0]), evil.evilGuardSteps(on.attack, "Actor.dk"), on.attack]; };
+    const nine = await pay(14, 9, true), ten = await pay(14, 99, true), again = await pay(14, 10, true);
+    check("... spent hit or not, as much Damage Reduction; the Category only from 5(bT), once a Round; not once the Strike is rolled, nor twice on one attack",
+      [nine.slice(0, 3), ten.slice(0, 3), again.slice(0, 3), (await pay(14, 5, false, { result: {} })).slice(0, 3), (await pay(4, 4, false, { balanced: ten[3].balanced }))[0]],
+      [[5, [[9, "Damage Reduction", 0]], 0], [4, [[10, "Damage Reduction", 1]], 1], [4, [[10, "Damage Reduction", 0]], 0], [14, [], 0], 4]);
+    check("... for the duration of that attack: on what they make in answer too, its Category on that one alone",
+      [evil.carriedMarks(ten[3]).balanced.map(entry => entry.value), evil.evilGuardSteps(evil.carriedMarks(ten[3]), "Actor.dk")], [[10], 0]);
+    const window = (value, ticked) => { const box = { checked: ticked }, row = { dataset: { evilLowers: "10" }, hidden: true, querySelector: () => box };
+      return evil.readEvilGuard({ querySelector: what => what.startsWith("[data") ? row : { max: "12", value } }, "dk"); };
+    check("... read off the window: the box only from the Evil Points it asks for", [window("10", true), window("9", true), window("99", false)],
+      [{ evilGuard: 10, evilLower: true }, { evilGuard: 9, evilLower: false }, { evilGuard: 12, evilLower: false }]);
+    check("wired: kept in the answer, carried out with it, its step in the Damage Category, both in the window's Direct Hit and Guard",
+      [CH.includes("await payEvilGuard(message, choice.actor, choice.evilGuard, choice.evilLower);"), CH.includes("evilGuard: Number(choice.evilGuard) || 0, evilLower: Boolean(choice.evilLower),"),
+       CH.includes("+ stepsOn(attack, -evilGuardSteps(attack, uuid))"), CH.includes("roll.damageWith(key, balanced, steps, evilGuard)"), CH.includes("roll.damageGuarded(key, balanced, steps, evilGuard)")],
+      Array(5).fill(true));
+  }
   // Kept on the Cross Counter made in answer, which is Out-of-Sequence: the attack it answers is still going (the owner's, 2026-12-21).
   const { attackAnsweredBy, carriedMarks, carriedRolls } = new Function("SCOPE", "ATTACK_FLAG", "attackTargets",
     `${["attackAnsweredBy", "carriedMarks", "carriedRolls", "counterGuardParts", "weakParts"].map(cut).join("\n")}
@@ -7374,7 +7410,7 @@ check("index.json names every file under transformations/ and aspects/, and no o
      CH.includes("    strikeExtra.push(...carried.strike);\n    woundExtra.push(...carried.wound);"), CH.includes("    duringAttack = before;\n")], [true, true, true, true]);
   check("wired: in every roll that responds (respondingParts), carried out after the Counter; the Strike's declared bonus from the window to the roll",
     [CH.includes("const guard = counterGuardParts(actor, attack);"), CH.includes("if (choice.counterGuard) await payCounterGuard(message, choice.actor);"),
-     CH.includes('join("")}${guarded}${karmic}`,'), UM.includes("momentStrike: { value: strikeAdd,"), CH.includes("...((momentStrike && !reflecting) ? { momentStrike } : {}),"),
+     CH.includes('join("")}${evilGuard}${guarded}${karmic}`,'), UM.includes("momentStrike: { value: strikeAdd,"), CH.includes("...((momentStrike && !reflecting) ? { momentStrike } : {}),"),
      CH.includes("out.momentStrike = { value: strikeAdd,"), CH.includes("...(attack?.momentStrike?.value ?")], Array(7).fill(true));
 }
 

@@ -947,7 +947,8 @@ const TABLE = [
   { key: "evilPoints.onWound", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Making an Attacking Maneuver: up to 5(bT) Evil Points, as much on its Wound Roll - a row of the attack window (chat.mjs postAttackOffers) - Power of Evil (2)." },
   { key: "evilPoints.onReduction", phase: PHASES.CORE, kind: F, ops: ["allow"],
-    doc: "Hit by an Attacking Maneuver: up to 5(bT) Evil Points asked, as much Damage Reduction against it - Power of Evil (3)." },
+    doc: "Targeted by an Attacking Maneuver: up to 5(bT) Evil Points, as much Damage Reduction against it - a row of Declare Defense (chat.mjs "
+       + "evilGuardOption) - Power of Evil (3)." },
   { key: "wound.tenthWager", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "The Wound Roll of an Attacking Maneuver with a Ki Wager of 1/10th of the Max Capacity or more (chat.mjs) - Villainous Form (4)'s G(T)." },
   { key: "surging.noFatigue", phase: PHASES.CORE, kind: F, ops: ["allow"],

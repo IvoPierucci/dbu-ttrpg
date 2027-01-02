@@ -760,6 +760,9 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   (use) an Attacking Maneuver" - a row of it, what it costs spent whether it hits or not. So Scalding Assault (6), Dangerous Amplification (2)(4),
   Power of Evil (2), Controlled Dark Ki (5), Golden Beast (5), Monstrous Ascension (4), Coup de Grace (4). It takes the place of 2026-12-11's, which
   had them in the Wound's window. What reads the Strike (Cerealian Genes (3)'s Critical Result) still waits for it.
+  **And the one targeted's is Declare Defense's** (the owner's, the same day): Power of Evil (3), "when you are targeted", with Controlled Dark Ki (6) -
+  spent hit or not. My readings: one who Intervenes was not targeted, so it is not theirs; the losers of a Duel, who declared no defence against
+  that card, still have it in Apply effects.
 - **Ascended Signature is a box in the Options** (the owner's, 2026-12-04), never a window of its own. **Unticked - as a Super -
   where it is passive** (the Technique's own Advantage); **ticked to begin with where it was applied for this use** - an option
   picked (Earthling-Raised, Quick to Master, Quick Thinking) or a [Triggered] effect taken: **Violent Monster (7) and Legacy of the

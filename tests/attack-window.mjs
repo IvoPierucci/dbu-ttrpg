@@ -1729,6 +1729,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     ha.system.naturalArmor = { ...(armorBefore ?? {}), apparelBonus: 5 };
     ha.system.resources = { ...ha.system.resources, battlebornwound: { stacks: 4 }, evilpoints: { stacks: 7 } };
     const more = CHM.hitSpends(ha, attack, attack.result.targets[0]).map(row => row.key);
+    const lostDuel = CHM.hitSpends(ha, { ...attack, fromDuel: true }, attack.result.targets[0]).map(row => row.key);
     // Paid with what counts as Battle Born too, picked beside its box (the owner's, 2026-12-21); one kind held, no pick.
     const bornRow = () => CHM.hitSpends(ha, attack, attack.result.targets[0]).find(row => row.key === "battleBorn");
     const alone = bornRow();
@@ -1740,8 +1741,14 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     check("Full Power of the Super Saiyan (3): Power counted with True Power, and offered as what is lost; alone, no pick",
       [alone.pays, both.value * 2 === alone.value * 3, both.pays.map(pay => pay.value)], [undefined, true, ["battlebornwound", "power"]]);
     const parts = CHM.beingHitParts(ha, null, attack, { uuid: "HA", battleBornReduction: 4, evilReduction: 5, exoSoak: 5 });
+    // "When you are targeted" is Declare Defense's (the owner's, 2027-01-02): in Apply effects for a Duel's losers alone.
+    check("Power of Evil (3) not in Apply effects, but for a Duel's loser; taken as they were targeted, in the one list - theirs alone, no Soak of it",
+      [more.includes("evil"), lostDuel.includes("evil"), ...[ha, { ...ha, uuid: "ZZ", system: ha.system, getFlag: () => undefined }].map(who => { const it = CHM.beingHitParts(who, null, { ...attack,
+        balanced: [{ uuid: "HA", value: 7, source: "Power of Evil", written: "", only: "Damage Reduction", lowers: 1 }, { uuid: "HA", value: 2 }] }, { uuid: who.uuid });
+        return [it.reduction.filter(part => /Evil|Balanced/.test(part.label)).map(part => part.value), it.soak.filter(part => /Evil|Balanced/.test(part.label)).map(part => part.value)]; })],
+      [false, true, [[7], [2]], [[], []]]);
     check("Battle Born and Evil Points on the Damage Reduction, the Natural Armor's Soak through a Guard - in Apply effects; spent, in the one list",
-      [["battleBorn", "evil", "exoskeleton"].every(key => more.includes(key)),
+      [["battleBorn", "exoskeleton"].every(key => more.includes(key)),
        parts.reduction.map(part => [part.label, part.value]).filter(([label]) => ["Full Power of the Super Saiyan", "Power of Evil"].includes(label)),
        parts.soak.map(part => [part.label, part.value]).filter(([label]) => label.startsWith("Natural Armor"))],
       [true, [["Full Power of the Super Saiyan", 4], ["Power of Evil", 5]], [["Natural Armor (Direct Hit / Guard)", 5]]]);

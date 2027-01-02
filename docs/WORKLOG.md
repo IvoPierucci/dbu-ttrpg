@@ -303,7 +303,8 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
 - **2027-01-02 (Ivo's Claude):** what says "when you make (use) an Attacking Maneuver" or "if you target" moved from the Wound's window to the attack
   window (chat.mjs postAttackOffers; RULINGS, The attack window). New and general: an offer's `mostOf` / `mostCap` (an amount whose most follows the Ki Point
   Cost as the window is answered, maneuvers.mjs paintMosts). Played in the simulator but Controlled Dark Ki (5), Golden Beast (5) and Monstrous Ascension (4),
-  headless only. Waiting on the owner: Power of Evil (3), "When you are targeted by an Attacking Maneuver", still answered as it hits you.
+  headless only. Power of Evil (3) and Controlled Dark Ki (6) moved from Apply effects to Declare Defense (`evilGuardOption`, `payEvilGuard`): kept in the
+  attack's `balanced` with `only: "Damage Reduction"`, which any Damage Reduction taken as one is targeted may use. Played in the simulator.
 - **2027-01-02 (Ivo's Claude, the review's chat):** 0.3.90 gone over, played in the simulator to two clean passes in a row. Put right: an attack called off (`leavesAfter` on the attack, a State lent), Battle Born owed
   (`ownFreeStacks`), a Duel Clash's Critical Target and Extra Dice (`duelCriticalTarget`, `duelDice`), what an effect adds to the Damage said on the card.
 - **2027-01-02 (Ivo's Claude, the review's chat):** in 0.3.90. Savior from Heaven. New and general: `<resource>.own`, `aspectHad`, `woundRolled`, the Moment `botch-scored`, `wound.chargeForStack.<resource>`,

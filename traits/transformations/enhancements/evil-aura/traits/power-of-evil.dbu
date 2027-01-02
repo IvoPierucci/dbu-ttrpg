@@ -22,8 +22,8 @@ text: >
 [triggered/start-of-round, effect 1]
 evilpoints.stacks += 5(bT);
 
-# (2) Making an Attacking Maneuver: up to 5(bT) on its Wound Roll, a row of the attack window (chat.mjs postAttackOffers); (3) hit by one: up
-# to 5(bT) as Damage Reduction against it - how many asked.
+# (2) Making an Attacking Maneuver: up to 5(bT) on its Wound Roll, a row of the attack window (chat.mjs postAttackOffers); (3) targeted
+# by one: up to 5(bT) as Damage Reduction against it, a row of Declare Defense (chat.mjs evilGuardOption).
 [passive, effect 2]
 allow evilPoints.onWound;
 
