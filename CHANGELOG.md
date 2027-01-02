@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+## 0.3.91
+
 - **A Duel Clash's Critical Target**: what your effects take off a Wound Roll's (Savior from Heaven, Feral Fist, Bruising Wound...) counts there too, as the Duel's rules say - only the Profile's did. And its
   Tier of Power Extra Dice are the Wound Roll's: once more with the Super Saiyan Form Aspect, once less with Impediment.
 - **The attack's card** says what an effect adds to the Damage (the Superior State's 2(T)): the line did not add up.
