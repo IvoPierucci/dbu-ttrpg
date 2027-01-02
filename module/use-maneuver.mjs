@@ -6415,7 +6415,7 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
       declared = { ...declared, area: { ...area, magnitudeSteps: (Number(area.magnitudeSteps) || 0) + declared.weapon.magnitude } };
     }
     if (maneuver.attacking) {
-      declared = await M.askBoughtAreas(dryActor, maneuver, declared);
+      declared = await M.askBoughtAreas(dryActor, maneuver, declared, { target });
       ({ maneuver, declared } = kept(await magicSuperProfile(dryActor, maneuver, declared), { maneuver, declared }));
     }
     // Revenge Bomber's Life Points to 0, on the Ki Wager.
@@ -6759,6 +6759,17 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if ((maneuver.id === "combat-recovery") && holdersOf(actor, "debilitatedBy").length) {
     ui.notifications.warn(`${actor.name} is Debilitated and cannot use ${maneuver.name}.`);
     return false;
+  }
+
+  // A Maneuver of its own that is another one made in its way - its file's `standsFor: combat-recovery 3`, "as an Instant Maneuver, you may use Combat
+  // Recovery as if you spent 3 Actions": that one, on its own card, its once a Round neither asked nor counted (an effect with its own use - RULINGS).
+  const [standsFor, asIf] = String(getTrait(maneuver.id)?.standsFor ?? "").trim().split(/\s+/);
+  if (standsFor) {
+    const own = Array.from(actor.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.["dbu-ttrpg"]?.sourceId === standsFor));
+    const made = own ? definitionOf(own) : (await import("./maneuvers.mjs")).getManeuver(standsFor);
+    if (!made || !await useManeuver(actor, { ...made, type: maneuver.type, usageLimit: null, ...(asIf ? { presetActions: Number(asIf) || 1 } : {}) }, { outOfSequence })) return false;
+    await recordManeuverUse(actor, maneuver);
+    return true;
   }
 
   // Aggressive Taunt: "If you have dealt Damage to an Opponent with 2+ Attacking Maneuvers on your turn, lower the
@@ -7697,7 +7708,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         delete draft.probeWhen;
       }
       if (maneuver.attacking) {
-        await askBoughtAreas(actor, maneuver, draft);
+        await askBoughtAreas(actor, maneuver, draft, { target: targetActor });
         await magicSuperProfile(actor, maneuver, draft);
       }
       // United Attack's Ally asked.
@@ -8759,7 +8770,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
   }
   // Greed of the Hera's and Mage's: a Cone or a Line where there is no AoE, then Magnitudes - each asked once a Round.
-  if (declared && maneuver.attacking) declared = await (await import("./maneuvers.mjs")).askBoughtAreas(actor, maneuver, declared);
+  if (declared && maneuver.attacking) declared = await (await import("./maneuvers.mjs")).askBoughtAreas(actor, maneuver, declared, { target: targetActor });
   // Mighty Magic (3)(4): Cataclysmic or Complete Annihilation on a Magic Attack - asked once its AoE is known.
   if (declared && maneuver.attacking) ({ maneuver, declared } = await magicSuperProfile(actor, maneuver, declared));
   // Surging (3): your Focus, or an AoE that includes them.
@@ -10207,19 +10218,40 @@ export const MARVELOUS_MODE = "marvelousMode";
 export function marvelousMode(actor) {
   const slots = actor?.system?.effects?.slots ?? {};
   const magical = slots["unique.magicalInstant"] === true, any = slots["unique.anyInstant"] === true;
-  const open = magical || any;
+  // Circle of Light (3)'s: any of them for 1 Action less, once an Encounter (`unique.actionLess`, flag uniqueLessEncounter).
+  const less = slots["unique.actionLess"] === true;
+  const open = magical || any || less;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   const spent = key => actor?.getFlag?.("dbu-ttrpg", key) === round;
   // Freezing Tactics (1)'s, of any type - a use of its own (`unique.anyInstant`, flag anyInstantRound): had with Marvelous Magic, one of each a Round.
   const magicalLeft = magical && !spent("magicalInstantRound"), anyLeft = any && !spent("anyInstantRound");
+  const lessLeft = less && (actor?.getFlag?.("dbu-ttrpg", "uniqueLessEncounter") !== (game.combat?.id ?? "none"));
   return { open, on: open && (actor?.getFlag?.("dbu-ttrpg", MARVELOUS_MODE)?.on === true),
-    used: open ? !(magicalLeft || anyLeft) : spent("magicalInstantRound"), round, magicalLeft, anyLeft,
-    name: magical ? "Marvelous Magic" : "Unique Ability as an Instant", what: any ? "Unique Ability" : "Magical Unique Ability" };
+    used: open ? !(magicalLeft || anyLeft || lessLeft) : spent("magicalInstantRound"), round, magicalLeft, anyLeft, ...(less ? { lessLeft } : {}),
+    name: magical ? "Marvelous Magic" : any ? "Unique Ability as an Instant" : less ? "Unique Ability for 1 Action less" : "Unique Ability as an Instant",
+    what: any ? "Unique Ability" : "Magical Unique Ability",
+    ...(less ? { tip: [...((magical || any) ? [`A ${any ? "Unique Ability" : "Magical Unique Ability"} of 1 Action as an Instant Maneuver - once a Round`] : []),
+      "A Unique Ability for 1 Action less, an Instant Maneuver where that leaves none - once an Encounter"].join(". ") } : {}) };
 }
 
-/** A Unique Ability the mode reaches: Magical - or any, by what is left of it this Round -, a Standard Maneuver of 1 Action. */
-export function fitsMarvelous(item, uniqueType, { anyLeft = false, magicalLeft = true } = {}) {
-  return (anyLeft || (magicalLeft && (uniqueType === "magical"))) && (item?.system?.type === "standard") && ((Number(item?.system?.actionCost) || 0) === 1);
+/** Which use of the mode makes this one: "magical" or "any" (an Instant, once a Round), "less" (1 Action less, once an Encounter), or "" - none. */
+export function marvelousUse(item, uniqueType, { anyLeft = false, magicalLeft = true, lessLeft = false } = {}) {
+  const one = (item?.system?.type === "standard") && ((Number(item?.system?.actionCost) || 0) === 1);
+  if (one && magicalLeft && (uniqueType === "magical")) return "magical";
+  if (one && anyLeft) return "any";
+  return (lessLeft && (item?.system?.type === "standard") && ((Number(item?.system?.actionCost) || 0) >= 1)) ? "less" : "";
+}
+
+/** A Unique Ability as Circle of Light (3) makes it: 1 Action less - an Instant where it costs the one; one of a variable Action Cost, off what is spent. */
+export function oneActionLess(maneuver) {
+  const cost = Number(maneuver?.actionCost) || 0;
+  if ((Number(maneuver?.actionCostMax) || 0) > cost) return { ...maneuver, actionDiscount: 1 };
+  return (cost <= 1) ? { ...maneuver, type: "instant" } : { ...maneuver, actionCost: cost - 1 };
+}
+
+/** A Unique Ability the mode reaches: Magical - or any, by what is left of it this Round -, a Standard Maneuver of 1 Action; of more, by marvelousUse's "less". */
+export function fitsMarvelous(item, uniqueType, mode = {}) {
+  return Boolean(marvelousUse(item, uniqueType, mode));
 }
 
 /** The update an effect giving it makes: the toggle on, that many Actions off, and whose it is. */

@@ -25,7 +25,7 @@
       {{#if uniqueAbilities.marvelous}}
       <button type="button" class="edit-toggle technique-summary-right dbu-marvelous{{#if uniqueAbilities.marvelous.on}} on{{/if}}" data-action="marvelousMagic"
               {{#if uniqueAbilities.marvelous.used}}{{#unless uniqueAbilities.marvelous.on}}disabled{{/unless}}{{/if}}
-              data-tooltip="{{#if uniqueAbilities.marvelous.used}}Used this Combat Round{{else}}A {{uniqueAbilities.marvelous.what}} of 1 Action as an Instant Maneuver - once a Round{{/if}}">{{uniqueAbilities.marvelous.name}}{{#if uniqueAbilities.marvelous.used}}{{#unless uniqueAbilities.marvelous.on}} &middot; used this Round{{/unless}}{{/if}}</button>
+              data-tooltip="{{#if uniqueAbilities.marvelous.used}}Used already{{else if uniqueAbilities.marvelous.tip}}{{uniqueAbilities.marvelous.tip}}{{else}}A {{uniqueAbilities.marvelous.what}} of 1 Action as an Instant Maneuver - once a Round{{/if}}">{{uniqueAbilities.marvelous.name}}{{#if uniqueAbilities.marvelous.used}}{{#unless uniqueAbilities.marvelous.on}} &middot; used{{/unless}}{{/if}}</button>
       {{/if}}
     </div>
     {{#if uniqueAbilities.warning}}<p class="gear-warning">{{uniqueAbilities.warning}}</p>{{/if}}
@@ -40,7 +40,7 @@
                   data-tooltip="Given by {{row.grantedBy}}, while it is Active">{{row.name}}</button>
           {{else if row.marvelous}}
           <button type="button" class="maneuver-name rollable" data-action="marvelousUse" data-item-id="{{row.itemId}}"
-                  data-tooltip="{{../uniqueAbilities.marvelous.name}}: made as an Instant Maneuver">{{row.name}}</button>
+                  data-tooltip="{{../uniqueAbilities.marvelous.name}}{{#unless row.marvelousActions}}: made as an Instant Maneuver{{/unless}}">{{row.name}}</button>
           {{else if row.instantMode}}
           {{! Manage's As Instant on: its name makes it an Instant Maneuver - no Instant button (the owner's, 2026-12-21). }}
           <button type="button" class="maneuver-name rollable" data-action="useAsInstant" data-item-id="{{row.itemId}}"
@@ -58,7 +58,7 @@
           <button type="button" class="maneuver-cost unique-applied" data-action="stopUnique" data-item-id="{{row.itemId}}"
                   data-tooltip="{{#if row.held}}Holds {{row.held}}. Click to release them (Instant){{else}}{{#if row.area}}{{row.area}} Sphere. {{/if}}Click to {{#if row.instant}}remove it (Instant){{else}}stop it{{/if}}{{/if}}">Applied</button>
           {{/if}}{{/if}}
-          <span class="maneuver-cost">{{#if row.marvelous}}Instant{{else}}{{row.actions}}{{/if}}</span>
+          <span class="maneuver-cost">{{#if row.marvelous}}{{#if row.marvelousActions}}{{row.marvelousActions}}{{else}}Instant{{/if}}{{else}}{{row.actions}}{{/if}}</span>
           <span class="maneuver-cost">{{row.kp}} KP</span>
           {{#if row.grantedBy}}
           <span class="maneuver-cost">{{row.grantedBy}}</span>

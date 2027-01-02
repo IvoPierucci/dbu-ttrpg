@@ -929,6 +929,8 @@ Verbs: `clashForCondition(condition, until, reach, saves..., vs, theirs...)`, `c
 Headers of a Maneuver or a Unique Ability's file:
 
   countsUses: true          counted each time it is used this Combat Encounter
+  standsFor: combat-recovery 3   another Maneuver, made this one's way as if so many Actions
+                            were spent: on its own card, its own use limit not counted
   counterActionCost: 2      priced in Counter Actions, though no Counter Maneuver
   countsAsCounter: true     used, it answers what a Counter Maneuver does
   kiCostMaxCapacity: true   its Ki Point Cost is your Max Capacity

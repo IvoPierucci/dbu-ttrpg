@@ -1401,7 +1401,8 @@ async function runVerb(actor, call, context) {
       const { openForPlayer } = await import("../chat.mjs");
       return openForPlayer(actor, item, `${named}: build its Signature Technique - up to ${cap} TP, no Technique Points spent. Gone at the start of your next turn.`);
     }
-    case "recoveryAsIf": return (await import("../chat.mjs")).recoveryAsIf(actor, Math.max(1, Number(args[0]) || 1), call?.use ?? null, context);
+    case "recoveryAsIf": return (await import("../chat.mjs")).recoveryAsIf(actor, Math.max(1, Number(args[0]) || 1), call?.use ?? null, context,
+      { noExploit: String(args[1] ?? "") === "noExploit" });
     case "watcherRegain": return (await import("../chat.mjs")).watcherRegain(actor, Number(args[0]) || 0);
     case "timeSeal": return (await import("../chat.mjs")).timeSeal(actor);
     case "hakai": return (await import("../chat.mjs")).hakai(actor);

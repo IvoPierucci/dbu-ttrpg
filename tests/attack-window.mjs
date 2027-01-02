@@ -398,7 +398,7 @@ const basic = M.getManeuver("basic-attack");
      MAN.includes("const shape = await declareWait(actor, declared, flag, {"), MAN.includes('await declareConfirm(actor, declared, "compressedShot", {'),
      USE.includes('const chosen = await declareWait(actor, declared, "burstFire", {'), USE.includes('declareWait(actor, declared, "weaponCategory", {'),
      USE.includes("  declared = await askWeaponArts(actor, maneuver, declared, targetActor);"), USE.includes('key: "mightyMagic", slot: "warlock.annihilation", kind: "choice"'),
-     USE.includes("await askBoughtAreas(actor, maneuver, draft);"), USE.includes("await magicSuperProfile(actor, maneuver, draft);")], Array(12).fill(true));
+     USE.includes("await askBoughtAreas(actor, maneuver, draft, { target: targetActor });"), USE.includes("await magicSuperProfile(actor, maneuver, draft);")], Array(12).fill(true));
 }
 
 // --- Stage 4: the price (Energy Control, Spiritual Apprentice) and the Triggered effects of its declaration ---------------------

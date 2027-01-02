@@ -1,0 +1,33 @@
+id: divine-halo-pristine-halo
+name: Pristine Halo
+order: 4
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (1) Perfect Ki Control gained.
+aspects: +Perfect Ki Control
+# (2) Another Holy Technique, as Holy Light (1)'s.
+choose: ownTechnique
+chosenTechnique: Holy Technique
+chosenTechniqueFreeTP: 30
+chosenTechniqueGives: restricted-transformation 2 divine-halo
+description: >
+  The pure, untainted essence of your divine nature shines even brighter, casting out darkness.
+text: >
+  Pristine Halo (1): The pure, untainted essence of your divine nature shines even brighter, casting out darkness.
+  (1)-[Permanent]: Divine Halo gains the Perfect Ki Control Aspect.
+  (2)-[Permanent]: Upon gaining access to this Mastery Trait, design and gain access to a Signature Technique with a TP Cost of up to 30. This Signature Technique must possess 2 Ranks of the Restriction – Transformation Disadvantage, with Divine Halo selected as the Transformation, which cannot be removed by any means.
+  (3)-[Passive]: Increase the AoE of the 4th effect of Holy Light by M Magnitudes.
+  (4)-[Ruling]: All Signature Techniques with 2 Ranks of the Restriction – Transformation Disadvantage, with Divine Halo selected the Transformation, are known as ‘Holy Techniques’.
+  (5)-[Triggered, 1/Encounter]: If you use a Holy Technique, you may apply your Damage Attribute an additional time for that Attacking Maneuver.
+
+---
+
+# (3) In Holy Light (4)'s own.
+
+# (5) A Holy Technique - (4): any with 2 ranks of Restricted - Transformation, Divine Halo chosen -, once an Encounter: the Damage Attribute an
+# additional time, ticked as it is declared.
+[triggered/declare-maneuver, 1/encounter, effect 5]
+requires usingTechniqueOf("divine-halo");
+attack.damageAttributeAgain += 1;

@@ -686,6 +686,13 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
     while if you want to enter a lower Stage or Grade of a Transformation, use the Transformation Maneuver as usual"). From True Ultra
     Instinct back to Sign: True left, so every Enhancement, then Sign entered and its Linked enters Autonomous Ultra Instinct again. The
     Transformation window offers the Form in use, picked alone, for it.
+- **Divine Halo** (the owner's link, 2027-01-01). *My readings:*
+  - Circle of Light (1)'s "AoE of your choice", which names no Magnitude, a Standard one; (2)'s second AoE reaches others, nobody twice - who stands in either is added with Add targets.
+  - Circle of Light (3): a use of the Unique Abilities tab's mode, as Marvelous Magic (4)'s, once an Encounter.
+  - Holy Light (1), Pristine Halo (2): the Technique free, as Monster Form's Vile Technique (the owner's) - up to 30 TP, the Disadvantage's own -4 TP counted.
+  - Holy Light (6): an effect with its own use, as Ideal Condition (4): Combat Recovery's once a Round neither asked nor spent.
+  - Divine Shadow: the blow that destroys the Ki Entity is taken whole, nothing of it passed on ("you do not take Damage from Attacking Maneuvers") - *asked of the owner*. Collision Damage
+    is yours. A Protective Bubble you are in takes its part first. A Holy Technique: any with 2 ranks of Restricted - Transformation that name Divine Halo.
 - **Power of Destruction** (the owner's link, 2027-01-01), each reading confirmed or put right by the owner the same day:
   - Destroyer's Technique (1)(2)(3) as Autonomous Ultra Instinct's Angelic Technique, the same words.
   - In the Realm of Destroyers (1), half the Destruction Profile's Ki Point Cost in Divine Ki: under the attack's Minimum Ki Point Cost too. "No lo reduce a la mitad, solo podes pagar

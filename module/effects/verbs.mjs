@@ -845,9 +845,11 @@ export const VERBS = Object.freeze({
     doc: "A Unique Ability of yours, a Standard Maneuver of 1 Action, as an Instant - which, asked (chat.mjs uniqueAsInstant)."
   },
   recoveryAsIf: {
-    args: [1, 1],
+    args: [1, 2],
     wantsUse: true,
-    doc: "Combat Recovery out of sequence, as if that many Actions were spent, offered on the Moment's card (chat.mjs recoveryAsIf)."
+    names: [1],
+    doc: "Combat Recovery out of sequence, as if that many Actions were spent, offered on the Moment's card (chat.mjs recoveryAsIf); `noExploit`, it "
+       + "triggers none."
   },
   watcherRegain: {
     args: [1, 1],

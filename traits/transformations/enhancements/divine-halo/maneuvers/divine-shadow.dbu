@@ -1,0 +1,38 @@
+id: divine-shadow
+name: Divine Shadow
+type: standard
+actionCost: 2
+kiCostPerBaseTier: 10
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# Opened by Manifestation of Divine Might (2) (allow maneuver.<id>); a Special Maneuver.
+special: true
+# The Ki Entity's Life Points (bubble.mjs kiEntityLife): worn down by Attacking Maneuvers in place of yours.
+resource: kientity
+resourceLabel: Ki Entity (Life Points)
+resourceMax: 9999
+source: Divine Halo
+description: >
+  You create a gigantic entity of Ki to serve as a guardian; a shadow cast by the holy light of your Divine Halo.
+text: >
+  Divine Shadow [1/Encounter]: You create a gigantic entity of Ki to serve as a guardian; a shadow cast by the holy light of your Divine Halo.
+  –Maneuver Type: Standard Maneuver
+  –Action Cost: 2 Actions
+  –Minions: N/A
+  –KP Cost: 10(bT)
+  –Exploitable: N/A
+  –Effect: Create a ‘Ki Entity’ that exists until you leave this Transformation, end the Combat Encounter, or it is destroyed. While the Ki Entity exists, your Size Category is treated as Gigantic for the sake of Punching Down, for calculating your Melee Range, and for calculating your Soak Value.
+
+  When you use the Exploit Maneuver while you possess a Ki Entity, you may use the Signature Technique Maneuver to use a Holy Technique instead of the Basic Attack Maneuver through the Exploit Maneuver.
+
+  While the Ki Entity exists, you do not take Damage from Attacking Maneuvers. Instead, reduce the Life Points of the Ki Entity equal to the Damage you would have received. The Ki Entity has Life Points equal to 1/4 of your Maximum Life Points.
+
+  When the Ki Entity is destroyed, gain the Guard Down Combat Condition until the start of your next turn.
+
+---
+
+# 1/4 of your Maximum Life Points, for the Encounter - gone sooner as this Transformation is left, or destroyed.
+[on used]
+kientity.stacks += floor(life.max / 4);
+expires(kientity, encounter);

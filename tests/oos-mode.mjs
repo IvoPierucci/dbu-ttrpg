@@ -168,7 +168,7 @@ check("drawn: the row's name makes it an Instant - no Instant button beside it (
 
 // Marvelous Magic (4) - the Warlock's: a mode of the Unique Abilities tab in place of a button on each (the owner's, 2026-12-21).
 {
-  const { marvelousMode, fitsMarvelous } = new Function("game", "MARVELOUS_MODE", `${fn(UM, "marvelousMode")}\n${fn(UM, "fitsMarvelous")}
+  const { marvelousMode, fitsMarvelous } = new Function("game", "MARVELOUS_MODE", `${fn(UM, "marvelousMode")}\n${fn(UM, "marvelousUse")}\n${fn(UM, "fitsMarvelous")}
     return { marvelousMode, fitsMarvelous };`)({ combat: { id: "c1", round: 2 } }, "marvelousMode");
   const warlock = (on, usedRound, slot = true) => ({ system: { effects: { slots: { "unique.magicalInstant": slot } } },
     getFlag: (scope, key) => ({ marvelousMode: { on }, magicalInstantRound: usedRound })[key] });

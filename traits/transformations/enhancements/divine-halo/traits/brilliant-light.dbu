@@ -1,0 +1,15 @@
+id: divine-halo-brilliant-light
+name: Brilliant Light
+order: 3
+slot: burst
+description: >
+  As your divine light builds and grows, your energy builds with it.
+text: >
+  Brilliant Light: As your divine light builds and grows, your energy builds with it.
+  (1)-[Triggered/Transform]: Use Combat Recovery as an Out-of-Sequence Maneuver as if you spent 3 Actions. This use of Combat Recovery does not trigger the Exploit Maneuver.
+
+---
+
+# Burst Limit: Combat Recovery out of sequence as if 3 Actions were spent, no Exploit from it.
+[triggered/transform, 1/encounter, outOfSequence, effect 1]
+recoveryAsIf(3, noExploit);

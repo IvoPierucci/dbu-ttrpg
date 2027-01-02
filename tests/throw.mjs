@@ -174,7 +174,7 @@ const ITEM = read("module", "data", "item-maneuver.mjs");
   check("what is thrown travels with the attack, with an Area and a Damage Attribute of its own where it has one",
     [USE.includes("declared = { ...declared, thrown,"),
      CHAT.includes("advantages = [], squaresCharged = 0, thrown = null,\n                                   area = null, weapon = null,"),
-     /\n          thrown,\n/.test(CHAT), CHAT.includes("area: greedArea(overwhelmedArea(sizedArea(actor, target, technique ? (technique.area ?? (areaAdded ? area : null)) : (area ?? PROFILES[profile]?.area ?? null),")], [true, true, true, true]);
+     /\n          thrown,\n/.test(CHAT), CHAT.includes("area: twiceArea(greedArea(overwhelmedArea(sizedArea(actor, target, technique ? (technique.area ?? (areaAdded ? area : null)) : (area ?? PROFILES[profile]?.area ?? null),")], [true, true, true, true]);
   check("every reader of an attack's Area reads one it brings for itself",
     [(CHAT.match(/profileFor\(attack\)\?\.area/g) ?? []).length,
      CHAT.includes("return attack?.area ?? PROFILES[attack?.profile]?.area ?? null;")], [0, true]);

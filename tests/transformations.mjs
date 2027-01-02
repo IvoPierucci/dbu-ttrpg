@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22, Brilliant Evolution, Formation, Demon God and the seven the Evolved Stages waited on 2026-12-23, Power of Destruction 2027-01-01)", files.length, 173);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22, Brilliant Evolution, Formation, Demon God and the seven the Evolved Stages waited on 2026-12-23, Power of Destruction and Divine Halo 2027-01-01)", files.length, 174);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1498,7 +1498,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const CR = getTrait("combat-recovery").script;
   check("Combat Recovery: Cosmic Flow (5)'s Divine Ki, (6)'s doubling and its mark spent",
     [CR.includes('divineKi.value += (flagged("cosmicFlow.whole") ? surgency : floor(surgency / 2)) * (hasCondition("recovery-doubled") ? 2 : 1);'),
-     (CR.match(/\* \(hasCondition\("recovery-doubled"\) \? 2 : 1\);/g) ?? []).length, CR.includes("remove(recovery-doubled);")], [true, 5, true]);
+     (CR.match(/\* \(hasCondition\("recovery-doubled"\) \? 2 : 1\);/g) ?? []).length, CR.includes("remove(recovery-doubled);")], [true, 6, true]);
   const SRC = name => fs.readFileSync(path.join(ROOT, "module", ...name.split("/")), "utf8");
   check("wired: Counter Actions spent heard; Divine Ki's discount paid; Divine Role (5)'s Combat Recovery shut; True Divinity asked; Ascended Divine Magic's Clash",
     [SRC("combat.mjs").includes('await answerFor(actor, "counter-spent", { spent: amount, counterTotal:'),
@@ -1734,6 +1734,86 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes('if (branch.notHit === "offered") add("notHit", "Law-Defying Battle", "Not hit by it instead (once a Round)", () => notHitTaken(message, actor));'),
      UM.includes('declared = { ...declared, autoHit: true, determinedNow: true };'), UM.includes("const annihilating = await grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted);")],
     Array(6).fill(true));
+}
+
+// --- Divine Halo (dbu-rpg.com/divine-halo/, the owner's link, 2027-01-01) --------------------------------------------------------------
+
+{
+  const M = await import(modUrl("maneuvers.mjs")), B = await import(modUrl("bubble.mjs")), TQ = await import(modUrl("technique.mjs")), UM = await import(modUrl("use-maneuver.mjs"));
+  const CHS = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
+  const ids = mastery => ["circle-of-light", "holy-light", "brilliant-light", ...(mastery > 0 ? ["pristine-halo"] : []), ...(mastery > 1 ? ["manifestation-of-divine-might"] : [])];
+  const made = (mastery, more = {}) => { const own = transformation("divine-halo", { active: true, mastery }); return holding([own, ...ids(mastery).map(id => traitItem(own, `divine-halo-${id}`))], more); };
+  const plain = made(0), once = made(1), full = made(2), stood = made(2, { resources: { kientity: { stacks: 30 } } });
+  const slots = who => who.system.effects.slots, tier = plain.system.tierOfPower;
+  check("Divine Halo: its slots by Mastery - Combat Recovery's 1/4, then 1/2; its Allies' Sphere Large, M Magnitudes more; no script error",
+    [[plain, once, full].map(who => [who.system.recoveryQuarters, who.system.recoveryHalves, Number(slots(who)["combatRecovery.alliesRegain"]?.add)]),
+     Number(slots(plain)["surgency.perThreshold"]?.add) === tier, [plain, once, full, stood].flatMap(who => who.system.effects.errors)],
+    [[[1, 0, 3], [1, 0, 4], [0, 1, 5]], true, []]);
+  const item = who => who.items[0], bonuses = who => ["agility", "force", "insight", "magic"].map(key => T.bonusesOf(item(who))[key]?.coefficient);
+  check("Manifestation of Divine Might (1): the Stress Test 12, 16 then; AG/FO/MA 1(T) more, IN not; Perfect Ki Control with Pristine Halo",
+    [[plain, full].map(who => T.ownStressRequirement(item(who))), bonuses(plain), bonuses(full), [plain, once].map(who => T.aspectsOf(item(who)).some(aspect => aspect.id === "perfect-ki-control"))],
+    [[12, 16], [1, 2, 1, 2], [2, 3, 1, 3], [false, true]]);
+  check("Divine Shadow: opened by the second Mastery; the Ki Entity standing, Melee Range and Soak as Gigantic's, the Exploit with a Holy Technique - none of it without one",
+    [[once, full].map(who => slots(who)["maneuver.divine-shadow"] === true), [full, stood].map(who => [who.system.meleeRange, who.system.size.soakModifier / tier, slots(who)["exploit.techniqueOf.divine-halo"] === true]),
+     [full, stood].map(who => B.kiEntityLife(who)), B.bubbleRoom(stood, full), B.bubbleRoom(stood)], [[false, true], [[0, 0, false], [3, 3, true]], [0, 30], Infinity, 0]);
+  // The Ki Entity against an attack: worn down, then destroyed by a blow larger than it has - all of it taken, Guard Down; none of it against a collision.
+  {
+    const taker = made(2, { resources: { kientity: { stacks: 30 } } }), done = [];
+    Object.assign(taker, { isOwner: true, name: "Shin", type: "character", getFlag: () => undefined, setFlag: async () => {}, update: async changes => {
+      if (changes["system.resources"]) { done.push(changes["system.resources"].kientity?.stacks ?? 0); taker.system.resources = { ...changes["system.resources"] }; } else done.push(Object.keys(changes).join()); } });
+    const g = globalThis.game; globalThis.game = { ...g, user: { isGM: true, id: "u" }, users: [] };
+    try {
+      const first = await B.bubbleTakes(taker, 12, full), fallen = await B.bubbleTakes(taker, 12);
+      taker.system.resources = { kientity: { stacks: 18 } };
+      const second = await B.bubbleTakes(taker, 50, full);
+      check("the Ki Entity: 12 of an attack's Damage off its 30; a collision's not its; 50 against its 18, destroyed, none passed on; Guard Down",
+        [first.left, done[0], fallen.left, second.left, done[1], /destroyed: Guard Down/.test(second.said), done.length > 2], [0, 18, 12, 0, 0, true, true]);
+    } finally { globalThis.game = g; }
+  }
+  // What changes the Soak Value's Size bonus is read with the Size, ahead of the bulk: Erratic Majin (4)'s and Goblin (1)'s were never there for it.
+  const small = script => { const trait = { id: "s", type: "racial", name: "S", flags: {}, system: { script, chosen: [] } }; return holding([trait], { size: "small" }).system.size; };
+  check("the Size read for the Soak Value: Small's, as Medium's, as Large's", ["", "[passive]\nallow size.soakPunchAsMedium;", "[passive]\nallow goblin.soakAsLarge;"].map(script => small(script).soakModifier / tier), [-1, 0, 1]);
+  // The Technique chosen: the Disadvantage on it, whatever was stored of it, at its own TP; 30 TP free.
+  const technique = { id: "tech", type: "maneuver", name: "Halo Beam", flags: {}, system: { tags: ["signature"], signature: { level: "super", profile: "beam", features: [{ id: "restricted-transformation", ranks: 1, choice: "form" }] } } };
+  technique.parent = { items: [...once.items.map(each => ({ ...each, type: each.type, flags: each.flags, system: { ...each.system, chosen: (each.flags?.["dbu-ttrpg"]?.sourceId === "divine-halo-holy-light")
+    ? [{ key: "divine-halo-holy-light", value: "tech" }] : [] } })), technique] };
+  const sig = TQ.signatureOf(technique);
+  check("Holy Light (1): its Technique with 2 ranks of Restricted - Transformation (Divine Halo), in place of what it had, at its -4 TP; free up to 30; a Holy Technique",
+    [sig.features.map(each => [each.id, each.ranks, each.choice, each.given]), sig.freeTP, TQ.techniqueTP({ ...sig, features: [] }) - TQ.techniqueTP(sig) <= 4, TQ.techniqueKeptTo(sig, "divine-halo"),
+     TQ.techniqueKeptTo({ features: [{ id: "restricted-transformation", ranks: 1, choice: "divine-halo" }] }, "divine-halo")], [[["restricted-transformation", 2, "divine-halo", "Holy Light"]], 30, true, true, false]);
+  const { evaluate } = await import(modUrl("effects/conditions.mjs"));
+  const holy = (await import(modUrl("effects/parser.mjs"))).compile(getTrait("divine-halo-pristine-halo").script, once.system).program.blocks.find(block => block.requires).requires;
+  const using = (ranks, choice) => evaluate(holy, { data: once.system, errors: [], context: { maneuver: { signature: true, advantages: Array(ranks).fill("restricted-transformation"), featureChoices: { "restricted-transformation": choice } } } });
+  check("Pristine Halo (5): a Holy Technique alone - 2 ranks, Divine Halo", [using(2, "divine-halo"), using(1, "divine-halo"), using(2, "golden-oozaru")], [true, false, false]);
+  // Circle of Light, asked as it is declared.
+  const was = { game: globalThis.game, canvas: globalThis.canvas };
+  globalThis.game = { ...was.game, combat: { id: "c", round: 1, started: true }, user: { targets: [] } };
+  const other = (uuid, name) => ({ uuid, name, type: "character", system: {}, getFlag: () => undefined, items: [] });
+  const foe = other("Actor.foe", "Foe"), second = other("Actor.second", "Second");
+  globalThis.canvas = { tokens: { placeables: [foe, second].map(actor => ({ actor })) } };
+  try {
+    const flags = {}, caster = { uuid: "Actor.me", name: "Me", type: "character", items: [], system: { baseTierOfPower: 2, effects: { slots: slots(plain) } }, getFlag: (scope, key) => flags[key], setFlag: async (scope, key, value) => { flags[key] = value; } };
+    const asked = async (profile, answers, more = {}) => { for (const key of Object.keys(flags)) delete flags[key];
+      const out = await M.askBoughtAreas(caster, { attacking: true }, { profile, foundation: "energy", windowPicks: { asked: answers }, ...more }, { target: foe });
+      return [out.area?.shape ?? "", out.areaTwice === true, (out.extraTargets ?? []).map(each => each.name), Object.keys(flags).sort().join()]; };
+    const area = Object.keys(M.PROFILES).find(id => M.PROFILES[id].area);
+    check("Circle of Light (1)(2): a Standard AoE, or one more Character, or none, its once a Round; an AoE of its own once more - one (1) gave, never",
+      [await asked("simple", { areaOrTarget: "cone", areaAgain: true }), await asked("simple", { areaOrTarget: "Actor.second", areaAgain: true }), await asked("simple", { areaOrTarget: "no", areaAgain: false }),
+       (await asked(area, { areaAgain: true })).slice(1)],
+      [["cone", false, [], "areaOrTargetRound"], ["", false, ["Second"], "areaOrTargetRound"], ["", false, [], ""], [true, [], "areaAgainRound"]]);
+    check("an AoE applied twice says so", M.areaLabel({ shape: "cone", magnitude: "standard", twice: true }).includes("twice"), true);
+    // (3): the Unique Abilities tab's mode.
+    const ua = (cost, most = 0, type = "standard") => ({ system: { type, actionCost: cost, actionCostMax: most } });
+    const mode = UM.marvelousMode({ system: { effects: { slots: { "unique.actionLess": true } } }, getFlag: () => undefined });
+    const spent = UM.marvelousMode({ system: { effects: { slots: { "unique.actionLess": true } } }, getFlag: (scope, key) => (key === "uniqueLessEncounter") ? "c" : undefined });
+    check("Circle of Light (3): any Standard Unique Ability, once an Encounter; 1 Action less, an Instant where it cost the one, a variable one's off what is spent",
+      [[mode.open, mode.used, spent.used], [ua(1), ua(3), ua(1, 0, "instant")].map(each => UM.marvelousUse(each, "technical", mode)),
+       [[1], [3], [1, 3]].map(([cost, most]) => { const out = UM.oneActionLess({ type: "standard", actionCost: cost, actionCostMax: most }); return [out.type, out.actionCost, out.actionDiscount ?? 0]; })],
+      [[true, false, true], ["less", "less", ""], [["instant", 1, 0], ["standard", 2, 0], ["standard", 1, 1]]]);
+  } finally { globalThis.game = was.game; globalThis.canvas = was.canvas; }
+  check("its Maneuver stands for Combat Recovery as if 3 Actions; the Burst's with no Exploit; the Allies' on Combat Recovery's card, not where the Exploit hit; the Exploit's Techniques",
+    [getTrait("divine-halo-combat-recovery").standsFor, getTrait("divine-halo-brilliant-light").script.includes("recoveryAsIf(3, noExploit);"), CHS.includes("if (hitThroughExploit(card, actor)) {"),
+     CHS.includes('technique: { via: "exploit", feature: "exploiting-technique", itemIds: exploitingIds } }));'), CHS.includes("if (!field && !(melee && mayEnterMelee(holder, mover))) continue;")], ["combat-recovery 3", true, true, true, true]);
 }
 
 // --- Power of Destruction (dbu-rpg.com/power-of-destruction/, the owner's link, 2027-01-01) --------------------------------------------

@@ -2720,6 +2720,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     const sizeKey = (avatarAt > sizeKeys.indexOf(trueKey)) ? sizeKeys[avatarAt] : trueKey;
 
     const size = DBUCharacterData.SIZES[sizeKey] ?? DBUCharacterData.SIZES[DBUCharacterData.DEFAULT_SIZE];
+    // "Your Size Category is treated as Gigantic for the sake of Punching Down, for calculating your Melee Range, and for calculating your Soak Value."
+    const asGigantic = this.effects?.slots?.["size.asGigantic"] === true;
     // Giant Gene (2): "For calculating the bonus/penalty to your Defense Value from your Size Category ... you are considered to be of the
     // Large Size Category if your Size Category is Enormous or larger."
     // Tremendous Lord (1): "If your Size Category is greater than Large", the same.
@@ -2736,7 +2738,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       // What was picked for them - the Progression tab's Size, no effect's base in it.
       picked: pickedSize,
       label: size.label,
-      meleeRange: size.meleeRange,
+      meleeRange: (asGigantic ? DBUCharacterData.SIZES.gigantic : size).meleeRange,
       squares: size.squares,
       steps: sizeKeys.indexOf(sizeKey) - sizeKeys.indexOf(DBUCharacterData.DEFAULT_SIZE),
       // The base Size Category - what they were built as - in the same steps (All Sizes Fit Me's "not your base Size Category").
@@ -2752,7 +2754,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         * this.tierOfPower,
       // Goblin (1): "while your Size Category is smaller than Large, you may use the Large Size Category to calculate your Soak Value
       // Bonus/Penalty" - where it is the better.
-      soakModifier: (((this.effects?.slots?.["goblin.soakAsLarge"] === true) && (sizeKeys.indexOf(sizeKey) < sizeKeys.indexOf("large")))
+      soakModifier: (asGigantic ? DBUCharacterData.SIZES.gigantic.soakPerTier : ((this.effects?.slots?.["goblin.soakAsLarge"] === true) && (sizeKeys.indexOf(sizeKey) < sizeKeys.indexOf("large")))
         ? Math.max(size.soakPerTier, DBUCharacterData.SIZES.large.soakPerTier)
         // Erratic Majin (4): "for the sake of calculating your Soak Value and for the effects of Punching Down, your base Size Category is
         // considered to be Medium".
@@ -3649,6 +3651,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
 
     // Power Redefined (5): "increase your Surgency by 1/2 of your Might" (`surgency.halfMight`) - the Might known only now.
     this.recoveryHalves = slot(this, "combatRecovery.halfSurgency");
+    this.recoveryQuarters = slot(this, "combatRecovery.quarterSurgency");
     if (this.effects.slots["surgency.halfMight"] === true) this.surgency += Math.floor(Math.max(0, this.might) / 2);
 
     // Life Points are the stated exception: Undying lets damage take them below zero,

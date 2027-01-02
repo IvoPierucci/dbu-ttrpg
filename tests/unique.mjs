@@ -432,7 +432,7 @@ const check = (label, actual, expected) => {
     [ids.map(id => [getTrait(id)?.owner, getTrait(id)?.category, Number(getTrait(id)?.order), compile(getTrait(id).script).errors.length]),
      compile(getTrait("rally-mark").script).errors.length, [mover(false), mover(true)],
      AC.includes('const defenseAt = (((this.effects?.slots?.["giantGene.size"] === true) || (this.effects?.slots?.["tremendous.size"] === true)\n'),
-     CH.includes('+ (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")) ? 1 : 0);'),
+     CH.includes('+ (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")'),
      ["bruteButtons(message, answering, container);", "giantButtons(message, answering, container);", "speedsterButtons(message, answering, container);",
       "parts.push(...speedsterDodge(actor, attack));"].every(text => CH.includes(text)),
      US.includes('answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Technician");'),
@@ -629,7 +629,7 @@ const check = (label, actual, expected) => {
   check("Unstable Clone: Any, 1, its Prerequisite said; Bio-Berserker - Body, compiling; its Field a Large Sphere - 3 Squares between, Opponents standing only; the Exploit, the d10's Compelled, half the Damage Attribute; read again as tokens move",
     [[getTrait("unstable-clone")?.requirement, Number(getTrait("unstable-clone")?.maximumFactor), /Character Creation/.test(getTrait("unstable-clone")?.prerequisites ?? "")],
      [bb.owner, bb.category, compile(bb.script).errors.length], inField, counted,
-     CH.includes("if (!noExploit && maneuver?.movement) bioBerserkerExploits(card, actor, maneuver, { not: noExploitFrom });"),
+     CH.includes("if (!noExploit && maneuver?.movement) enteredExploits(card, actor, maneuver, { not: noExploitFrom });"),
      CH.includes('await markUntilNextTurn(actor, actor, "compelled", 1, "start", "Bio-Berserker");'),
      CH.includes('woundExtra = [...woundExtra, { label: "Bio-Berserker", value: half }];'),
      read("module", "dbu-ttrpg.mjs").includes('"chosen-rival", "bio-berserker", "from-the-stars",'),
@@ -662,7 +662,7 @@ const check = (label, actual, expected) => {
      CH.includes("const goblin = previous?.goblinDropped ? { damage: 0, dropped: true } : { damage: dealt, dropped: false };")
        && CH.includes("return { damage: goblin.damage, workedDamage: worked, goblinDropped: goblin.dropped || undefined,")
        && CH.includes('rows.push({ key: "goblin", kind: "choice", name: "Goblin", least,'),
-     read("module", "data", "actor-character.mjs").includes('soakModifier: (((this.effects?.slots?.["goblin.soakAsLarge"] === true)')],
+     read("module", "data", "actor-character.mjs").includes('soakModifier: (asGigantic ? DBUCharacterData.SIZES.gigantic.soakPerTier : ((this.effects?.slots?.["goblin.soakAsLarge"] === true)')],
     ["Earthling or Demon", ids.map((id, i) => ["monster", "body", i + 1]), [0, 0, 0, 0, 0, 0],
      [["monstrous", "bestial"], ["winged-beast", "unique-monstrosity"], "magical-materialization", "soar=frequent-flyer", "unrelenting"],
      true, true, true, true, true, true, true]);

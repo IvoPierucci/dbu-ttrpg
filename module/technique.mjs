@@ -60,12 +60,32 @@ function chosenTechniqueFree(item) {
   return 0;
 }
 
+/**
+ * The Disadvantage a Trait that chose this Technique as its own puts on it, whole and not to be taken off (`chosenTechniqueGives: <id> <ranks> <choice>` -
+ * "must possess 2 Ranks of the Restriction - Transformation Disadvantage ... which cannot be removed by any means"): at its own TP Cost.
+ */
+function chosenTechniqueGifts(item) {
+  if (!item?.id) return [];
+  return Array.from(item.parent?.items ?? []).filter(each => each.type === "racial").flatMap(each => {
+    const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+    if (!trait?.chosenTechniqueGives || !(each.system?.chosen ?? []).some(entry => (entry.key === trait.id) && (entry.value === item.id))) return [];
+    const [id, ranks, choice = ""] = String(trait.chosenTechniqueGives).trim().split(/\s+/);
+    return [{ id, ranks: Math.max(1, Number(ranks) || 1), choice, given: trait.name }];
+  }).filter((gift, at, all) => all.findIndex(other => other.id === gift.id) === at);
+}
+
+/** Whether a Technique's build is kept to one Transformation: 2 ranks of Restricted - Transformation that name it. */
+export function techniqueKeptTo(sig, transformationId) {
+  return (sig?.features ?? []).some(entry => (entry.id === "restricted-transformation") && (entry.ranks >= 2) && (entry.choice === transformationId));
+}
+
 /** A Technique's build, with every list present, whatever the Item had stored. */
 export function signatureOf(item) {
   const sig = item?.system?.signature ?? {};
   // A Technique a Trait chose as its own, free - Violent Monster's Vile Technique, "a Super Signature Technique with a TP Cost of up to 25"
   // (the user's: free): its `chosenTechniqueFreeTP:` none of the character's, and "gained from a Transformation Trait" for the Ultimates' count.
   const chosenFree = chosenTechniqueFree(item);
+  const kept = chosenTechniqueGifts(item);
   return {
     itemId: item?.id ?? "",
     level: LEVELS[sig.level] ? sig.level : "super",
@@ -93,7 +113,7 @@ export function signatureOf(item) {
       // Technique's 0. Null where it costs what it lists.
       ...((entry.tpCost !== null) && (entry.tpCost !== undefined) && (entry.tpCost !== "") && Number.isFinite(Number(entry.tpCost))
         ? { tpCost: Math.trunc(Number(entry.tpCost)) } : {})
-    })).filter(entry => entry.id).concat(givenFeatures(item, sig.features))
+    })).filter(entry => entry.id && !kept.some(gift => gift.id === entry.id)).concat(kept, givenFeatures(item, sig.features))
   };
 }
 

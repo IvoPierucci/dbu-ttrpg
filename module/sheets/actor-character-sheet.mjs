@@ -2784,6 +2784,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         instantCost: instantActionCost(definitionOf(item), instantMode(actor)),
         // Marvelous Magic (4)'s mode on: a Magical one, a Standard Maneuver of 1 Action - in the yellow box, made as an Instant.
         marvelous: !grantedBy && marvelous.on && fitsMarvelous(item, uniqueTypeOf(unique), marvelous),
+        // What it costs so: nothing, an Instant - or 1 Action less, of more than one.
+        marvelousActions: ((Number(item.system.actionCost) || 0) > 1) ? `${item.system.actionCost - 1} Action${(item.system.actionCost > 2) ? "s" : ""}` : "",
         maneuverType: MANEUVER_TYPES[item.system.type]?.label ?? item.system.type,
         type: UNIQUE_TYPES[uniqueTypeOf(unique)]?.label ?? UNIQUE_TYPES[unique.uaType]?.label ?? "",
         kp: maneuverKiCost(definitionOf(item), null, actor),
@@ -9592,8 +9594,13 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     if (mode.used) return ui.notifications.warn(`${this.actor.name}: a ${mode.what} as an Instant already this Combat Round.`);
     // Marvelous Magic's use for a Magical one, while it is there; else the one of any type.
     const { uniqueTypeOf } = await import("../unique.mjs");
-    const own = mode.magicalLeft && (uniqueTypeOf(item.system.unique) === "magical");
-    const { useManeuver, definitionOf } = await import("../use-maneuver.mjs");
+    const { useManeuver, definitionOf, marvelousUse, oneActionLess } = await import("../use-maneuver.mjs");
+    const by = marvelousUse(item, uniqueTypeOf(item.system.unique), mode), own = by === "magical";
+    if (!by) return;
+    if (by === "less") {
+      if (!await useManeuver(this.actor, oneActionLess(definitionOf(item)))) return;
+      return this.actor.update({ "flags.dbu-ttrpg.uniqueLessEncounter": game.combat?.id ?? "none", [`flags.dbu-ttrpg.${MARVELOUS_MODE}.on`]: false });
+    }
     if (!await useManeuver(this.actor, { ...definitionOf(item), type: "instant" })) return;
     return this.actor.update({ [`flags.dbu-ttrpg.${own ? "magicalInstantRound" : "anyInstantRound"}`]: mode.round, [`flags.dbu-ttrpg.${MARVELOUS_MODE}.on`]: false });
   }

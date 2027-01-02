@@ -1,0 +1,37 @@
+id: divine-halo-manifestation-of-divine-might
+name: Manifestation of Divine Might
+order: 5
+slot: mastery
+mastery: 2
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Its Stress Test Requirement 4 higher, its Attribute Modifier Bonuses 1(T) (transformations.mjs).
+stressAdd: 4
+bonusesAdd: AG/FO/MA 1(T)
+description: >
+  Every light must cast a shadow, and the shadows cast by your divine light answer to your divine authority.
+text: >
+  Manifestation of Divine Might (2): Every light must cast a shadow, and the shadows cast by your divine light answer to your divine authority.
+  (1)-[Permanent]: Divine Halo’s Stress Test Requirement is increased by 4, and its Attribute Modifier Bonuses (AG/FO/MA) are increased by 1(T).
+  (2)-[Passive]: You gain access to the Divine Shadow Special Maneuver.
+  (3)-[Passive]: The 3rd effect of Holy Light uses 1/2 of your Surgency, instead of 1/4 (rounded up).
+  (4)-[Passive]: If an Opponent enters your Melee Range due to any movement initiated by that Opponent, this triggers your Exploit Maneuver.
+
+---
+
+# (2) Divine Shadow (maneuvers/), and the Ki Entity it makes, standing while you are in this: your Size Gigantic for Punching Down, your Melee Range and
+# your Soak Value; a Holy Technique through your Exploit in place of the Basic Attack.
+[passive, effect 2]
+allow maneuver.divine-shadow;
+allow kiEntity.held;
+if (hasResource("kientity")) {
+    allow size.asGigantic;
+    allow exploit.techniqueOf.divine-halo;
+}
+
+# (3) In Holy Light (3)'s own.
+
+# (4) An Opponent's own Movement into your Melee Range: your Exploit, offered on its card (chat.mjs enteredExploits). One that is no Movement Maneuver,
+# the table's.
+[passive, effect 4]
+allow exploit.onEnterMelee;

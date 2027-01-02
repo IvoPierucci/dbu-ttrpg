@@ -173,6 +173,9 @@ const TABLE = [
        + "A ceiling beside the others, Full Wager's lifted half included (maneuvers.mjs maxKiWager)." },
   // Aerodynamic's "Treat your Size Category as 1 Category lower for calculating the bonus or penalty from your Size
   // Category to your Defense Value". Before the Size is read.
+  // With the Size itself, as size.steps is: the Soak Value's Size bonus is settled there, before the bulk.
+  { key: "goblin.soakAsLarge", phase: PHASES.TIER, kind: F, ops: ["allow", "set"],
+    doc: "Smaller than Large, your Soak Value's Size bonus or penalty as Large's (Goblin (1); actor-character.mjs)." },
   { key: "size.defenseSteps", phase: PHASES.TIER, kind: N, ops: ["add"],
     doc: "Size Categories up (or down, negative) the Defense Value's Size bonus or penalty is read at, the Size itself "
        + "unmoved (actor-character.mjs size.defenseModifier)." },
@@ -213,6 +216,11 @@ const TABLE = [
   { key: "surgency", phase: PHASES.CORE, kind: N, ops: NUMERIC, doc: "Surgency." },
   // An Awakening's "For each time you have taken this Awakening, increase your Narrative Stamina by PCC(bT)." Read where
   // its most is worked out (actor-character.mjs), so the Round's refill (combat.mjs newRoundFor) carries it.
+  { key: "area.orAnotherTarget", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "Once a Round, an attack with no AoE: a Standard AoE of your choice, or one more Character targeted - asked (Circle of Light (1); maneuvers.mjs "
+       + "askAreaOrTarget)." },
+  { key: "area.again", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "Once a Round, an attack with an AoE, but one area.orAnotherTarget gave: that AoE applied once more, on different Squares - asked (Circle of Light (2))." },
   { key: "area.anyAdded", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "\"You may apply an AoE of your choice to that Attacking Maneuver\" - a Standard Sphere, Cone or Line asked on an attack with none "
        + "(maneuvers.mjs askAnyAddedArea)." },
@@ -230,6 +238,11 @@ const TABLE = [
     doc: "Added to the 2 of the Charging Assault Advantage's Wound Roll bonus cap 2(T) - \"can be as high as 6(T)\" (+= 4)." },
   { key: "combatRecovery.halfSurgency", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "Combat Recovery's Life and Ki Points regained each raised by 1/2 of your Surgency, that many times (+= 1 a Trait; traits/maneuvers/combat-recovery.dbu)." },
+  { key: "combatRecovery.quarterSurgency", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "The same raised by 1/4 (rounded up) of your Surgency, that many times (Holy Light (3))." },
+  { key: "combatRecovery.alliesRegain", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "Combat Recovery, once a Round: every Ally within that many Squares between (3 a Large Sphere, 1 more a Magnitude) regains Life and Ki Points, 1/2 of "
+       + "your Surgency, where no attack through the Exploit it opened hit you - offered on its card (Holy Light (4); chat.mjs recoveryToAllies)." },
   { key: "united.teamworkMultiplier", phase: PHASES.CORE, kind: N, ops: ["multiply"],
     doc: "Multiplies the Teamwork Talent (2)'s 1(T) on the United Attack (united-attack.mjs) - \"Double the bonuses\" (*= 2)." },
   { key: "clash.adversaryBump", phase: PHASES.CORE, kind: F, ops: ["allow"],
@@ -308,6 +321,8 @@ const TABLE = [
     doc: "The L of their Mindful Talents, over the Mindful State's Level (actor-character.mjs mindfulTalentLevel)." },
   { key: "brawler.grappleUnlimited", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Brawler (2)'s Grapple neither held to the Maneuver's [1/Round] nor counted towards it (chat.mjs brawlerGrapple)." },
+  { key: "exploit.onEnterMelee", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "An Opponent entering your Melee Range by a Movement of their own triggers your Exploit - offered on its card (chat.mjs enteredExploits)." },
   { key: "exploit.grapple", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "The Grapple Maneuver in place of the Basic Attack through the Exploit, asked (chat.mjs takeOutOfSequence)." },
   { key: "powerbomb.doubleMight", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
@@ -819,6 +834,9 @@ const TABLE = [
     doc: "A Dodge Roll: a stack of Speed Blitz spent on it, asked - 2(T) - Chosen by the Speed (3)." },
   { key: "strike.vsEnemy", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "Added to your Strike Rolls against your Enemy - Burning Hatred (1)'s (Burning Brilliantly (1); chat.mjs enemyStrikeParts)." },
+  { key: "unique.actionLess", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "Once an Encounter, a Unique Ability that is a Standard Maneuver for 1 Action less - an Instant Maneuver where that leaves none: the Unique Abilities "
+       + "tab's mode (Circle of Light (3); use-maneuver.mjs marvelousMode)." },
   { key: "unique.anyInstant", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Once a Round, a Unique Ability that is a Standard Maneuver of 1 Action as an Instant Maneuver - the Unique Abilities tab's mode, as Marvelous "
        + "Magic (4)'s, of any type (Freezing Tactics (1); use-maneuver.mjs marvelousMode)." },
@@ -862,6 +880,10 @@ const TABLE = [
     doc: "An Attacking Maneuver's Wound Roll, once a Round: Ferocity spent on it, asked - 1(T) a stack - Mad Dog Attack (7)." },
   { key: "punchingDown.sameSize", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Punching Down applied to every Character of your Size Category or lower (King's Standing (1); chat.mjs punchingLeast)." },
+  { key: "size.asGigantic", phase: PHASES.TIER, kind: F, ops: ["allow"],
+    doc: "Your Size Category Gigantic for Punching Down, your Melee Range and your Soak Value (Divine Shadow)." },
+  { key: "kiEntity.held", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "A Ki Entity of yours may stand: without it, it is gone (bubble.mjs kiEntityOf)." },
   { key: "punchingDown.sizeSteps", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "Your Size Category so many larger for Punching Down (chat.mjs) - Compressed Oozaru (2)'s G." },
   { key: "conditions.guardDownHidden", phase: PHASES.CORE, kind: F, ops: ["allow"],
@@ -1031,7 +1053,7 @@ const TABLE = [
   { key: "fiendish.mastered", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Fiendish Power (6) as Fiendish Mastery (3) writes it - its own once an Encounter set aside." },
   // Pure Form's Traits.
-  { key: "size.soakPunchAsMedium", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+  { key: "size.soakPunchAsMedium", phase: PHASES.TIER, kind: F, ops: ["allow", "set"],
     doc: "Smaller than Medium: Medium for your Soak Value's Size and for Punching Down (Erratic Majin (4))." },
   { key: "initiative.chaosNudge", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Initiative rerolled after this Round's Chaos Die: its Dice Score up or down by half that die (rounded up)(bT), asked (Directed Chaos (3))." },
@@ -1513,6 +1535,9 @@ const PATTERNS = [
     kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "Godly Powers' Divine Ki: spent on a Strike or Dodge Roll (chat.mjs rollSide) or a Might Clash (clashStage), gained from a Ki Surge "
        + "(takeSurge), a Divine Ki Wager's Wound once more, the Divine Ki Points usable outside God Ki (actor-character.mjs)." },
+  { match: /^exploit\.techniqueOf\.([\w-]+)$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
+    doc: "The Signature Technique Maneuver in place of the Basic Attack through the Exploit, with a Technique of 2 ranks of Restricted - Transformation that name "
+       + "that one (Divine Shadow; chat.mjs takeOutOfSequence)." },
   { match: /^profile\.([a-zA-Z]+)\.divineHalf$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
     doc: "That Profile's Ki Point Cost paid in Divine Ki Points: only half of it paid (maneuvers.mjs divineCostLess), under the attack's Minimum too." },
   { match: /^attack\.divineWound$/, phase: PHASES.REACTIVE, kind: F, ops: ["allow", "set"], valid: () => true,

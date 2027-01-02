@@ -2370,7 +2370,7 @@ export function whyNotFocus(actor, maneuver, declared, target) {
  * asked once a Round, paid with the attack (`kiSpent`); the Magnitudes carried as `boughtMagnitude` (chat.mjs
  * postAttack), so a Signature Technique's Area takes them too. Not where what offered it forbids an AoE - a Feint's.
  */
-export async function askBoughtAreas(actor, maneuver, declared, { noArea = false } = {}) {
+export async function askBoughtAreas(actor, maneuver, declared, { noArea = false, target = null } = {}) {
   if (!declared || !maneuver?.attacking) return declared;
   const slots = actor?.system?.effects?.slots ?? {};
   const bT = Math.max(1, Number(actor?.system?.baseTierOfPower) || 1);
@@ -2407,6 +2407,9 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   if (!noArea && (slots["heranGenes.area"] === true)) {
     declared = await askAddedArea(actor, declared, { title: "Heran Genes", flag: "heranAreaRound", slot: "heranGenes.area", ki: 0, adaptation: 2 });
   }
+  // Circle of Light (1): "When using an Attacking Maneuver that does not possess an AoE, you may target an additional Character with that Attacking
+  // Maneuver or apply an AoE of your choice to that Attacking Maneuver" - once a Round.
+  if ((slots["area.orAnotherTarget"] === true) && !area()) declared = await askAreaOrTarget(actor, declared, { noArea, target });
   // An effect's "you may apply an AoE of your choice to that Attacking Maneuver" (slot area.anyAdded, its own limit and price in
   // area.anyAddedRound / area.anyAddedAdversaryCost) and "that Attacking Maneuver gains a Destructive AoE of your choice"
   // (area.destructiveAdded): the shape asked, on one with no AoE.
@@ -2474,7 +2477,48 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   if ((slots["heranGenes.magnitude"] === true) && area()) {
     declared = await askBoughtMagnitude(actor, declared, area(), { title: "Heran Genes", flag: "heranMagnitudeRound", slot: "heranGenes.magnitude", step: 1, adaptation: true });
   }
+  // Circle of Light (2): "When using an Attacking Maneuver that possesses an AoE (except one gained through the 1st effect of Circle of Light), you may
+  // apply that AoE an additional time but targeting different Squares" - once a Round; who stands in either, added on the card as ever.
+  if ((slots["area.again"] === true) && area() && !declared.areaByChoice) {
+    const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+    if ((actor.getFlag?.("dbu-ttrpg", "areaAgainRound") !== round)
+      && await declareConfirm(actor, declared, "areaAgain", { classes: ["dbu-dialog"], window: { title: "Circle of Light" },
+        content: "<p data-tooltip=\"Once a Round.\">Its AoE once more, on different Squares?</p>", rejectClose: false }, { slot: "area.again" })) {
+      await actor.setFlag("dbu-ttrpg", "areaAgainRound", round);
+      declared = { ...declared, areaTwice: true };
+    }
+  }
   return declared;
+}
+
+/**
+ * On an attack with no AoE, once a Round: a Standard AoE of a shape chosen, or one more Character targeted - whoever else is on the scene, those the
+ * player targets first, then the Opponents. Whether it reaches them is the table's. With no AoE allowed it (a Feint's), only the Character.
+ */
+async function askAreaOrTarget(actor, declared, { noArea = false, target = null } = {}) {
+  const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+  if (actor.getFlag?.("dbu-ttrpg", "areaOrTargetRound") === round) return declared;
+  const { areOpponents } = await import("./allies.mjs");
+  const { isCharacter } = await import("./actor-types.mjs");
+  const aimed = new Set([actor.uuid, target?.uuid, ...(declared.extraTargets ?? []).map(each => each.uuid)]);
+  const picked = new Set(Array.from(game.user?.targets ?? []).map(token => token.actor?.uuid));
+  const rank = who => (picked.has(who.uuid) ? 0 : areOpponents(who, actor) ? 1 : 2);
+  const others = [...new Map((globalThis.canvas?.tokens?.placeables ?? []).map(token => token.actor)
+    .filter(who => who && (isCharacter(who) || (who.type === "vehicle")) && !aimed.has(who.uuid) && !who.system?.defeated)
+    .map(who => [who.uuid, who])).values()].sort((a, b) => rank(a) - rank(b));
+  const shapes = noArea ? [] : [{ action: "sphere", label: "Sphere" }, { action: "cone", label: "Cone" }, { action: "line", label: "Line" }];
+  if (!shapes.length && !others.length) return declared;
+  const answer = await declareWait(actor, declared, "areaOrTarget", {
+    classes: ["dbu-dialog"], window: { title: "Circle of Light" },
+    content: `<p data-tooltip="Once a Round.">${shapes.length ? "A Standard AoE, or one more Character targeted" : "One more Character targeted"}?</p>`,
+    buttons: [...shapes, ...others.map(who => ({ action: who.uuid, label: `Also ${who.name}` })), { action: "no", label: "No" }],
+    rejectClose: false
+  }, { slot: "area.orAnotherTarget" });
+  const also = others.find(who => who.uuid === answer);
+  if (!also && !shapes.some(each => each.action === answer)) return declared;
+  await actor.setFlag("dbu-ttrpg", "areaOrTargetRound", round);
+  if (also) return { ...declared, extraTargets: [...(declared.extraTargets ?? []), { uuid: also.uuid, name: also.name }] };
+  return { ...declared, area: { shape: answer }, areaAdded: true, areaByChoice: true };
 }
 
 /**
@@ -3420,6 +3464,8 @@ export function areaLabel(area) {
   if (area.lengthSquares) name += ` (${area.lengthSquares} Squares)`;
   // Cataclysmic Attack: "covers the entire Battlefield". The reach, not the Magnitude.
   if (area.wholeBattlefield) name += " - entire Battlefield";
+  // Applied twice: "an additional time but targeting different Squares".
+  if (area.twice) name += " twice";
   if (area.centredOnTarget) return `${name} (centred on ${area.centreName || "the target"})`;
   if (area.anySquare) return `${name} (any Square)`;
   // Artillery Shot's: "any Square that is outside of your Melee Range".

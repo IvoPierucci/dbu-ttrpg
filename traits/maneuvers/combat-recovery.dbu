@@ -113,6 +113,14 @@ if ((actionsSpent >= 1) && recoveryHalves > 0) {
     }
 }
 
+# And by 1/4 of it, rounded up (`combatRecovery.quarterSurgency` - Holy Light (3)'s).
+if ((actionsSpent >= 1) && recoveryQuarters > 0) {
+    life.value += recoveryQuarters * ceil(surgency / 4) * (hasCondition("recovery-doubled") ? 2 : 1);
+    if (!kiLocked) {
+        ki.value += floor(recoveryQuarters * ceil(surgency / 4) * (hasCondition("recovery-doubled") ? 2 : 1) / (kiRegainHalved ? 2 : 1));
+    }
+}
+
 # Cosmic Flow (5): Divine Ki Points, 1/2 of your Surgency - all of it with Divine Entity (2); (6) doubled, its mark spent here (the doubling
 # above too: "double the amount of Life and Ki Points you regain from that use").
 if (flagged("cosmicFlow.recovery")) {

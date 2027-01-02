@@ -375,6 +375,10 @@ const PREDICATES = {
   },
   /** A Signature Technique being declared - Spirit of Battle (6)'s. */
   usingSignature: scope => Boolean(scope.context?.maneuver?.signature && !scope.context?.maneuver?.signatureTechnique),
+  /** A Signature Technique being declared with 2 ranks of Restricted - Transformation that name that one (Divine Halo's Holy Techniques). */
+  usingTechniqueOf: (scope, id) => Boolean(scope.context?.maneuver?.signature && !scope.context?.maneuver?.signatureTechnique)
+    && ((scope.context.maneuver.advantages ?? []).filter(each => each === "restricted-transformation").length >= 2)
+    && (scope.context.maneuver.featureChoices?.["restricted-transformation"] === String(id?.value ?? id ?? "")),
   /** An Ultimate Signature Technique being declared - Questing Wisdom's. */
   usingUltimate: scope => Boolean(scope.context?.maneuver?.signature && !scope.context?.maneuver?.signatureTechnique
     && scope.context?.maneuver?.ultimate),

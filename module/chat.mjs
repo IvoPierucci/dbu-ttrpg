@@ -10107,8 +10107,14 @@ export async function postManeuver(actor, maneuver,
   // The Afterimage Technique's Movement "does not trigger the Exploit Maneuver".
   if (!noExploit) offerExploits(card, actor, maneuver, { not: noExploitFrom });
   offerFollowing(card, actor, maneuver);
+  // Combat Recovery used - Divine Healing "a use of Combat Recovery for all of your effects": what it gives your Allies, once the Exploits are over.
+  if (card && ["combat-recovery", "divine-healing"].includes(maneuver?.id) && (Number(actor.system?.effects?.slots?.["combatRecovery.alliesRegain"]?.add) > 0)) {
+    offerMove(card, actor, { key: `recoveryAllies:${actor.uuid}`, flag: "recoveryAlliesRound", name: slotSource(actor, "combatRecovery.alliesRegain"),
+      reason: "Life and Ki Points for the Allies around you, 1/2 of your Surgency - once no Exploit in answer hit you", alliesRegain: true });
+  }
   // Bio-Berserker (6): "Opponents entering your Field of Aggression trigger your Exploit Maneuver."
-  if (!noExploit && maneuver?.movement) bioBerserkerExploits(card, actor, maneuver, { not: noExploitFrom });
+  // And whose Melee Range they enter, where an effect says so (`exploit.onEnterMelee`).
+  if (!noExploit && maneuver?.movement) enteredExploits(card, actor, maneuver, { not: noExploitFrom });
   // Hidden, and powering up, charging or transforming: whoever is Oblivious of them may Search for them.
   offerSearches(card, actor, maneuver);
   await moveOffers(card, actor, maneuver);
@@ -27664,6 +27670,8 @@ async function takeMoveOffer(message, actor, offer) {
   if (offer.move.pseudoBeside && !await pseudoBesideTarget(actor)) return;
   // Raised Gravity (3)'s: an Opponent beside you.
   if (offer.move.gravity && !await gravityBeside(actor)) return;
+  // Holy Light (4)'s: none there, or hit through the Exploit, no use spent.
+  if (offer.move.alliesRegain && !await recoveryToAllies(message, actor)) return;
   // Burrowing Beast (1)'s: Underground.
   if (offer.move.underground) await goUnderground(actor);
   // High Speed Ace (2)'s: its mark, till the Round ends.
@@ -28925,6 +28933,16 @@ async function mendCostume(actor) {
 function greedArea(area, steps) {
   if (!area || !(Number(steps) > 0)) return area;
   return { ...area, magnitudeSteps: (Number(area.magnitudeSteps) || 0) + Number(steps) };
+}
+
+/** Guard Down, put on somebody by what became of something of their own, until the start of their next turn. */
+export async function guardDownTillNextTurn(actor, source) {
+  return markUntilNextTurn(actor, actor, "guard-down", 1, "start", source);
+}
+
+/** Circle of Light (2): "apply that AoE an additional time but targeting different Squares" - said by its name; who stands in either is added on the card. */
+function twiceArea(area, twice) {
+  return (area && twice) ? { ...area, twice: true } : area;
 }
 
 /** Overwhelming Assault: "If it possesses an AoE, increase the Magnitude of that AoE by 1." */
@@ -30600,11 +30618,21 @@ function fairyClashBonus(actor, clash, uuid) {
   return [{ label: "Fairy", written: save ? "+1(T)" : "+2", value: save ? Math.max(1, Number(actor.system.tierOfPower) || 1) : 2 }];
 }
 
+/** Whether a Movement may have brought them into another's Melee Range: out of it now, or at a spot the token came from - it may be moved first. */
+function mayEnterMelee(holder, mover) {
+  if (whyNotWithinMelee(holder, mover, "")) return true;
+  const mine = mover.getActiveTokens?.(false, true)?.[0], theirs = holder.getActiveTokens?.(false, true)?.[0];
+  return Boolean(theirs) && Array.from(mine?.movementHistory ?? []).some(spot =>
+    (squaresBetween({ parent: mine.parent, x: spot.x, y: spot.y, width: spot.width ?? mine.width, height: spot.height ?? mine.height }, theirs) ?? 0)
+      > Math.max(0, Number(holder.system?.meleeRange) || 0));
+}
+
 /**
  * Bio-Berserker (6): an Opponent's Movement begun outside your Field of Aggression - the Exploit at them, offered on its card; whether
- * they ended inside it, the map's.
+ * they ended inside it, the map's. And one into your Melee Range, the same way (`exploit.onEnterMelee` - "If an Opponent enters your Melee Range due to
+ * any movement initiated by that Opponent, this triggers your Exploit Maneuver").
  */
-function bioBerserkerExploits(card, mover, maneuver, { not = "" } = {}) {
+function enteredExploits(card, mover, maneuver, { not = "" } = {}) {
   const from = mover.getActiveTokens?.(false, true)?.[0];
   if (!card || !from) return;
   const seen = new Set();
@@ -30612,11 +30640,13 @@ function bioBerserkerExploits(card, mover, maneuver, { not = "" } = {}) {
     const holder = token.actor;
     if (!holder || seen.has(holder.uuid) || (holder.uuid === mover.uuid) || (holder.uuid === not) || holder.system?.defeated) continue;
     seen.add(holder.uuid);
-    if ((holder.system?.effects?.slots?.["bioBerserker.exploit"] !== true) || alliesOnScene(holder).some(ally => ally.uuid === mover.uuid)) continue;
-    if ((squaresBetween(token.document ?? token, from) ?? 99) <= SPHERE_RADIUS.large - 1) continue;
+    const slots = holder.system?.effects?.slots ?? {}, aggressive = slots["bioBerserker.exploit"] === true, melee = slots["exploit.onEnterMelee"] === true;
+    if (!(aggressive || melee) || alliesOnScene(holder).some(ally => ally.uuid === mover.uuid)) continue;
+    const field = aggressive && ((squaresBetween(token.document ?? token, from) ?? 99) > SPHERE_RADIUS.large - 1);
+    if (!field && !(melee && mayEnterMelee(holder, mover))) continue;
     if (!holder.items?.some(item => (item.type === "maneuver") && item.system.exploit)) continue;
     requestEdit(card, { type: "offer", offer: { actorUuid: holder.uuid, actorName: holder.name, maneuverId: "exploit", maneuverName: "Exploit",
-      targetUuid: mover.uuid, reason: "Bio-Berserker - if they entered your Field of Aggression",
+      targetUuid: mover.uuid, reason: field ? "Bio-Berserker - if they entered your Field of Aggression" : `${slotSource(holder, "exploit.onEnterMelee")} - if they entered your Melee Range`,
       provokedBy: { maneuverId: maneuver.id ?? "", maneuverName: maneuver.name ?? "", messageId: card.id } } });
   }
 }
@@ -36061,8 +36091,13 @@ async function takeOffer(message, actor, offer, undo = {}) {
 
     // Exploiting Technique: "When you use the Exploit Maneuver, instead of the Basic Attack Maneuver,
     // you may use the Signature Technique Maneuver to use this Signature Technique."
-    const exploiting = actor.items.some(item => (item.type === "maneuver")
-      && (item.system.advantages ?? []).includes("exploiting-technique"));
+    // And one kept to a Transformation an effect says so of (`exploit.techniqueOf.<id>` - Divine Shadow's Holy Techniques).
+    const exploitOf = Object.keys(actor.system.effects?.slots ?? {}).filter(key => key.startsWith("exploit.techniqueOf.") && (actor.system.effects.slots[key] === true))
+      .map(key => key.slice("exploit.techniqueOf.".length));
+    const { signatureOf, techniqueKeptTo } = await import("./technique.mjs");
+    const exploitingIds = actor.items.filter(item => (item.type === "maneuver") && ((item.system.advantages ?? []).includes("exploiting-technique")
+      || (Boolean(item.system.signature?.level) && exploitOf.some(id => techniqueKeptTo(signatureOf(item), id))))).map(item => item.id);
+    const exploiting = exploitingIds.length > 0;
     // "You may use the Grapple Maneuver instead of the Basic Attack Maneuver through the effects of the Exploit Maneuver" (exploit.grapple) -
     // offered where one may be made at them now.
     const { maneuverUsesLeft, whyNotAnotherGrapple } = await import("./maneuvers.mjs");
@@ -36087,7 +36122,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
       }
       if (which === "signature") {
         return within(() => takeTechniqueOffer(message, actor, { ...offer, maneuverName: "Signature Technique (Exploit)",
-          technique: { via: "exploit", feature: "exploiting-technique" } }));
+          technique: { via: "exploit", feature: "exploiting-technique", itemIds: exploitingIds } }));
       }
     }
 
@@ -36301,7 +36336,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
     if (granted?.damageAttributeAgain) declared = { ...declared, damageAttributeAgain: Number(granted.damageAttributeAgain) || 0 };
     // Greed of the Hera's and Mage's AoE and Magnitudes, out of sequence as in it.
     declared = await (await import("./maneuvers.mjs")).askBoughtAreas(actor, maneuver, declared,
-      { noArea: Boolean(granted?.noArea) });
+      { noArea: Boolean(granted?.noArea), target });
     // Surging (3), out of sequence as in it.
     const unfocused = (await import("./maneuvers.mjs")).whyNotFocus(actor, maneuver, declared, target);
     if (unfocused) {
@@ -36725,7 +36760,7 @@ export async function postAttack(actor, target, maneuver,
                                    concentratedEnds = false,
                                    uncappedCharges = 0, eyeWeapon = false, glassSurge = false, shardCharge = false, twinCharge = false,
                                    integrationCharge = false, angelicAdvantage = "", angelicAbove = false, borrowedAdvantages = [],
-                                   shardEnds = "", boughtMagnitude = 0, greedCharges = 0, entrustedAllIn = false,
+                                   shardEnds = "", boughtMagnitude = 0, areaTwice = false, greedCharges = 0, entrustedAllIn = false,
                                    tensionCharges = 0, warriorTension = false, boom = null, rangerRetreat = "",
                                    unstudy = [], mimicry = null, revengeSpent = 0, revengeCharge = false, areaAdded = false,
                                    rapidFist = false, angryNatural = 0, naturalUp = 0, profileCritical = false, adamantineHeal = false, piloting = null,
@@ -37360,10 +37395,10 @@ export async function postAttack(actor, target, maneuver,
           // An Area the attack brings for itself, over its Profile's - the Grenade's Minor
           // Sphere. Null for every attack whose Area, if any, is its Profile's. A Technique's is
           // the one its features built - or, with none, one an effect added (`areaAdded`, Artillery Shot's).
-          area: greedArea(overwhelmedArea(sizedArea(actor, target, technique ? (technique.area ?? (areaAdded ? area : null)) : (area ?? PROFILES[profile]?.area ?? null),
+          area: twiceArea(greedArea(overwhelmedArea(sizedArea(actor, target, technique ? (technique.area ?? (areaAdded ? area : null)) : (area ?? PROFILES[profile]?.area ?? null),
             { portal }), reflecting ? null : overwhelm), reflecting ? 0 : (boughtMagnitude + blaster.magnitude
               // True God of an Element's God of Focus: the Divine Focus's AoE a Magnitude larger.
-              + ((actor.system.effects?.slots?.[`divineFocus.${profile}`] === true) ? 1 : 0))),
+              + ((actor.system.effects?.slots?.[`divineFocus.${profile}`] === true) ? 1 : 0))), areaTwice && !reflecting),
           // Critical Point (2): primed by the Energy Charge Maneuver this Round.
           ...((primed && !reflecting) ? { primed: true } : {}),
           // Concentrated Energy (4): the attack the Energy Charge Maneuver declared - its stacks lost once it is done.
@@ -37571,7 +37606,8 @@ function punchingGap(attacker, target) {
     + (Number(attacker.system?.effects?.slots?.["punchingDown.sizeSteps"]?.add) || 0)
     // Golden Beast (2): "treat your Size Category as Colossal for your effects and the effects of Punching Down".
     + colossalSteps(attacker)
-    + (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")) ? 1 : 0);
+    + (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")
+      && (attacker.system.effects.slots["size.asGigantic"] !== true)) ? 1 : 0);
 }
 
 /**
@@ -39647,7 +39683,7 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
             weapon, thrown: declared.thrown ?? null, charges, squaresCharged: declared.squaresCharged ?? 0 }, { targets: everyone, shaken }),
         borrowed: true }
       : null);
-  const area = technique ? (technique.area ?? (declared.areaAdded ? declared.area : null)) : (declared.area ?? PROFILES[profile]?.area ?? null);
+  const area = twiceArea(technique ? (technique.area ?? (declared.areaAdded ? declared.area : null)) : (declared.area ?? PROFILES[profile]?.area ?? null), declared.areaTwice);
   const secondProfile = technique ? "" : (maneuver.secondProfile ?? "");
   const appliedProfiles = declared.appliedProfiles ?? [];
   const attack = { ...declared, strikeExtra, woundExtra, charges, uncappedCharges, maneuverId: maneuver.id, tags: maneuver.tags ?? [],
@@ -50965,17 +51001,44 @@ async function rollCriticalDie(message, button, criticalDice) {
 }
 
 /** Divine Role (4): "all Allies within a Large Sphere AoE (centered on you) regain Ki Points equal to 1/2 of your Surgency". */
-export async function kiToAlliesNear(actor, gap) {
+export async function kiToAlliesNear(actor, gap, { life = false, source = "Divine Role" } = {}) {
   const { alliesNear } = await import("./guidance.mjs");
   const amount = Math.floor((Number(actor?.system?.surgency) || 0) / 2);
   const allies = alliesNear(actor, gap);
   if (!amount || !allies.length) return;
   for (const ally of allies) {
-    const ki = ally.system?.ki ?? {};
-    await requestActorUpdate(ally, { "system.ki.value": Math.min(Number(ki.ceiling ?? ki.max) || 0, (Number(ki.value) || 0) + amount) });
+    const ki = ally.system?.ki ?? {}, held = ally.system?.life ?? {};
+    await requestActorUpdate(ally, { "system.ki.value": Math.min(Number(ki.ceiling ?? ki.max) || 0, (Number(ki.value) || 0) + amount),
+      ...(life ? { "system.life.value": Math.min(Number(held.ceiling ?? held.max) || 0, (Number(held.value) || 0) + amount) } : {}) });
   }
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
-    `Divine Role: ${allies.map(ally => ally.name).join(", ")} regain ${amount} Ki Points.`)}</div>` });
+    `${source}: ${allies.map(ally => ally.name).join(", ")} regain ${amount} ${life ? "Life and Ki" : "Ki"} Points.`)}</div>` });
+  return true;
+}
+
+/** Whether an attack made through the Exploit a Maneuver's card opened hit its maker. */
+function hitThroughExploit(card, actor) {
+  return Array.from(game.messages?.contents ?? game.messages ?? []).some(message => {
+    const attack = message.getFlag?.(SCOPE, ATTACK_FLAG);
+    return (attack?.provokedBy?.messageId === card?.id) && Boolean(targetResult(attack, actor.uuid)?.hit);
+  });
+}
+
+/**
+ * Holy Light (4): "If you use Combat Recovery, and are not hit by an Attacking Maneuver made by the Exploit Maneuver in response to it, all Allies within a
+ * Large Sphere AoE (centered on you) regain Life and Ki Points equal to 1/2 of your Surgency" - pressed on its card once the Exploits are over. None
+ * there, or hit: no use spent.
+ */
+async function recoveryToAllies(card, actor) {
+  const source = slotSource(actor, "combatRecovery.alliesRegain");
+  if (hitThroughExploit(card, actor)) {
+    ui.notifications.warn(`${source}: ${actor.name} was hit through the Exploit - nothing for their Allies.`);
+    return false;
+  }
+  const gap = Number(actor.system.effects?.slots?.["combatRecovery.alliesRegain"]?.add) || 0;
+  if (await kiToAlliesNear(actor, gap, { life: true, source })) return true;
+  ui.notifications.info(`${source}: no Ally within the Sphere.`);
+  return false;
 }
 
 /** Divine Role (5): the Basic Attack out of sequence - and no Combat Recovery this Combat Round once it is made. */
@@ -51087,7 +51150,8 @@ export async function divineHealing(actor, maneuver = null) {
   const roll = await new Roll(`${2 * base}d10 + ${surgency}`).evaluate();
   // And what raises Combat Recovery's Life (the user's, 2026-12-15: its Surgency twice): `combatRecovery.halfSurgency` - Dramatic Antagonist
   // (2), Actions of the Watcher (3), Incessant Monologue (2) - 1/2 of your Surgency more. Its Ki not: this gives back no Ki (my reading).
-  const half = (Number(slots["combatRecovery.halfSurgency"]?.add) || 0) * Math.floor(surgency / 2);
+  const half = (Number(slots["combatRecovery.halfSurgency"]?.add) || 0) * Math.floor(surgency / 2)
+    + Math.max(0, Number(slots["combatRecovery.quarterSurgency"]?.add) || 0) * Math.ceil(surgency / 4);
   // Cosmic Flow (6): "double the amount of Life and Ki Points you regain from that use", its mark spent here as Combat Recovery spends it.
   const doubled = (Number(actor.system.conditions?.["recovery-doubled"]) || 0) > 0;
   const gain = (roll.total + half) * (survival ? 2 : 1) * (doubled ? 2 : 1) + besides;
@@ -51098,7 +51162,7 @@ export async function divineHealing(actor, maneuver = null) {
     ...(divine ? { "system.divineKi.value": Math.min(Number(actor.system.divineKi?.max) || 0, (Number(actor.system.divineKi?.value) || 0) + divine) } : {}) });
   if (doubled) await (await import("./conditions.mjs")).setCondition(actor, "recovery-doubled", 0);
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
-    flavor: `Divine Healing - ${gain} Life Points${half ? ` (+${half}, 1/2 of your Surgency: Combat Recovery's)` : ""}`
+    flavor: `Divine Healing - ${gain} Life Points${half ? ` (+${half} of your Surgency: Combat Recovery's)` : ""}`
       + `${survival ? " (True God of Survival: doubled, no Divine Ki)" : ""}${doubled ? " (Cosmic Flow: doubled)" : ""}`
       + `${divine ? `, ${divine} Divine Ki Points (Cosmic Flow)` : ""}` });
 }
@@ -52847,8 +52911,8 @@ export async function uniqueAsInstant(actor) {
  * Combat Recovery out of sequence "as if you spent" so many Actions - on the card of what it answers, else the one to come, else their latest
  * (offerOneOf's way). Told apart by its Round: a card whose own offer was taken already hid it.
  */
-export async function recoveryAsIf(actor, actions = 1, use = null, context = {}) {
-  const offer = { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "combat-recovery", maneuverName: "Combat Recovery",
+export async function recoveryAsIf(actor, actions = 1, use = null, context = {}, { noExploit = false } = {}) {
+  const offer = { ...(noExploit ? { noExploit: true } : {}), actorUuid: actor.uuid, actorName: actor.name, maneuverId: "combat-recovery", maneuverName: "Combat Recovery",
     reason: `${use?.name ?? ""} - as if ${actions} Action${(actions === 1) ? "" : "s"} were spent`, grants: { actionsSpent: actions, apart: `recovery:${use?.sourceId ?? ""}:${roundKey()}` } };
   const own = game.messages?.get(context?.cardId ?? "");
   if (!own && (await import("./effects/moments-runtime.mjs")).holdOffers([offer])) return;
@@ -52948,10 +53012,11 @@ export async function freeUnique(actor, id) {
   if (!await useManeuver(actor, maneuver, { outOfSequence: true })) return UNSPENT;
 }
 
-/** Golden Beast (2): the Size Categories between yours and Colossal, where it is yours for Punching Down - none otherwise. */
+/** Golden Beast (2): the Size Categories between yours and Colossal, where it is yours for Punching Down - or Gigantic (`size.asGigantic`); none otherwise. */
 function colossalSteps(actor) {
-  if (actor?.system?.effects?.slots?.["punchingDown.asColossal"] !== true) return 0;
-  const sizes = Object.keys(DBUCharacterData.SIZES);
+  const slots = actor?.system?.effects?.slots ?? {}, sizes = Object.keys(DBUCharacterData.SIZES);
+  if (slots["punchingDown.asColossal"] !== true) return (slots["size.asGigantic"] === true)
+    ? sizes.indexOf("gigantic") - sizes.indexOf(DBUCharacterData.DEFAULT_SIZE) - (Number(actor.system.size?.steps) || 0) : 0;
   const colossal = sizes.indexOf("colossal") - sizes.indexOf(DBUCharacterData.DEFAULT_SIZE);
   return Math.max(0, colossal - (Number(actor.system.size?.steps) || 0));
 }
@@ -52967,7 +53032,8 @@ function punchGap(attacker, target) {
   return sizeDifference(attacker, target) + (((attacker.system?.effects?.slots?.["size.soakPunchAsMedium"] === true)
     && ((Number(attacker.system.size?.steps) || 0) < 0)) ? -(Number(attacker.system.size?.steps) || 0) : 0)
     + (Number(attacker.system?.effects?.slots?.["punchingDown.sizeSteps"]?.add) || 0) + colossalSteps(attacker)
-    + (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")) ? 1 : 0);
+    + (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")
+      && (attacker.system.effects.slots["size.asGigantic"] !== true)) ? 1 : 0);
 }
 
 /**

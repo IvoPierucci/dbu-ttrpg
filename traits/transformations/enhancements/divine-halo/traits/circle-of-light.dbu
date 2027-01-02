@@ -1,0 +1,27 @@
+id: divine-halo-circle-of-light
+name: Circle of Light
+order: 1
+slot: trait
+description: >
+  Your divine energy manifests as a halo of light, granting you new powers.
+text: >
+  Circle of Light: Your divine energy manifests as a halo of light, granting you new powers.
+  (1)-[Triggered, 1/Round]: When using an Attacking Maneuver that does not possess an AoE, you may target an additional Character with that Attacking Maneuver or apply an AoE of your choice to that Attacking Maneuver.
+  (2)-[Triggered, 1/Round]: When using an Attacking Maneuver that possesses an AoE (except one gained through the 1st effect of Circle of Light), you may apply that AoE an additional time but targeting different Squares.
+  (3)-[1/Encounter]: Use a Unique Ability that is a Standard Maneuver with its Action Cost reduced by 1 Action. If this would reduce its Action Cost to 0, you may use that Unique Ability as an Instant Maneuver.
+
+---
+
+# (1) An Attacking Maneuver with no AoE, once a Round: one more Character targeted, or a Standard AoE of the shape chosen - asked as it is declared
+# (maneuvers.mjs askAreaOrTarget).
+[passive, effect 1]
+allow area.orAnotherTarget;
+
+# (2) One with an AoE, but one (1) gave it, once a Round: that AoE once more on different Squares - asked as it is declared; who stands in either is
+# added with its card's Add targets.
+[passive, effect 2]
+allow area.again;
+
+# (3) The Unique Abilities tab's mode, once an Encounter: a Standard one for 1 Action less, an Instant where that leaves none.
+[passive, effect 3]
+allow unique.actionLess;

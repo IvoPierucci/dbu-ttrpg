@@ -1,0 +1,25 @@
+id: divine-halo-combat-recovery
+name: Combat Recovery (Holy Light)
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# Opened by Holy Light (6).
+special: true
+# Combat Recovery itself, as an Instant Maneuver, as if 3 Actions were spent (use-maneuver.mjs).
+standsFor: combat-recovery 3
+source: Divine Halo
+description: >
+  Combat Recovery as an Instant Maneuver, as if you spent 3 Actions.
+text: >
+  (6)-[Triggered, 1/Encounter]: As an Instant Maneuver, you may use Combat Recovery as if you spent 3 Actions.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Combat Recovery, as if you spent 3 Actions.
+
+---
+
+# No script: Combat Recovery's own, on its own card.

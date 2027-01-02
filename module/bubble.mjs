@@ -5,6 +5,9 @@
  * Its Barrier Life Points are its maker's Resource `protectivebubble` - 0, none; what it is like - its Sphere, whether it is airtight - their
  * flag `bubble`. Who is in it is read from where the tokens stand, round its maker's: it moves with them. A Sphere is drawn on the map as a zone
  * that follows its maker's token (zones.mjs `follows`).
+ *
+ * And a Ki Entity (the Resource `kientity`, its Life Points): what stands in for its maker's own Life Points alone, against Attacking Maneuvers - the
+ * blow that destroys it taken whole, "you do not take Damage from Attacking Maneuvers".
  */
 
 import { SPHERE_RADIUS } from "./guidance.mjs";
@@ -21,6 +24,14 @@ export function bubbleOf(actor) {
   if (blp <= 0) return null;
   const made = actor.getFlag?.(SCOPE, "bubble") ?? {};
   return { owner: actor, blp, magnitude: SPHERE_RADIUS[made.magnitude] ? made.magnitude : "", airtight: made.airtight === true };
+}
+
+/** The Resource a Ki Entity's Life Points are. */
+export const KI_ENTITY = "kientity";
+
+/** The Life Points of a character's Ki Entity as it stands, 0 without one - or where nothing lets it stand now (`kiEntity.held`: its Transformation left). */
+export function kiEntityLife(actor) {
+  return (actor?.system?.effects?.slots?.["kiEntity.held"] === true) ? Math.max(0, Number(actor.system.resources?.[KI_ENTITY]?.stacks) || 0) : 0;
 }
 
 /** Whether somebody is within a Protective Bubble: whoever made it, and - a Sphere - whoever stands in it. */
@@ -63,21 +74,30 @@ export async function bubbleTakes(target, damage, attacker = null) {
     said.push(`${bubble.owner.name}'s Protective Bubble takes the Damage${(taken < bubble.blp) ? "."
       : ` and is destroyed${left ? " - the rest goes through" : ""}.`}`);
   }
+  // Then their Ki Entity, an attack's alone: all of it, whatever it has left. Destroyed, Guard Down until the start of their next turn.
+  const entity = (left && attacker) ? kiEntityLife(target) : 0;
+  if (entity) {
+    await setBarrierLife(target, entity - left, KI_ENTITY);
+    said.push(`${target.name}'s Ki Entity takes the Damage${(left < entity) ? "." : " and is destroyed: Guard Down."}`);
+    if (left >= entity) await (await import("./chat.mjs")).guardDownTillNextTurn(target, "Ki Entity destroyed");
+    left = 0;
+  }
   return { left, said: said.join(" ") };
 }
 
 /** How much of an attack's Damage the Protective Bubbles they are in would take, its maker outside of them. */
 export function bubbleRoom(target, attacker = null) {
+  if (attacker && kiEntityLife(target)) return Number.POSITIVE_INFINITY;
   return bubblesOver(target).filter(bubble => !(attacker && insideBubble(bubble, attacker))).reduce((sum, bubble) => sum + (Number(bubble.blp) || 0), 0);
 }
 
 /** Its Barrier Life Points written, by whoever may (chat.mjs requestActorUpdate); at 0, the Bubble gone. */
-async function setBarrierLife(owner, blp) {
+async function setBarrierLife(owner, blp, resource = BUBBLE) {
   const { replaceObject } = await import("./conditions.mjs");
   const { requestActorUpdate } = await import("./chat.mjs");
   const held = { ...(owner.system.resources ?? {}) };
-  if (blp > 0) held[BUBBLE] = { ...held[BUBBLE], stacks: blp };
-  else delete held[BUBBLE];
+  if (blp > 0) held[resource] = { ...held[resource], stacks: blp };
+  else delete held[resource];
   await requestActorUpdate(owner, { "system.resources": replaceObject(held) });
 }
 
@@ -106,5 +126,11 @@ export function registerBubbleHooks() {
     if (!made || bubbleOf(actor)) return;
     if (made.zone) await (await import("./zones.mjs")).closeZone(made.zone);
     await actor.unsetFlag(SCOPE, "bubble");
+  });
+  // A Ki Entity "exists until you leave this Transformation": gone with what let it stand, not waiting for it to be entered again.
+  Hooks.on("updateItem", async item => {
+    const actor = item?.parent;
+    if ((globalThis.game.users?.activeGM !== globalThis.game.user) || (item.type !== "transformation") || !actor?.system?.resources?.[KI_ENTITY]) return;
+    if (!kiEntityLife(actor)) await setBarrierLife(actor, 0, KI_ENTITY);
   });
 }

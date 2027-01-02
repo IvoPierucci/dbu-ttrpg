@@ -2590,6 +2590,14 @@
     "transformations/enhancements/power-of-destruction/traits/greater-destroyer.dbu",
     "transformations/enhancements/power-of-destruction/traits/in-the-realm-of-destroyers.dbu",
     "transformations/enhancements/power-of-destruction/traits/true-destroyer.dbu",
-    "transformations/enhancements/power-of-destruction/unique/hakai.dbu"
+    "transformations/enhancements/power-of-destruction/unique/hakai.dbu",
+    "transformations/enhancements/divine-halo/divine-halo.dbu",
+    "transformations/enhancements/divine-halo/maneuvers/divine-halo-combat-recovery.dbu",
+    "transformations/enhancements/divine-halo/maneuvers/divine-shadow.dbu",
+    "transformations/enhancements/divine-halo/traits/brilliant-light.dbu",
+    "transformations/enhancements/divine-halo/traits/circle-of-light.dbu",
+    "transformations/enhancements/divine-halo/traits/holy-light.dbu",
+    "transformations/enhancements/divine-halo/traits/manifestation-of-divine-might.dbu",
+    "transformations/enhancements/divine-halo/traits/pristine-halo.dbu"
   ]
 }

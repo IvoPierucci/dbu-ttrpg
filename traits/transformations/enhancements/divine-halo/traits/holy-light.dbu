@@ -1,0 +1,52 @@
+id: divine-halo-holy-light
+name: Holy Light
+order: 2
+slot: trait
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) One of your Signature Techniques, made on their tab and chosen here: free up to 30 TP, and the Disadvantage on it, not to be taken off
+# (technique.mjs chosenTechniqueGifts).
+choose: ownTechnique
+chosenTechnique: Holy Technique
+chosenTechniqueFreeTP: 30
+chosenTechniqueGives: restricted-transformation 2 divine-halo
+description: >
+  The blinding light of your divine radiance allows you to harm your foes or heal your allies.
+text: >
+  Holy Light: The blinding light of your divine radiance allows you to harm your foes or heal your allies.
+  (1)-[Permanent]: Upon gaining access to this Transformation, design and gain access to a Signature Technique with a TP Cost of up to 30. This Signature Technique must possess 2 Ranks of the Restriction – Transformation Disadvantage, with Divine Halo selected as the Transformation, which cannot be removed by any means.
+  (2)-[Passive]: Increase your Surgency by 1(T) for each Health Threshold you are below.
+  (3)-[Passive]: Increase the amount of Life and Ki Points regained through Combat Recovery by 1/4 (rounded up) of your Surgency.
+  (4)-[Triggered, 1/Round]: If you use Combat Recovery, and are not hit by an Attacking Maneuver made by the Exploit Maneuver in response to it, all Allies within a Large Sphere AoE (centered on you) regain Life and Ki Points equal to 1/2 of your Surgency.
+  (5)-[Triggered, 1/Round]: If you use the Signature Technique Maneuver, you may spend 4(bT) Ki Points to apply an Energy Charge to that Attacking Maneuver.
+  (6)-[Triggered, 1/Encounter]: As an Instant Maneuver, you may use Combat Recovery as if you spent 3 Actions.
+
+---
+
+# (2) Surgency 1(T) for each Health Threshold you are below.
+[passive, effect 2]
+surgency.perThreshold += 1(T);
+
+# (3) Combat Recovery's Life and Ki Points: 1/4 of your Surgency more, rounded up (combat-recovery.dbu) - 1/2 with Manifestation of Divine Might (3).
+[passive, effect 3]
+if ($M < 2) {
+    combatRecovery.quarterSurgency += 1;
+}
+if ($M >= 2) {
+    combatRecovery.halfSurgency += 1;
+}
+
+# (4) Combat Recovery used, once a Round: pressed on its card once the Exploits are over - every Ally within a Large Sphere, M Magnitudes larger with
+# Pristine Halo (3), Life and Ki Points 1/2 of your Surgency (chat.mjs recoveryToAllies).
+[passive, effect 4]
+combatRecovery.alliesRegain += 3 + $M;
+
+# (5) A Signature Technique, once a Round: 4(bT) Ki Points for an Energy Charge.
+[triggered/declare-maneuver, 1/round, effect 5]
+requires usingSignature && ki.value >= 4(bT);
+ki.value -= 4(bT);
+attack.energyCharges += 1;
+
+# (6) Its own Maneuver, once an Encounter (maneuvers/divine-halo-combat-recovery.dbu).
+[passive, effect 6]
+allow maneuver.divine-halo-combat-recovery;

@@ -516,7 +516,7 @@ const PREDICATE_NAMES = new Set([
   // A Unique Ability's Clash won this Round; the one just concluded (Energy Siphon's).
   "wonUniqueClash", "concludedUnique",
   // Is the Maneuver being declared that one - Cosmic Efficiency's Combat Recovery.
-  "using", "racialBeside", "counterManeuver", "defendingWith", "hasAdvancement", "powerBeforeAtLeast", "flagged", "alliesNear", "usedThisRound", "counterReached",
+  "using", "usingTechniqueOf", "racialBeside", "counterManeuver", "defendingWith", "hasAdvancement", "powerBeforeAtLeast", "flagged", "alliesNear", "usedThisRound", "counterReached",
   // Resources' stacks between them, and a Health Threshold reached - Blood of the Warrior's.
   // The stack about to be gained through that effect; those gained, through that Trait; made through that Maneuver; an Aspect had here alone (Brilliant Evolution's).
   "insteadOf", "gainedThrough", "byManeuver", "aspectOnlyHere",

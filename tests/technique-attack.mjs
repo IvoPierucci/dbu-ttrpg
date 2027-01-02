@@ -163,7 +163,7 @@ const run = (who, t, declared, extra = {}) => A.techniqueAttack(who, t,
 const CHAT = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
 check("postAttack carries the block, its Area, its Charges and their Dice Categories",
   ["techniqueAttack(actor, maneuver, { profile, foundation, advantages, weapon, thrown, charges,",
-   "area: greedArea(overwhelmedArea(sizedArea(actor, target, technique ? (technique.area ?? (areaAdded ? area : null)) : (area ?? PROFILES[profile]?.area ?? null),", "+ (technique?.chargeCeilingBonus ?? 0)",
+   "area: twiceArea(greedArea(overwhelmedArea(sizedArea(actor, target, technique ? (technique.area ?? (areaAdded ? area : null)) : (area ?? PROFILES[profile]?.area ?? null),", "+ (technique?.chargeCeilingBonus ?? 0)",
    "chargeCategories: reflecting ? (reflecting.chargeCategories ?? 0)",
    "const counts = maneuver.outsideDiminishing ? 0 : (technique?.attacksCounted ?? 1);"].every(bit => CHAT.includes(bit)), true);
 check("the Strike and Wound read the rows, Power Burst, Last Legs, Twin/Dead-Link",
