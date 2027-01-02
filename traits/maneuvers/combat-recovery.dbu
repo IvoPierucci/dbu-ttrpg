@@ -8,7 +8,8 @@ attacking: false
 usageLimit: 1/round
 exploitable: All Opponents that are not at Long Range
 resource: recovery
-resourceMax: 3
+# One an Action, of every use there was: more than once in a Round where an effect gives another (Holy Light (6), Flow of Combat (2)).
+resourceMax: 99
 # Not a Resource the rules name: the rulebook calls exactly one thing a Resource,
 # and it is Power. This is bookkeeping, held as a Resource because that is the
 # thing here that takes a clock. `resourceInternal` keeps it off the sheet's

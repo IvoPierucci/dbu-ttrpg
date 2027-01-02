@@ -1777,6 +1777,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   if (!M.allManeuvers().length) await M.loadManeuvers();
   check("every Maneuver's source one a character is given by", M.allManeuvers().filter(each => each.source && !["Core Rule", "Villainous Maneuver"].includes(each.source)).map(each => each.id), []);
   check("Divine Shadow and Holy Light's Combat Recovery among a character's Maneuvers", ["divine-shadow", "divine-halo-combat-recovery"].map(id => UM.coreManeuverItems().some(each => each.system.maneuverId === id)), [true, true]);
+  // Combat Recovery again in the same Round, by an effect's own use: its Defense Value's 1(T) for every Action of both.
+  { const { resourceDefinitions } = await import(modUrl("effects/traits.mjs")), script = getTrait("combat-recovery").script;
+    check("five Actions' worth of Combat Recovery in a Round: none of them lost to a maximum", [Number(resourceDefinitions().recovery?.max) >= 6, script.includes("defenseValue -= (recovery.stacks * tierOfPower);")], [true, true]); }
   // Their scripts as they run: the Ki Entity a quarter of the Maximum Life Points; the Burst's Combat Recovery.
   {
     const { compile: compiled } = await import(modUrl("effects/parser.mjs")), { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));

@@ -158,7 +158,7 @@ check("the whole effect compiles", compile(scriptOf(TRAIT), null).errors.map(e =
   check("the penalty counts the Actions",
     /defenseValue -= \(recovery\.stacks \* tierOfPower\);/.test(TRAIT), true);
   check("held as a Resource, one stack an Action",
-    [/^resource: recovery$/m.test(TRAIT), /^resourceMax: 3$/m.test(TRAIT)], [true, true]);
+    [/^resource: recovery$/m.test(TRAIT), /^resourceMax: 99$/m.test(TRAIT)], [true, true]);
 
   // "Until the start of your next turn", which is a clock the file sets itself.
   check("and put on a clock", /expires\(recovery, start-of-next-turn\);/.test(TRAIT), true);
@@ -218,15 +218,15 @@ check("the whole effect compiles", compile(scriptOf(TRAIT), null).errors.map(e =
   const holding = held => ({ system: { resources: held } });
 
   check("the Maneuver's Resource is one the library declares",
-    resourceLimits().recovery, 3);
+    resourceLimits().recovery, 99);
 
   check("spending two Actions puts two stacks on the character",
     resourceUpdates(holding({}), { "recovery.stacks": slot(2) }),
-    { recovery: { stacks: 2, max: 3 } });
+    { recovery: { stacks: 2, max: 99 } });
 
-  // "You can spend between 2 and 3 Actions", so three is the ceiling and the file says so.
-  check("and the declared maximum is the ceiling",
-    resourceUpdates(holding({}), { "recovery.stacks": slot(9) }).recovery.stacks, 3);
+  // Three Actions a use, but more than one use in a Round where an effect gives another (2027-01-02): all of them counted. "You can spend between 2 and 3 Actions", of each.
+  check("and two uses' Actions are all held",
+    resourceUpdates(holding({ recovery: { stacks: 3, max: 3 } }), { "recovery.stacks": slot(3) }).recovery.stacks, 6);
 
   check("a second use adds to what is held",
     resourceUpdates(holding({ recovery: { stacks: 1, max: 3 } }), { "recovery.stacks": slot(1) })
