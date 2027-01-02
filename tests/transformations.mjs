@@ -1883,6 +1883,15 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     check("(1) paid at its Minimum Ki Point Cost with a Ki Wager of 6: half of that Minimum and the 6; its Capacity half of them",
       [500 - spent[0], M.costCapacityOf(payer, maneuver, { ...declared, costPool: "dkp" }, least + 6)], [Math.floor(least / 2) + 6, Math.ceil((Math.floor(least / 2) + 6) / 2)]);
   }
+  // A Duel's Initiating Attack and a United Attack's joiner pay as an attack does (found 2027-01-02: by name alone, whole); the chip asks for the half.
+  {
+    const payer = made(0), spent = [], listed = M.profileListedKiCost("destruction", payer);
+    Object.assign(payer.system, { divineKi: { active: true, value: listed / 2 }, capacity: { remaining: 999, spent: 0, max: 999 } });
+    payer.update = async changes => { spent.push(changes["system.divineKi.value"]); };
+    await M.spendManeuverCost(payer, { ...M.paidAsAttack(payer, "Basic Attack", "destruction", 0), costPool: "dkp" }, listed);
+    const joined = M.paidAsAttack(payer, "United Attack", "destruction", 9);
+    check("paid in a Duel in Divine Ki: half of it, with no more than that held; its floor and what is no Ki Point Cost in it", [spent, joined.kiApart, joined.kiFloor - M.minimumAttackKiCost("destruction", payer), joined.attacking], [[0], 9, 9, true]);
+  }
   // The Health Thresholds stay at the Maximum Life Points before any were taken (the owner's, 2027-01-01).
   {
     const whole = holding([]), worn = holding([], { conditions: { "life-eroded": 40 } }), max = whole.system.life.max;
@@ -6367,8 +6376,8 @@ allow counter.free;`).program.blocks[0].requires;
     const CHI = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), UNI = fs.readFileSync(path.join(ROOT, "module", "united-attack.mjs"), "utf8");
     check("wired: what was picked priced, carried on the Duel to its winner's Wound, and its Round's use spent once paid - in both",
       [CHI.includes("cost: entry.costWith(ignored),"), CHI.includes("...ignoringDisadvantage(technique, initiating.ignored ?? \"\")"),
-       CHI.indexOf("if (initiating.ignored) await (await import") > CHI.indexOf("spendManeuverCost(actor, { name: initiating.name }"),
-       UNI.includes("const cost = choice ? choice.costWith(ignored) : profileCost;"), UNI.indexOf("if (ignored) await spendIgnored(joiner);") > UNI.indexOf("{ name: united.name }, cost + wager)")],
+       CHI.indexOf("if (initiating.ignored) await (await import") > CHI.indexOf("paidAsAttack(actor, initiating.name, initiating.profile)"),
+       UNI.includes("const cost = choice ? choice.costWith(ignored) : profileCost;"), UNI.indexOf("if (ignored) await spendIgnored(joiner);") > UNI.indexOf("paidAsAttack(joiner, united.name")],
       [true, true, true, true, true]);
     const declared = async (technique, preset) => { const got = await UMP.askTechniqueDeclaration(well, technique, { profile: "beam", foundation: "energy", advantages: technique.advantages }, null, { preset });
       const round = flags.ignoredDisadvantageRound ?? ""; delete flags.ignoredDisadvantageRound; return [got?.advantages ?? null, got?.trimmed ?? null, round]; };

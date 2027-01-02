@@ -316,7 +316,8 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
   const noAction = free || synced || raged || relied;
   if (!noAction && !await spendActions(joiner, 1)) return null;
   const pools = poolSnapshot(joiner);
-  if (!await spendManeuverCost(joiner, { name: united.name }, cost + wager)) {
+  const { paidAsAttack } = await import("./maneuvers.mjs");
+  if (!await spendManeuverCost(joiner, paidAsAttack(joiner, united.name, choice?.technique.profile || attack.profile, wager), cost + wager)) {
     if (!noAction) await refundActions(joiner, 1);
     return null;
   }

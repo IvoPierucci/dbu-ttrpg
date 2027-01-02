@@ -6,6 +6,7 @@ What each version brought, in broad strokes. Every change is described in its co
 ## Unreleased
 
 - **Light Consumption (1)**: an Opponent in a Transformation with the Light Dependent Aspect too - out of it, with no Stress Exhaustion, its Light Stacks yours (left to the table till now).
+- **A Duel's Initiating Attack, and joining a United Attack, paid in Divine Ki Points**: what lowers or halves that (Cosmic Flow (3), In the Realm of Destroyers (1)) counts there too.
 - **Tides of Time** (Time-Skipper): offered as you are hit - it never was, and **Time Lag** neither till 0.3.89.
 
 ## 0.3.89

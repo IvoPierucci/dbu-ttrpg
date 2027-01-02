@@ -3177,6 +3177,8 @@ async function payManeuverCost(actor, maneuver, costOverride) {
   if (!pool && !maneuver?.godManeuver) {
     // Its Narrative Stamina answered no already (`noStamina`): not offered again.
     pool = await askKiPool(actor, { amount: cost, capacity: (capacityCost === null) ? cost : Math.max(0, capacityCost),
+      // What Divine Ki is spared of an attack's: enough of it for the rest will do.
+      divineLess: maneuver?.attacking ? divineCostLess(actor, maneuver.divineProfile, { cost, floor: Number(maneuver.kiFloor) || 0, apart: Number(maneuver.kiApart) || 0 }) : 0,
       ...(maneuver?.noStamina ? { stamina: 0 } : {}) }, maneuver?.name ?? "");
     if (!pool) return false;
   }
@@ -6267,6 +6269,14 @@ export function attackKiApart(declared) {
  */
 export function divineCostLess(actor, profileId, { cost = Number.POSITIVE_INFINITY, floor = 0, apart = 0, cut = 0 } = {}) {
   return divineSpared(cost, { ...divineTerms(actor, profileId, cut), floor, apart });
+}
+
+/**
+ * An attack's price paid by name alone - a Duel's Initiating Attack, what joins a United Attack -, with what spendManeuverCost asks of one: its Profile, its
+ * Minimum Ki Point Cost, and the Ki Wager paid in the same go (`apart`).
+ */
+export function paidAsAttack(actor, name, profileId, apart = 0) {
+  return { name, attacking: true, divineProfile: profileId ?? "", kiApart: apart, kiFloor: minimumAttackKiCost(profileId, actor) + apart };
 }
 
 /** What an attack's price takes of the Capacity: half of what is paid where Divine Ki pays it - what that spares it apart -, all of it else. */

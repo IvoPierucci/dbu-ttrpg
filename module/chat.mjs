@@ -45768,7 +45768,7 @@ async function enterDuel(message, actor) {
 
   const counterPaid = await payCounter(actor, getManeuver("duel") ?? { id: "duel", name: "Duel" }, 1);
   if (!counterPaid) return;
-  if (initiating.cost && !await spendManeuverCost(actor, { name: initiating.name }, initiating.cost)) {
+  if (initiating.cost && !await spendManeuverCost(actor, (await import("./maneuvers.mjs")).paidAsAttack(actor, initiating.name, initiating.profile), initiating.cost)) {
     await counterBack(actor, counterPaid);
     return;
   }
