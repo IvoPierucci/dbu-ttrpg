@@ -693,7 +693,7 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   - In the Realm (2), the 2nd effect of Surging ignored: as the Transformation itself is left, too (`ignoresState`, transformations.mjs releaseStates).
   - Hakai's "Sphere AoE", which names no size, a Standard one; the Hardness Value at the base Tier of Power of who loses the Life Points, as Collision Damage's; you are not among "all Characters".
   - **The Health Thresholds are set with the original Maximum Life Points and are not worked out again** when an effect takes Maximum Life Points away: 40 off 100, Bruised still begins
-    at 50. `life.thresholdMax` is that Maximum; whatever asks where a Threshold begins reads it, never `life.max`. Life Burn's too, the same kind of effect (*my reading*). An Absolute
+    at 50. `life.thresholdMax` is that Maximum; whatever asks where a Threshold begins reads it, never `life.max`. Life Burn's too (the owner's). An Absolute
     Attack's half takes none.
   - Erased from existence: said on a note, as Zen-O's - the token is the GM's to take off.
 - **A Technique used through a Duel or a United Attack is used** (the owner's, 2026-12-21): Sign of Mastery (4)'s "If you use your Favored

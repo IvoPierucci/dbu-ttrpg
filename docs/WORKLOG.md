@@ -108,7 +108,7 @@ there without being on the list is here too. Each is pinned in tests/rules-updat
 
 ### Waiting on a rules text from the owners
 Don't read these from the site yourself; ask an owner for the text or link.
-- **The Destroy Adventuring Maneuver:** Hakai's Passive Bonus.
+- **The Destroy Adventuring Maneuver:** Hakai's Passive Bonus. Not out yet (the owner's, 2027-01-01): they will pass it once it is - do not ask again.
 - **Minion Traits:** 15 names known (Specialized Minion, Sentry, Steed, Summonable Minion, Master and Friends, Disposable,
   Emotional Support, Self-Destructive, Servant, Autonomous, Supportive, Medical, Taunting, Designated Driver, Minion
   Assassin). Their texts are missing, and they are to be picked from the Other Traits list like Vocations.
