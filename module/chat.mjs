@@ -14097,6 +14097,8 @@ async function dealDamageWindow(message, target, attack) {
   const room = entity ? Number.POSITIVE_INFINITY : ((Number(own.damage) || 0) > 0) ? bubbleRoom(target, fromUuidSync(attack.attackerUuid ?? "")) : 0;
   // As it goes when dealt: what is ticked "Before the Damage" first, a Bubble's part off what that leaves, then Numb's half.
   const reach = damage => { const past = Math.max(0, damage - room); return halver ? Math.floor(past / 2) : past; };
+  // And what it is that the Ki Entity loses, where one takes it: past their Bubble, halved too.
+  const entityTakes = damage => { const past = Math.max(0, damage - bubbleRoom(target, fromUuidSync(attack.attackerUuid ?? ""))); return halver ? Math.floor(past / 2) : past; };
   const whole = Number(own.damage) || 0;
   const taken = reach(whole);
   // Tides of Time: "taken from your Ki Points" - what is over them, from the Life Points.
@@ -14145,7 +14147,7 @@ async function dealDamageWindow(message, target, attack) {
   const beforeRows = [...choices.before.map(entry => row(entry, "before")), incorporealRow, overkillRows, ...choices.cut.map(entry => row(entry, "cut"))]
     .filter(Boolean).join("");
   const body = `${staminaSection}${choices.chaosHalf ? rollSection("Channeled Chaos", `<label class="dbu-respond-option"><input type="checkbox" name="chaoshalf"/>
-      <span class="dbu-respond-name">Pure Chaos</span><span class="dbu-respond-source">Half the Damage (${reach(Math.floor(whole / 2))}) - a stack of Channeled Chaos</span></label>`) : ""}${
+      <span class="dbu-respond-name">Pure Chaos</span><span class="dbu-respond-source">Half the Damage (${entity ? `${entityTakes(Math.floor(whole / 2))} off the Ki Entity` : reach(Math.floor(whole / 2))}) - a stack of Channeled Chaos</span></label>`) : ""}${
     beforeRows ? rollSection("Before the Damage", beforeRows) : ""}${
     (choices.taken.length || choices.left.length) ? `<div data-taken>${rollSection("On taking Damage", [...choices.taken.map(entry => row(entry, "taken")),
       ...choices.left.map(entry => row(entry, "taken", ` data-left="${entry.blockId}"`))].join(""))}</div>` : ""}${
@@ -14162,10 +14164,10 @@ async function dealDamageWindow(message, target, attack) {
     if (overkill) damage = leavesAtOne(choices.overkill.find(entry => entry.blockId === overkill.value)) ? atOne : Math.floor(damage / 2);
     // Pure Chaos (5), after it (takeAsChosen).
     if (element.querySelector('input[name="chaoshalf"]:checked')) damage = Math.floor(damage / 2);
-    return { damage: reach(damage), cancelled: false };
+    return { damage: reach(damage), cancelled: false, ...(entity ? { taken: entityTakes(damage) } : {}) };
   };
   const redraw = element => {
-    const { damage, cancelled } = beforeDamage(element);
+    const { damage, cancelled, taken: entityLoses = 0 } = beforeDamage(element);
     // What the Narrative Stamina spent takes off the Life Points lost - the Damage itself as it was.
     const spent = damage ? staminaIn(element) : 0;
     const lost = lifeLost(damage, spent);
@@ -14206,7 +14208,7 @@ async function dealDamageWindow(message, target, attack) {
         esc(element.querySelector('input[name="overkill"]:checked').closest("label")?.querySelector(".dbu-respond-source")?.textContent ?? "")}">${
         esc(element.querySelector('input[name="overkill"]:checked').closest("label")?.querySelector(".dbu-respond-name")?.textContent ?? "")}</span>` : "")
       + ((!cancelled && element.querySelector('input[name="chaoshalf"]:checked')) ? ` &divide; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="A stack of Channeled Chaos">2 Pure Chaos</span>` : "")
-      + ((room && !cancelled) ? ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="What it takes of it, received in their place">${entity ? "Ki Entity" : "Protective Bubble"}</span>` : "")
+      + ((room && !cancelled) ? ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="What it takes of it, received in their place">${entity ? `${entityLoses} Ki Entity` : "Protective Bubble"}</span>` : "")
       // Halved by Numb's, a stack spent as it is taken.
       + ((halver && !cancelled) ? ` &divide; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${esc(halver.label)}: the Damage halved, a stack spent">2 ${esc(halver.label)}</span>` : "")
       + ` = ${damage ? `<span class="dbu-roll-bad">${damage}</span>` : `${cancelled ? `<s>${own.damage}</s> ` : ""}<span class="dbu-roll-good">0</span>`}`;
