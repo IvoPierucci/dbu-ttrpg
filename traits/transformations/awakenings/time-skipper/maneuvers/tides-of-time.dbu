@@ -8,7 +8,7 @@ requiresTarget: false
 # Walk Through Time's: offered on the attack's card to the one it hit who answered with no Counter Maneuver - its Counter Action paid, its
 # Damage taken from the Ki Points (chat.mjs tidesButtons, applyAttackDamage). As it is played the Damage is still dealt for what reads it.
 special: true
-source: Time-Skipper
+source: Core Rule
 description: >
   Hit, no Counter Maneuver in answer: the Damage taken from your Ki Points instead, the rest from your Life Points.
 text: >

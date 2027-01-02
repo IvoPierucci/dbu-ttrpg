@@ -9,7 +9,7 @@ usageLimit: 1/encounter
 # "Characters can only use the Super Saiyan God Ritual Maneuver if they have gained information on the ritual" - opened for one who has by
 # the table (a Custom Buff: `allow maneuver.super-saiyan-god-ritual;`).
 special: true
-source: Super Saiyan God
+source: Core Rule
 # Its page prints no Maneuver Type line (tests/entries.mjs asks for none).
 printedWithout: Maneuver Type
 description: >

@@ -10053,7 +10053,7 @@ export async function postManeuver(actor, maneuver,
     content: `
       <div class="dbu-maneuver">
         <div class="dbu-maneuver-name">${Handlebars.escapeExpression(maneuver.name)}</div>
-        <div class="dbu-maneuver-meta">${label} &middot; ${cost} &middot; ${maneuver.kiCost} KP</div>
+        <div class="dbu-maneuver-meta">${label} &middot; ${cost} &middot; ${Number(spent?.ki ?? maneuver.kiCost) || 0} KP</div>
         ${note ? `<div class="dbu-maneuver-note">${Handlebars.escapeExpression(note)}</div>` : ""}
         ${gains ? `<div class="dbu-maneuver-note">${gains}</div>` : ""}
         ${attackLine(actor, maneuver, foundation)}

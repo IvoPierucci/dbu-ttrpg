@@ -10,7 +10,7 @@ minions: Non-Minion
 # Time Restraint's: offered as a Time-Skipped Signature Technique hits - its Ki paid, its Clash; won, Pinned and Guard Down, kept while paid
 # for each turn (chat.mjs timePrisonOffer, timeHoldsUpkeep); free of Pinned, its Guard Down gone and the hold let go (escapeTimeHolds).
 special: true
-source: Time-Skipper
+source: Core Rule
 description: >
   A Time-Skipped Signature Technique's hit: a Clash - won, the Opponent Pinned and Guard Down while you pay for it each turn.
 text: >

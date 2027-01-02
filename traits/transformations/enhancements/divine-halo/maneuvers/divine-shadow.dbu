@@ -12,7 +12,7 @@ special: true
 resource: kientity
 resourceLabel: Ki Entity (Life Points)
 resourceMax: 9999
-source: Divine Halo
+source: Core Rule
 description: >
   You create a gigantic entity of Ki to serve as a guardian; a shadow cast by the holy light of your Divine Halo.
 text: >

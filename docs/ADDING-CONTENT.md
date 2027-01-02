@@ -172,6 +172,8 @@ Special Maneuver. An effect that has you "spend x Ki Points", made a Maneuver of
 - **A stack kept only because an effect has to last** (a doubled count, a lock): `resourceInternal: true` - or the names of those that are, where the
   file declares a real Resource too. The sheet lists only what the rules name (tests/resources.mjs holds every file to it).
 - **A God Maneuver only an effect gives by name:** `grantedOnly: true` - "select a God Maneuver" never offers it; a discount on God Maneuvers does.
+- **A Maneuver's `source:` is `Core Rule`** (or `Villainous Maneuver`), a Transformation's own too: characters are given the Maneuvers of those alone, so one of any other never
+  reaches anybody's list.
 - **A Maneuver that costs something and only hands another over:** `handsOver: all` gives back all it cost - its Actions, Ki Points, stacks (`stacksCost`), the Life Points its script took - where that one is not taken.
 - **A Maneuver that exists only within its own Transformation** (Divinity Unleashed's Domain Maneuvers): `ownTransformationOnly: true` -
   "select a God Maneuver" never offers it, and effects on every God Maneuver do not reach it.

@@ -303,7 +303,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
 - **2027-01-01 (Ivo's Claude, the review's chat):** Divine Halo. New and general: `area.orAnotherTarget`, `area.again`, `unique.actionLess`, `combatRecovery.quarterSurgency`,
   `combatRecovery.alliesRegain`, `exploit.onEnterMelee`, `exploit.techniqueOf.<transformation>`, `size.asGigantic`, `kiEntity.held` (bubble.mjs); `usingTechniqueOf(id)`; `recoveryAsIf(n, noExploit)`;
   headers `chosenTechniqueGives:` (a Disadvantage on the Technique a Trait chose) and `standsFor: <maneuver> <actions>` (a Maneuver that is another one, made its way). The table's: whether the one more
-  Character is in reach, an Opponent entering your Melee Range by what is no Movement Maneuver. Not tried in Foundry.
+  Character is in reach, an Opponent entering your Melee Range by what is no Movement Maneuver. Played in the simulator with Power of Destruction (2027-01-02): not the map, nor several players.
 - **2027-01-01 (Ivo's Claude, the review's chat):** Power of Destruction. New and general: `life.maxLost` (Maximum Life taken, after a Minion's division), `life.thresholdMax` (the Maximum before it: what the Health Thresholds are read against), `wound.minimumNatural`, `surging.everyFocus`
   (`isFocusOf`, allies.mjs: ask it, never the `surgingFocus` flag), `profile.<id>.divineHalf` (`divineCostLess`), `firstDamaged` (once an attack), a Clash's `lifeLossLost` and `destroys`. Headless only.
 - **2027-01-01 (Ivo's Claude, the review's chat):** a review of 48726097..0.3.88, four passes: each change against its text, who else reads or calls it, how it is paid and given back, and the

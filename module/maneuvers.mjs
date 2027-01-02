@@ -2370,7 +2370,7 @@ export function whyNotFocus(actor, maneuver, declared, target) {
  * asked once a Round, paid with the attack (`kiSpent`); the Magnitudes carried as `boughtMagnitude` (chat.mjs
  * postAttack), so a Signature Technique's Area takes them too. Not where what offered it forbids an AoE - a Feint's.
  */
-export async function askBoughtAreas(actor, maneuver, declared, { noArea = false, target = null } = {}) {
+export async function askBoughtAreas(actor, maneuver, declared, { noArea = false, target = null, others = [] } = {}) {
   if (!declared || !maneuver?.attacking) return declared;
   const slots = actor?.system?.effects?.slots ?? {};
   const bT = Math.max(1, Number(actor?.system?.baseTierOfPower) || 1);
@@ -2409,7 +2409,7 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   }
   // Circle of Light (1): "When using an Attacking Maneuver that does not possess an AoE, you may target an additional Character with that Attacking
   // Maneuver or apply an AoE of your choice to that Attacking Maneuver" - once a Round.
-  if ((slots["area.orAnotherTarget"] === true) && !area()) declared = await askAreaOrTarget(actor, declared, { noArea, target });
+  if ((slots["area.orAnotherTarget"] === true) && !area()) declared = await askAreaOrTarget(actor, declared, { noArea, target, others });
   // An effect's "you may apply an AoE of your choice to that Attacking Maneuver" (slot area.anyAdded, its own limit and price in
   // area.anyAddedRound / area.anyAddedAdversaryCost) and "that Attacking Maneuver gains a Destructive AoE of your choice"
   // (area.destructiveAdded): the shape asked, on one with no AoE.
@@ -2495,12 +2495,12 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
  * On an attack with no AoE, once a Round: a Standard AoE of a shape chosen, or one more Character targeted - whoever else is on the scene, those the
  * player targets first, then the Opponents. Whether it reaches them is the table's. With no AoE allowed it (a Feint's), only the Character.
  */
-async function askAreaOrTarget(actor, declared, { noArea = false, target = null } = {}) {
+async function askAreaOrTarget(actor, declared, { noArea = false, target = null, others: besides = [] } = {}) {
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "areaOrTargetRound") === round) return declared;
   const { areOpponents } = await import("./allies.mjs");
   const { isCharacter } = await import("./actor-types.mjs");
-  const aimed = new Set([actor.uuid, target?.uuid, ...(declared.extraTargets ?? []).map(each => each.uuid)]);
+  const aimed = new Set([actor.uuid, target?.uuid, ...[...(declared.extraTargets ?? []), ...besides].map(each => each?.uuid)]);
   const picked = new Set(Array.from(game.user?.targets ?? []).map(token => token.actor?.uuid));
   const rank = who => (picked.has(who.uuid) ? 0 : areOpponents(who, actor) ? 1 : 2);
   const others = [...new Map((globalThis.canvas?.tokens?.placeables ?? []).map(token => token.actor)

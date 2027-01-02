@@ -10,7 +10,7 @@ usageLimit: 1/encounter
 special: true
 # Combat Recovery itself, as an Instant Maneuver, as if 3 Actions were spent (use-maneuver.mjs).
 standsFor: combat-recovery 3
-source: Divine Halo
+source: Core Rule
 description: >
   Combat Recovery as an Instant Maneuver, as if you spent 3 Actions.
 text: >

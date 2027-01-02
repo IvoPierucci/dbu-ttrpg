@@ -1773,6 +1773,21 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   // What changes the Soak Value's Size bonus is read with the Size, ahead of the bulk: Erratic Majin (4)'s and Goblin (1)'s were never there for it.
   const small = script => { const trait = { id: "s", type: "racial", name: "S", flags: {}, system: { script, chosen: [] } }; return holding([trait], { size: "small" }).system.size; };
   check("the Size read for the Soak Value: Small's, as Medium's, as Large's", ["", "[passive]\nallow size.soakPunchAsMedium;", "[passive]\nallow goblin.soakAsLarge;"].map(script => small(script).soakModifier / tier), [-1, 0, 1]);
+  // Every character is given the Maneuvers of these sources alone (use-maneuver.mjs coreManeuverItems): one of another never reached anybody's list (Divine Halo's two, 2027-01-01).
+  if (!M.allManeuvers().length) await M.loadManeuvers();
+  check("every Maneuver's source one a character is given by", M.allManeuvers().filter(each => each.source && !["Core Rule", "Villainous Maneuver"].includes(each.source)).map(each => each.id), []);
+  check("Divine Shadow and Holy Light's Combat Recovery among a character's Maneuvers", ["divine-shadow", "divine-halo-combat-recovery"].map(id => UM.coreManeuverItems().some(each => each.system.maneuverId === id)), [true, true]);
+  // Their scripts as they run: the Ki Entity a quarter of the Maximum Life Points; the Burst's Combat Recovery.
+  {
+    const { compile: compiled } = await import(modUrl("effects/parser.mjs")), { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+    const ran = (id, moment, context = {}) => { const { program, errors } = compiled(getTrait(id).script, full.system), scope = { data: full.system, errors: [], context, queue: [] };
+      const { slots: out } = collect([{ program, priority: 4, sourceId: id, sourceName: id, level: 0, stacks: 1, armed: true, available: true }], moment, scope, { mode: null });
+      return [out, scope.queue.map(call => [call.verb, ...call.args]), [...errors, ...scope.errors]]; };
+    const shadow = ran("divine-shadow", "on-used"), burst = ran("divine-halo-brilliant-light", "transform");
+    check("Divine Shadow run: its Ki Entity 1/4 of the Maximum Life Points, for the Encounter; Brilliant Light: as if 3 Actions, no Exploit",
+      [Number(shadow[0]["kientity.stacks"]?.add) === Math.floor(full.system.life.max / 4), shadow[1], burst[1], shadow[2], burst[2]],
+      [true, [["expires", "kientity", "encounter"]], [["recoveryAsIf", 3, "noExploit"]], [], []]);
+  }
   // The Technique chosen: the Disadvantage on it, whatever was stored of it, at its own TP; 30 TP free.
   const technique = { id: "tech", type: "maneuver", name: "Halo Beam", flags: {}, system: { tags: ["signature"], signature: { level: "super", profile: "beam", features: [{ id: "restricted-transformation", ranks: 1, choice: "form" }] } } };
   technique.parent = { items: [...once.items.map(each => ({ ...each, type: each.type, flags: each.flags, system: { ...each.system, chosen: (each.flags?.["dbu-ttrpg"]?.sourceId === "divine-halo-holy-light")

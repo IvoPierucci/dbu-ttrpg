@@ -203,7 +203,7 @@ async function askActionsSpent(actor, maneuver) {
   // Only what they can actually afford. Offering four Actions to somebody holding two is
   // offering a choice that ends in a refusal two steps later.
   const affordable = game.combat?.started
-    ? actionsWithin(actor, kind)
+    ? actionsWithin(actor, kind) + (Number(maneuver.actionDiscount) || 0)
     : (maneuver.actionCostMax || least);
 
   // "Action Cost: Variable", with no number after it - what you have left is the
@@ -251,7 +251,7 @@ async function askActionsSpent(actor, maneuver) {
 function canAffordActions(actor, maneuver) {
   if (!game.combat?.started) return true;
 
-  const { kind, amount } = actionCostOf(maneuver);
+  const { kind, amount: listed } = actionCostOf(maneuver), amount = Math.max(0, listed - (Number(maneuver.actionDiscount) || 0));
   if (amount <= 0) return true;
   if (actionsWithin(actor, kind) >= amount) return true;
   if ((kind === "counter") && counterSpared(actor)) return true;
@@ -6794,6 +6794,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // what it costs, which is every other one.
   let actionsSpent = await askActionsSpent(actor, maneuver);
   if (actionsSpent === null) return false;
+  // "If this would reduce its Action Cost to 0, you may use that Unique Ability as an Instant Maneuver": by how many were chosen (oneActionLess).
+  if (maneuver.instantAtNone && (actionsSpent <= (Number(maneuver.actionDiscount) || 0))) {
+    const blocked = outOfSequence ? "" : whyNotAnotherInstant(actor);
+    if (blocked) {
+      ui.notifications.warn(`${actor.name}: ${blocked}`);
+      return false;
+    }
+    maneuver = { ...maneuver, type: "instant" };
+  }
   // An attack of theirs turned aside, left waiting on a Strike again: over, now they go on to another Maneuver - before anything this one puts
   // on them (Instant Kill's mark, for the attack to come).
   if (game.combat?.started) await (await import("./chat.mjs")).concludeLeftOf(actor, { marked: ferocious || (maneuver.tags ?? []).includes("uniqueAbility") });
@@ -8770,7 +8779,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
   }
   // Greed of the Hera's and Mage's: a Cone or a Line where there is no AoE, then Magnitudes - each asked once a Round.
-  if (declared && maneuver.attacking) declared = await (await import("./maneuvers.mjs")).askBoughtAreas(actor, maneuver, declared, { target: targetActor });
+  if (declared && maneuver.attacking) declared = await (await import("./maneuvers.mjs")).askBoughtAreas(actor, maneuver, declared, { target: targetActor, others: extraTargets });
   // Mighty Magic (3)(4): Cataclysmic or Complete Annihilation on a Magic Attack - asked once its AoE is known.
   if (declared && maneuver.attacking) ({ maneuver, declared } = await magicSuperProfile(actor, maneuver, declared));
   // Surging (3): your Focus, or an AoE that includes them.
@@ -10245,7 +10254,7 @@ export function marvelousUse(item, uniqueType, { anyLeft = false, magicalLeft = 
 /** A Unique Ability as Circle of Light (3) makes it: 1 Action less - an Instant where it costs the one; one of a variable Action Cost, off what is spent. */
 export function oneActionLess(maneuver) {
   const cost = Number(maneuver?.actionCost) || 0;
-  if ((Number(maneuver?.actionCostMax) || 0) > cost) return { ...maneuver, actionDiscount: 1 };
+  if ((Number(maneuver?.actionCostMax) || 0) > cost) return { ...maneuver, actionDiscount: 1, instantAtNone: true };
   return (cost <= 1) ? { ...maneuver, type: "instant" } : { ...maneuver, actionCost: cost - 1 };
 }
 
