@@ -15,7 +15,7 @@
 import { getSignatureFeature, getTrait, traitsOfKind } from "./effects/traits.mjs";
 import { transformationQuestion } from "./aside.mjs";
 import { effectThreshold } from "./custom-buffs.mjs";
-import { favoredGifts, useTechniqueWorth, variantFits } from "./favored.mjs";
+import { chosenTechniqueGifts, favoredGifts, useTechniqueWorth, variantFits } from "./favored.mjs";
 import { PROFILES, SUPER_PROFILES, areaMagnitude, magnitudeIndex, MAGNITUDES, profileOpen } from "./maneuvers.mjs";
 
 /** "Super, Ultimate or Dramatic Finisher." A Dramatic Finisher is an Ultimate. */
@@ -58,20 +58,6 @@ function chosenTechniqueFree(item) {
     if ((each.system?.chosen ?? []).some(entry => (entry.key === trait.id) && (entry.value === item.id))) return Math.max(0, Number(trait.chosenTechniqueFreeTP) || 0);
   }
   return 0;
-}
-
-/**
- * The Disadvantage a Trait that chose this Technique as its own puts on it, whole and not to be taken off (`chosenTechniqueGives: <id> <ranks> <choice>` -
- * "must possess 2 Ranks of the Restriction - Transformation Disadvantage ... which cannot be removed by any means"): at its own TP Cost.
- */
-function chosenTechniqueGifts(item) {
-  if (!item?.id) return [];
-  return Array.from(item.parent?.items ?? []).filter(each => each.type === "racial").flatMap(each => {
-    const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
-    if (!trait?.chosenTechniqueGives || !(each.system?.chosen ?? []).some(entry => (entry.key === trait.id) && (entry.value === item.id))) return [];
-    const [id, ranks, choice = ""] = String(trait.chosenTechniqueGives).trim().split(/\s+/);
-    return [{ id, ranks: Math.max(1, Number(ranks) || 1), choice, given: trait.name }];
-  }).filter((gift, at, all) => all.findIndex(other => other.id === gift.id) === at);
 }
 
 /** Whether a Technique's build is kept to one Transformation: 2 ranks of Restricted - Transformation that name it. */

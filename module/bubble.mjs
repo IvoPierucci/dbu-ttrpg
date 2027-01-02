@@ -74,20 +74,23 @@ export async function bubbleTakes(target, damage, attacker = null) {
     said.push(`${bubble.owner.name}'s Protective Bubble takes the Damage${(taken < bubble.blp) ? "."
       : ` and is destroyed${left ? " - the rest goes through" : ""}.`}`);
   }
-  // Then their Ki Entity, an attack's alone: all of it, whatever it has left. Destroyed, Guard Down until the start of their next turn.
-  const entity = (left && attacker) ? kiEntityLife(target) : 0;
-  if (entity) {
-    await setBarrierLife(target, entity - left, KI_ENTITY);
-    said.push(`${target.name}'s Ki Entity takes the Damage${(left < entity) ? "." : " and is destroyed: Guard Down."}`);
-    if (left >= entity) await (await import("./chat.mjs")).guardDownTillNextTurn(target, "Ki Entity destroyed");
-    left = 0;
-  }
   return { left, said: said.join(" ") };
+}
+
+/**
+ * An attack's Damage taken by their Ki Entity, where one stands: "equal to the Damage you would have received" - past a Bubble, and what of theirs lowers
+ * it. All of it, whatever it has left; destroyed, Guard Down until the start of their next turn.
+ */
+export async function kiEntityTakes(target, damage, attacker) {
+  const due = Math.max(0, Math.floor(Number(damage) || 0)), life = (due && attacker) ? kiEntityLife(target) : 0;
+  if (!life) return { left: due, said: "" };
+  await setBarrierLife(target, life - due, KI_ENTITY);
+  if (due >= life) await (await import("./chat.mjs")).guardDownTillNextTurn(target, "Ki Entity destroyed");
+  return { left: 0, said: `${target.name}'s Ki Entity takes the Damage${(due < life) ? "." : " and is destroyed: Guard Down."}` };
 }
 
 /** How much of an attack's Damage the Protective Bubbles they are in would take, its maker outside of them. */
 export function bubbleRoom(target, attacker = null) {
-  if (attacker && kiEntityLife(target)) return Number.POSITIVE_INFINITY;
   return bubblesOver(target).filter(bubble => !(attacker && insideBubble(bubble, attacker))).reduce((sum, bubble) => sum + (Number(bubble.blp) || 0), 0);
 }
 

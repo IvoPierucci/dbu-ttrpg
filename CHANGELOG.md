@@ -7,6 +7,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **Divine Halo** (the owner's link): a Standard Enhancement for Shinjin, 2+ - Circle of Light (one more Character or an AoE on an attack, an AoE applied twice, a Unique Ability for 1 Action
   less), Holy Light (Combat Recovery's, the 'Holy Techniques'), and the **Divine Shadow** Special Maneuver with its Ki Entity, which takes the Damage of attacks in your place.
+- **Bio-Berserker (6)**: no Exploit from a Movement that triggers none (Burrowing Beast, the Liquid State, In the Realm of Angels, Lightning Initiative, Unpredictable Combat, one Hidden).
 - **Goblin (1)** and **Erratic Majin (4)**: the Size Category they count for your Soak Value is counted now - it was read before it was there.
 - **Power of Destruction** (the owner's link): an Enhancement for any Race, 6+ - Destroyer's Technique, the **Destruction Profile** (the Damage it deals is taken off the Maximum Life Points too,
   for the Encounter), the **Hakai** Unique Ability (a Feature, an Item, a Weapon or piece of Apparel another has equipped, or a Character), every Opponent your Focus once Mastered.

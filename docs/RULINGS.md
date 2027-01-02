@@ -692,7 +692,7 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   - Holy Light (1), Pristine Halo (2): the Technique free, as Monster Form's Vile Technique (the owner's) - up to 30 TP, the Disadvantage's own -4 TP counted.
   - Holy Light (6): an effect with its own use, as Ideal Condition (4): Combat Recovery's once a Round neither asked nor spent.
   - Divine Shadow: the blow that destroys the Ki Entity is taken whole, nothing of it passed on ("you do not take Damage from Attacking Maneuvers") - the owner's, 2027-01-01. Collision Damage
-    is yours. A Protective Bubble you are in takes its part first. A Holy Technique: any with 2 ranks of Restricted - Transformation that name Divine Halo.
+    is yours. A Protective Bubble you are in takes its part first, and what of yours lowers the Damage still does ("the Damage you would have received"). A Holy Technique: any with 2 ranks of Restricted - Transformation that name Divine Halo.
 - **Power of Destruction** (the owner's link, 2027-01-01), each reading confirmed or put right by the owner the same day:
   - Destroyer's Technique (1)(2)(3) as Autonomous Ultra Instinct's Angelic Technique, the same words.
   - In the Realm of Destroyers (1), half the Destruction Profile's Ki Point Cost in Divine Ki: under the attack's Minimum Ki Point Cost too. "No lo reduce a la mitad, solo podes pagar

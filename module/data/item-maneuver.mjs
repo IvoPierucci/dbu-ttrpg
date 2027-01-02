@@ -1,6 +1,6 @@
 import { getTrait, traitsOfKind } from "../effects/traits.mjs";
 import { withLibrary } from "../unique.mjs";
-import { favoredGifts, isFavoredTechnique } from "../favored.mjs";
+import { chosenTechniqueGifts, favoredGifts, isFavoredTechnique } from "../favored.mjs";
 
 const { fields } = foundry.data;
 
@@ -958,6 +958,10 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
     if (features.length) {
       this.advantages = features.flatMap(entry =>
         Array(Math.max(1, Number(entry.ranks) || 1)).fill(entry.id));
+    }
+    // What a Trait that chose it puts on it, whole, in place of whatever it had of it (`chosenTechniqueGives` - Holy Light (1)'s).
+    for (const gift of (this.parent?.type === "maneuver") ? chosenTechniqueGifts(this.parent) : []) {
+      this.advantages = [...(this.advantages ?? []).filter(id => id !== gift.id), ...Array(gift.ranks).fill(gift.id)];
     }
     // Favored Technique (2): "Apply that Advantage to your Favored Technique" - no TP for it, a rank where it has none.
     // And any other a Trait gives it (favored.mjs).

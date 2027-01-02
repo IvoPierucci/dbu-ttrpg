@@ -40,7 +40,7 @@ import { environmentOf } from "./breath.mjs";
 import { highTraitOf, isAirborne, qualitiesOf } from "./environments.mjs";
 import { getTrait, resourceDefinitions, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
 import { resourcesCounted, stacksCounted } from "./effects/amounts.mjs";
-import { bubbleRoom, bubbleTakes } from "./bubble.mjs";
+import { bubbleRoom, bubbleTakes, kiEntityLife, kiEntityTakes } from "./bubble.mjs";
 import { heartbeatOptions, isMastered, takeHeartbeat } from "./transformations.mjs";
 import { traitAside, useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
@@ -10105,16 +10105,15 @@ export async function postManeuver(actor, maneuver,
   });
 
   // The Afterimage Technique's Movement "does not trigger the Exploit Maneuver".
-  if (!noExploit) offerExploits(card, actor, maneuver, { not: noExploitFrom });
+  // And whose Melee Range or Field of Aggression they enter, where an effect says so - but where they chose not to trigger it (Unpredictable Combat (6)).
+  if (!noExploit) offerExploits(card, actor, maneuver, { not: noExploitFrom })
+    .then(said => { if (maneuver?.movement && (said !== "declined")) enteredExploits(card, actor, maneuver, { not: noExploitFrom }); });
   offerFollowing(card, actor, maneuver);
   // Combat Recovery used - Divine Healing "a use of Combat Recovery for all of your effects": what it gives your Allies, once the Exploits are over.
   if (card && ["combat-recovery", "divine-healing"].includes(maneuver?.id) && (Number(actor.system?.effects?.slots?.["combatRecovery.alliesRegain"]?.add) > 0)) {
     offerMove(card, actor, { key: `recoveryAllies:${actor.uuid}`, flag: "recoveryAlliesRound", name: slotSource(actor, "combatRecovery.alliesRegain"),
       reason: "Life and Ki Points for the Allies around you, 1/2 of your Surgency - once no Exploit in answer hit you", alliesRegain: true });
   }
-  // Bio-Berserker (6): "Opponents entering your Field of Aggression trigger your Exploit Maneuver."
-  // And whose Melee Range they enter, where an effect says so (`exploit.onEnterMelee`).
-  if (!noExploit && maneuver?.movement) enteredExploits(card, actor, maneuver, { not: noExploitFrom });
   // Hidden, and powering up, charging or transforming: whoever is Oblivious of them may Search for them.
   offerSearches(card, actor, maneuver);
   await moveOffers(card, actor, maneuver);
@@ -10380,6 +10379,19 @@ export function exploitReaches(line, actor, other) {
   return !asked.length || asked.some(([, reached]) => reached());
 }
 
+/** In the Realm of Angels (1): triggering no Exploit at all, but while suffering from Guard Down or Impediment. */
+function triggersNoExploit(actor) {
+  return (actor?.system?.effects?.slots?.["exploit.onlyGuardDown"] === true) && !((Number(actor.system.conditions?.["guard-down"]) || 0) > 0)
+    && !((Number(actor.system.conditions?.impediment) || 0) > 0);
+}
+
+/** Lightning Initiative (2): whether a Movement of theirs triggers none of this one's, with a lower Initiative Value than them. */
+function outpacesExploit(actor, other) {
+  if (actor?.system?.effects?.slots?.["movement.noExploitFromSlower"] !== true) return false;
+  const of = who => game.combat?.combatants?.find(entry => entry.actor?.uuid === who.uuid)?.initiative;
+  return Number.isFinite(of(other)) && Number.isFinite(of(actor)) && (of(other) < of(actor));
+}
+
 /**
  * Offer the Exploit Maneuver to everyone the Maneuver just used gave an opening to.
  *
@@ -10411,12 +10423,11 @@ async function offerExploits(card, actor, maneuver, { not = "" } = {}) {
     && ((await askPlayerChoice(actor, `${actor.name}: Unpredictable Combat`, [{ value: "no", label: `No Exploit from ${maneuver.name} (once a Round)` },
       { value: "yes", label: "Trigger it" }])) === "no")) {
     await requestActorUpdate(actor, { [`flags.${SCOPE}.exploitDeclinedRound`]: roundKey() });
-    return;
+    return "declined";
   }
   // In the Realm of Angels (1): "You do not trigger the Exploit Maneuver unless you are suffering from the Guard Down or Impediment Combat
   // Conditions."
-  if ((actor.system.effects?.slots?.["exploit.onlyGuardDown"] === true) && !((Number(actor.system.conditions?.["guard-down"]) || 0) > 0)
-    && !((Number(actor.system.conditions?.impediment) || 0) > 0)) return;
+  if (triggersNoExploit(actor)) return;
   // Team Survivalist (1): "You do not trigger the Exploit Maneuver when you use the Brace Maneuver."
   if ((maneuver.id === "brace") && (actor.system.effects?.slots?.["brace.noExploit"] === true)) return;
 
@@ -10444,8 +10455,6 @@ async function offerExploits(card, actor, maneuver, { not = "" } = {}) {
 
   // Lightning Initiative (2): "Your use of the Movement Maneuver does not trigger the Exploit Maneuver from Opponents with a lower
   // Initiative Value than you."
-  const outpaces = maneuver.movement && (actor.system.effects?.slots?.["movement.noExploitFromSlower"] === true);
-  const initiativeOf = who => game.combat?.combatants?.find(entry => entry.actor?.uuid === who.uuid)?.initiative;
   const seen = new Map();
   for (const token of (canvas?.tokens?.placeables ?? [])) {
     const other = token.actor;
@@ -10460,8 +10469,7 @@ async function offerExploits(card, actor, maneuver, { not = "" } = {}) {
     if (!exploitReaches(maneuver.exploitable, actor, other)) continue;
     // Hidden: "You do not trigger the Exploit Maneuver from any Oblivious Characters."
     if ((actor.system?.hiddenFrom ?? []).some(entry => entry?.uuid === other.uuid)) continue;
-    if (outpaces && Number.isFinite(initiativeOf(other)) && Number.isFinite(initiativeOf(actor))
-      && (initiativeOf(other) < initiativeOf(actor))) continue;
+    if (maneuver.movement && outpacesExploit(actor, other)) continue;
     seen.set(other.uuid, other);
   }
 
@@ -14018,7 +14026,9 @@ export function dealDamageChoices(target, own, attack = null) {
   // Undying Determination (1) - past their Life Points, halved -, Incorporeal (1) - none (the user's, 2026-12-12: here, not a window each as
   // the Wound is rolled). Goblin (3) is "if you are hit": Apply effects (hitSpends).
   // Only where what reaches them - past a Bubble, and Tides of Time's Ki Points - is still more than their Life Points.
-  const atRisk = (Number(own?.damage) || 0) - (attack ? bubbleRoom(target, fromUuidSync(attack.attackerUuid ?? "")) : 0) - (own?.damageToKi ? Math.max(0, Number(target.system?.ki?.value) || 0) : 0);
+  // Nor where their Ki Entity takes it: what lowers the Damage is theirs still, it is what it loses; what answers taking some is not.
+  const entity = Boolean(attack && fromUuidSync(attack.attackerUuid ?? "") && kiEntityLife(target));
+  const atRisk = entity ? 0 : (Number(own?.damage) || 0) - (attack ? bubbleRoom(target, fromUuidSync(attack.attackerUuid ?? "")) : 0) - (own?.damageToKi ? Math.max(0, Number(target.system?.ki?.value) || 0) : 0);
   const overkill = (((atRisk > (Number(target.system?.life?.value) || 0)) ? own?.overkillOffer : null) ?? []).map(id => reactiveFor(target).find(entry => entry.blockId === id)).filter(entry => entry?.available);
   const incorporeal = Boolean(own?.incorporealOffer) && ((Number(target.system?.states?.incorporeal) || 0) > 0);
   // What lowers the Damage by an amount (the damage-cut Moment - Unending (3)'s Surgency): ticked, it is taken that much less.
@@ -14028,11 +14038,11 @@ export function dealDamageChoices(target, own, attack = null) {
   const maker = attack ? fromUuidSync(attack.attackerUuid ?? "") : null;
   const allied = Boolean(maker) && alliesOnScene(target).some(ally => ally.uuid === maker.uuid);
   const heavy = (Number(own?.damage) || 0) >= Math.ceil((Number(target.system?.life?.max) || 0) / 4);
-  const taken = DAMAGE_MOMENTS.taken.filter(moment => !((allied && ["opponent-damage", "heavy-hit"].includes(moment)) || (!heavy && (moment === "heavy-hit")))).flatMap(moment => unarmedTriggers(target, moment, hitContext(attack, target, own)));
-  const none = DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment, hitContext(attack, target, own)));
+  const taken = entity ? [] : DAMAGE_MOMENTS.taken.filter(moment => !((allied && ["opponent-damage", "heavy-hit"].includes(moment)) || (!heavy && (moment === "heavy-hit")))).flatMap(moment => unarmedTriggers(target, moment, hitContext(attack, target, own)));
+  const none = entity ? [] : DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment, hitContext(attack, target, own)));
   // What answers taking Damage by where it leaves their Life Points (attack-damage - Pride of Sadala (4)): each read again as the window's
   // ticks change the Damage (`meets`).
-  const left = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "attack-damage", {}, { unmet: true }) : [];
+  const left = (!entity && ((Number(own?.damage) || 0) > 0)) ? unarmedTriggers(target, "attack-damage", {}, { unmet: true }) : [];
   const meets = (entry, lost) => (lost > 0)
     && requiresMet(target, entry, { lifeAfter: Math.max(Number(target.system?.life?.min) || 0, (Number(target.system?.life?.value) || 0) - lost) });
   const leaves = left.some(entry => meets(entry, Number(own?.damage) || 0));
@@ -14045,7 +14055,7 @@ export function dealDamageChoices(target, own, attack = null) {
   // Divine Healing (the user's, 2026-12-10): its own section, only where it is theirs - and only from an Opponent's attack.
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   // "If you are hit by an Attacking Maneuver and take Damage": not a Duel's loser who chose Not hit.
-  const healing = ((Number(own?.damage) || 0) > 0) && (own?.duelHit !== false) && !own?.excess && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
+  const healing = !entity && ((Number(own?.damage) || 0) > 0) && (own?.duelHit !== false) && !own?.excess && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
   return { before, overkill, incorporeal, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf, healing, left, meets,
     any: !((Number(own?.damage) || 0) > 0) ? Boolean(none.length)
       : (Boolean(before.length || overkill.length || cut.length || taken.length || none.length || stamina) || leaves || incorporeal || chaosHalf || healing) };
@@ -14082,7 +14092,9 @@ async function dealDamageWindow(message, target, attack) {
   // Narrative Stamina and the Health Thresholds are shown for.
   const halver = ((Number(own.damage) || 0) > 0) ? await halvingResourceOf(target) : null;
   // Past what a Protective Bubble they are in takes of it.
-  const room = ((Number(own.damage) || 0) > 0) ? bubbleRoom(target, fromUuidSync(attack.attackerUuid ?? "")) : 0;
+  const entity = ((Number(own.damage) || 0) > 0) && Boolean(fromUuidSync(attack.attackerUuid ?? "")) && (kiEntityLife(target) > 0);
+  // Their Ki Entity takes what is left of it, whatever that is.
+  const room = entity ? Number.POSITIVE_INFINITY : ((Number(own.damage) || 0) > 0) ? bubbleRoom(target, fromUuidSync(attack.attackerUuid ?? "")) : 0;
   // As it goes when dealt: what is ticked "Before the Damage" first, a Bubble's part off what that leaves, then Numb's half.
   const reach = damage => { const past = Math.max(0, damage - room); return halver ? Math.floor(past / 2) : past; };
   const whole = Number(own.damage) || 0;
@@ -14194,7 +14206,7 @@ async function dealDamageWindow(message, target, attack) {
         esc(element.querySelector('input[name="overkill"]:checked').closest("label")?.querySelector(".dbu-respond-source")?.textContent ?? "")}">${
         esc(element.querySelector('input[name="overkill"]:checked').closest("label")?.querySelector(".dbu-respond-name")?.textContent ?? "")}</span>` : "")
       + ((!cancelled && element.querySelector('input[name="chaoshalf"]:checked')) ? ` &divide; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="A stack of Channeled Chaos">2 Pure Chaos</span>` : "")
-      + ((room && !cancelled) ? ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="What it takes of it, received in their place">Protective Bubble</span>` : "")
+      + ((room && !cancelled) ? ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="What it takes of it, received in their place">${entity ? "Ki Entity" : "Protective Bubble"}</span>` : "")
       // Halved by Numb's, a stack spent as it is taken.
       + ((halver && !cancelled) ? ` &divide; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${esc(halver.label)}: the Damage halved, a stack spent">2 ${esc(halver.label)}</span>` : "")
       + ` = ${damage ? `<span class="dbu-roll-bad">${damage}</span>` : `${cancelled ? `<s>${own.damage}</s> ` : ""}<span class="dbu-roll-good">0</span>`}`;
@@ -30634,14 +30646,16 @@ function mayEnterMelee(holder, mover) {
  */
 function enteredExploits(card, mover, maneuver, { not = "" } = {}) {
   const from = mover.getActiveTokens?.(false, true)?.[0];
-  if (!card || !from) return;
+  // Their Movement provoking no Exploit (Burrowing Beast, the Liquid State...), or nothing of theirs triggering one.
+  if (!card || !from || !permits(mover.system?.effects?.slots, "movement.provokes") || triggersNoExploit(mover)) return;
   const seen = new Set();
   for (const token of (canvas?.tokens?.placeables ?? [])) {
     const holder = token.actor;
     if (!holder || seen.has(holder.uuid) || (holder.uuid === mover.uuid) || (holder.uuid === not) || holder.system?.defeated) continue;
     seen.add(holder.uuid);
     const slots = holder.system?.effects?.slots ?? {}, aggressive = slots["bioBerserker.exploit"] === true, melee = slots["exploit.onEnterMelee"] === true;
-    if (!(aggressive || melee) || alliesOnScene(holder).some(ally => ally.uuid === mover.uuid)) continue;
+    if (!(aggressive || melee) || alliesOnScene(holder).some(ally => ally.uuid === mover.uuid) || outpacesExploit(mover, holder)) continue;
+    if ((mover.system?.hiddenFrom ?? []).some(entry => entry?.uuid === holder.uuid)) continue;
     const field = aggressive && ((squaresBetween(token.document ?? token, from) ?? 99) > SPHERE_RADIUS.large - 1);
     if (!field && !(melee && mayEnterMelee(holder, mover))) continue;
     if (!holder.items?.some(item => (item.type === "maneuver") && item.system.exploit)) continue;
@@ -46834,8 +46848,11 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   const bubble = (struck && (settledDamage > 0) && !own.goblinDropped)
     ? await bubbleTakes(target, settledDamage, fromUuidSync(attack.attackerUuid ?? "")) : { left: settledDamage, said: "" };
   if (bubble.said) await settledNote(message, bubble.said);
-  const shielded = (struck && (bubble.left > 0))
-    ? await studiedShield(target, fromUuidSync(attack.attackerUuid ?? ""), await halveByResource(target, bubble.left)) : bubble.left;
+  const halved = (struck && (bubble.left > 0)) ? await halveByResource(target, bubble.left) : bubble.left;
+  // Their Ki Entity in their place: what they would have received.
+  const entity = (struck && (halved > 0)) ? await kiEntityTakes(target, halved, fromUuidSync(attack.attackerUuid ?? "")) : { left: halved, said: "" };
+  if (entity.said) await settledNote(message, entity.said);
+  const shielded = (struck && (entity.left > 0)) ? await studiedShield(target, fromUuidSync(attack.attackerUuid ?? ""), entity.left) : entity.left;
   const damage = shielded;
 
   // Sweeping: "if you deal Damage with this Attacking Maneuver, double the amount of
@@ -47161,7 +47178,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Divine Flex: 0 Damage from it, and nothing else took it - an Intervene, a Weapon or a Buddy it landed on, a Protective Bubble.
   const flexed = defenceFor(attack, target.uuid)?.divineFlex;
   if (flexed && armsUser && (armsUser.uuid !== target.uuid) && (damage <= 0)
-    && !own.shieldedBy && !own.weaponHit && !own.buddyHit && !bubble.said) {
+    && !own.shieldedBy && !own.weaponHit && !own.buddyHit && !bubble.said && !entity.said) {
     await divineFlexBack(target, armsUser, flexed.name);
   }
   // Divine Judgement: hit and Damage taken from an Opponent - offered on the card, with the other Out-of-Sequence Maneuvers. Divine Healing:

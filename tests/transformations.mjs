@@ -1755,7 +1755,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [[12, 16], [1, 2, 1, 2], [2, 3, 1, 3], [false, true]]);
   check("Divine Shadow: opened by the second Mastery; the Ki Entity standing, Melee Range and Soak as Gigantic's, the Exploit with a Holy Technique - none of it without one",
     [[once, full].map(who => slots(who)["maneuver.divine-shadow"] === true), [full, stood].map(who => [who.system.meleeRange, who.system.size.soakModifier / tier, slots(who)["exploit.techniqueOf.divine-halo"] === true]),
-     [full, stood].map(who => B.kiEntityLife(who)), B.bubbleRoom(stood, full), B.bubbleRoom(stood)], [[false, true], [[0, 0, false], [3, 3, true]], [0, 30], Infinity, 0]);
+     [full, stood].map(who => B.kiEntityLife(who))], [[false, true], [[0, 0, false], [3, 3, true]], [0, 30]]);
   // The Ki Entity against an attack: worn down, then destroyed by a blow larger than it has - all of it taken, Guard Down; none of it against a collision.
   {
     const taker = made(2, { resources: { kientity: { stacks: 30 } } }), done = [];
@@ -1763,9 +1763,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       if (changes["system.resources"]) { done.push(changes["system.resources"].kientity?.stacks ?? 0); taker.system.resources = { ...changes["system.resources"] }; } else done.push(Object.keys(changes).join()); } });
     const g = globalThis.game; globalThis.game = { ...g, user: { isGM: true, id: "u" }, users: [] };
     try {
-      const first = await B.bubbleTakes(taker, 12, full), fallen = await B.bubbleTakes(taker, 12);
+      const first = await B.kiEntityTakes(taker, 12, full), fallen = await B.kiEntityTakes(taker, 12, null);
       taker.system.resources = { kientity: { stacks: 18 } };
-      const second = await B.bubbleTakes(taker, 50, full);
+      const second = await B.kiEntityTakes(taker, 50, full);
       check("the Ki Entity: 12 of an attack's Damage off its 30; a collision's not its; 50 against its 18, destroyed, none passed on; Guard Down",
         [first.left, done[0], fallen.left, second.left, done[1], /destroyed: Guard Down/.test(second.said), done.length > 2], [0, 18, 12, 0, 0, true, true]);
     } finally { globalThis.game = g; }
@@ -1781,6 +1781,14 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("Holy Light (1): its Technique with 2 ranks of Restricted - Transformation (Divine Halo), in place of what it had, at its -4 TP; free up to 30; a Holy Technique",
     [sig.features.map(each => [each.id, each.ranks, each.choice, each.given]), sig.freeTP, TQ.techniqueTP({ ...sig, features: [] }) - TQ.techniqueTP(sig) <= 4, TQ.techniqueKeptTo(sig, "divine-halo"),
      TQ.techniqueKeptTo({ features: [{ id: "restricted-transformation", ranks: 1, choice: "divine-halo" }] }, "divine-halo")], [[["restricted-transformation", 2, "divine-halo", "Holy Light"]], 30, true, true, false]);
+  // And where everything reads what it has: one id a rank on the Item itself - the rank 1 it had of its own gone.
+  const { default: ManeuverData } = await import(modUrl("data/item-maneuver.mjs"));
+  const derived = { parent: technique, signature: technique.system.signature, advantages: [], usageLimit: "" };
+  ManeuverData.prototype.prepareDerivedData.call(derived);
+  check("and on the Item, a rank each, as the Maneuver declared carries them (usingTechniqueOf, technique-use.mjs)", derived.advantages, ["restricted-transformation", "restricted-transformation"]);
+  check("the Ki Entity after what of theirs lowers the Damage, a Bubble before; entering a Melee Range heeds what triggers no Exploit",
+    [CHS.indexOf("await bubbleTakes(target, settledDamage") < CHS.indexOf("await halveByResource(target, bubble.left)"), CHS.indexOf("await halveByResource(target, bubble.left)") < CHS.indexOf("await kiEntityTakes(target, halved"),
+     CHS.includes('"movement.provokes") || triggersNoExploit(mover)) return;'), CHS.includes("|| outpacesExploit(mover, holder)) continue;")], [true, true, true, true]);
   const { evaluate } = await import(modUrl("effects/conditions.mjs"));
   const holy = (await import(modUrl("effects/parser.mjs"))).compile(getTrait("divine-halo-pristine-halo").script, once.system).program.blocks.find(block => block.requires).requires;
   const using = (ranks, choice) => evaluate(holy, { data: once.system, errors: [], context: { maneuver: { signature: true, advantages: Array(ranks).fill("restricted-transformation"), featureChoices: { "restricted-transformation": choice } } } });

@@ -6798,7 +6798,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // on them (Instant Kill's mark, for the attack to come).
   if (game.combat?.started) await (await import("./chat.mjs")).concludeLeftOf(actor, { marked: ferocious || (maneuver.tags ?? []).includes("uniqueAbility") });
   // Quick Sleep: "When using the Combat Recovery Maneuver, reduce the Action Cost by 1" - asked, twice an Encounter.
-  if (!outOfSequence && (maneuver.id === "combat-recovery")
+  if (!outOfSequence && (maneuver.id === "combat-recovery") && !(Number(maneuver.presetActions) > 0)
     && (actor.system.effects?.slots?.["quickSleep.recovery"] === true)) {
     const combatId = game.combat?.id ?? "none";
     const held = actor.getFlag?.("dbu-ttrpg", "quickSleepUses");

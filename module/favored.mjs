@@ -90,3 +90,17 @@ export function favoredGifts(item) {
   }
   return gifts.filter((gift, at) => gift.id && (gifts.findIndex(other => other.id === gift.id) === at));
 }
+
+/**
+ * The Disadvantage a Trait that chose this Technique as its own puts on it, whole and not to be taken off (`chosenTechniqueGives: <id> <ranks> <choice>` -
+ * "must possess 2 Ranks of the Restriction - Transformation Disadvantage ... which cannot be removed by any means"): at its own TP Cost.
+ */
+export function chosenTechniqueGifts(item) {
+  if (!item?.id) return [];
+  return Array.from(item.parent?.items ?? []).filter(each => each.type === "racial").flatMap(each => {
+    const trait = getTrait(each.flags?.[SCOPE]?.sourceId ?? "");
+    if (!trait?.chosenTechniqueGives || !(each.system?.chosen ?? []).some(entry => (entry.key === trait.id) && (entry.value === item.id))) return [];
+    const [id, ranks, choice = ""] = String(trait.chosenTechniqueGives).trim().split(/\s+/);
+    return [{ id, ranks: Math.max(1, Number(ranks) || 1), choice, given: trait.name }];
+  }).filter((gift, at, all) => all.findIndex(other => other.id === gift.id) === at);
+}

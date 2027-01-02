@@ -629,7 +629,7 @@ const check = (label, actual, expected) => {
   check("Unstable Clone: Any, 1, its Prerequisite said; Bio-Berserker - Body, compiling; its Field a Large Sphere - 3 Squares between, Opponents standing only; the Exploit, the d10's Compelled, half the Damage Attribute; read again as tokens move",
     [[getTrait("unstable-clone")?.requirement, Number(getTrait("unstable-clone")?.maximumFactor), /Character Creation/.test(getTrait("unstable-clone")?.prerequisites ?? "")],
      [bb.owner, bb.category, compile(bb.script).errors.length], inField, counted,
-     CH.includes("if (!noExploit && maneuver?.movement) enteredExploits(card, actor, maneuver, { not: noExploitFrom });"),
+     CH.includes('if (maneuver?.movement && (said !== "declined")) enteredExploits(card, actor, maneuver, { not: noExploitFrom });'),
      CH.includes('await markUntilNextTurn(actor, actor, "compelled", 1, "start", "Bio-Berserker");'),
      CH.includes('woundExtra = [...woundExtra, { label: "Bio-Berserker", value: half }];'),
      read("module", "dbu-ttrpg.mjs").includes('"chosen-rival", "bio-berserker", "from-the-stars",'),
