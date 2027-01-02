@@ -25173,25 +25173,6 @@ export async function legendLowerStage(actor) {
 }
 
 /**
- * Coup de Grace (4): "If you make an Attacking Maneuver whose Damage Category would be increased beyond Lethal, that Attacking Maneuver may
- * also ignore the Damage Reduction for all target(s)" - as declared, every step it was given before any defence (the user's): asked as
- * its Wound is rolled, once a Combat Encounter. What it marks on the attack.
- */
-async function beyondLethalPierce(attacker, attack) {
-  if (attack.ignoresDamageReduction || attack.reflected) return {};
-  if (attacker?.system?.effects?.slots?.["attack.beyondLethalPierce"] !== true) return {};
-  const raw = (DAMAGE_CATEGORIES[attack.damageCategory]?.value ?? 1) + (Number(attack.damageCategoryShift) || 0);
-  if (raw <= DAMAGE_CATEGORIES.lethal.value) return {};
-  const encounter = game.combat?.id ?? "none";
-  if (attacker.getFlag?.(SCOPE, "beyondLethalEncounter") === encounter) return {};
-  const take = await askPlayerChoice(attacker, `${attacker.name}: beyond Lethal`, [
-    { value: "yes", label: "Ignore every target's Damage Reduction (Coup de Grace, once an Encounter)" }, { value: "no", label: "Not now" }]);
-  if (take !== "yes") return {};
-  await requestActorUpdate(attacker, { [`flags.${SCOPE}.beyondLethalEncounter`]: encounter });
-  return { ignoresDamageReduction: true };
-}
-
-/**
  * Reserved Combatant (3): "for the duration of that Maneuver" - the attack concluded, Reserved off whoever made it and whoever it
  * was aimed at; a Unique Ability that is no attack, once its card is made (use-maneuver.mjs).
  */
@@ -36706,10 +36687,12 @@ async function takeOffer(message, actor, offer, undo = {}) {
  * Arcosian-Raised (2), Feast (3), Scalding Assault (6), Mimicry of Penetrating Fangs (2), Bio-Berserker (7), Zooner-Raised (3), Shooting Mindset (3); and the
  * Absolute Attack's - Size Matters (2), Hefty Muscle (2), Wild Swings (2) (the user's, 2026-12-11: a box in Effects, not a window apart);
  * Blaster Master (2), and (3) with Magic Master (3) and Supreme Fist (3); Stealth Strike (2), Surprise Tactics (2) (the same, asked of
- * "other effects in the same situation").
+ * "other effects in the same situation"). And every effect that says "when you make (use) an Attacking Maneuver" and not "if you hit" (the
+ * owner's, 2027-01-02): Dangerous Amplification (2)(4), Power of Evil (2) with Controlled Dark Ki (5), Golden Beast (5), Monstrous Ascension
+ * (4), Coup de Grace (4). `kiCost`: its Ki Point Cost, no Ki Wager in it.
  */
 export async function postAttackOffers(actor, maneuver, { reflecting = null, everyone = [], foundation = "", modifiers = [],
-  damageAttribute = null } = {}) {
+  damageAttribute = null, kiCost = 0 } = {}) {
   if (!actor || reflecting) return [];
   const slots = actor.system.effects?.slots ?? {};
   const encounter = game.combat?.id ?? "none";
@@ -36759,14 +36742,53 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
     if (most) offers.push({ key: "feast", slot: "feast.lifeWound", kind: "amount", max: most, title: `${actor.name}: Feast`, text: "Life Points - twice as much on the Wound" });
   }
   // Scalding Assault (6): "If you target an Opponent with an Attacking Maneuver" - so paid as it is made, hit or miss (the owner's, 2027-01-02).
-  // Not a Power Duel's card: its Wound Roll is the Might and the Ki Wagers, set already.
-  if ((slots["lifeOnWound.upToSurgency"] === true) && (maneuver.id !== "power-duel") && (flag("scaldingLifeRound") !== roundKey())
+  // None of these on a Power Duel's card: its Wound Roll is the Might and the Ki Wagers, set already.
+  const wounding = maneuver.id !== "power-duel";
+  if (wounding && (slots["lifeOnWound.upToSurgency"] === true) && (flag("scaldingLifeRound") !== roundKey())
     && everyone.some(who => who && (who.uuid !== actor.uuid) && areOpponents(who, actor))) {
     const most = Math.floor(Math.min(Math.max(0, Number(actor.system.surgency) || 0), lifeToDefeat(actor)));
     if (most > 0) {
       offers.push({ key: "scaldingLife", slot: "lifeOnWound.upToSurgency", kind: "amount", max: most, title: `${actor.name}: Scalding Assault`,
         tip: "Once a Round. Spent whether it hits or not.", text: "Life Points - as much on the Wound" });
     }
+  }
+  const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
+  // Dangerous Amplification (2): "you may spend Life Points up to the Ki Point Cost of that Attacking Maneuver". (4): "more than 8(bT)" of them,
+  // an Energy Charge - once an Encounter.
+  if (wounding && (slots["lifeOnWound.upToKiCost"] === true)) {
+    const life = lifeToDefeat(actor);
+    const most = Math.floor(Math.min(Number(kiCost) || 0, life));
+    if (most > 0) {
+      offers.push({ key: "amplifyLife", slot: "lifeOnWound.upToKiCost", kind: "amount", max: most, mostOf: "kiCost", mostCap: life,
+        title: `${actor.name}: Dangerous Amplification`, tip: "Spent whether it hits or not.", text: "Life Points - as much on the Wound" });
+      if ((life > 8 * base) && (flag("amplifiedChargeEncounter") !== encounter)) {
+        offers.push({ key: "amplifyCharge", trait: ["doping-dangerous-amplification", 4], title: `${actor.name}: Dangerous Amplification (4)`, tip: "Once an Encounter.",
+          text: "An Energy Charge on it?", when: `ask-amplifyLife-on&ask-amplifyLife>=${8 * base + 1}` });
+      }
+    }
+  }
+  // Power of Evil (2): up to 5(bT) Evil Points, as much on its Wound Roll. Controlled Dark Ki (5): 5(bT) of them, its Damage Category up - once a Round.
+  const evil = Number(actor.system.resources?.evilpoints?.stacks) || 0;
+  if (wounding && (slots["evilPoints.onWound"] === true) && (evil > 0)) {
+    offers.push({ key: "evilPoints", slot: "evilPoints.onWound", kind: "amount", max: Math.min(evil, 5 * base), title: `${actor.name}: Power of Evil`,
+      tip: "Spent whether it hits or not.", text: "Evil Points - as much on the Wound" });
+    if ((slots["evilPoints.woundCategory"] === true) && (evil >= 5 * base) && (flag("evilCategoryRound") !== roundKey())) {
+      offers.push({ key: "evilCategory", slot: "evilPoints.woundCategory", title: `${actor.name}: ${slotSource(actor, "evilPoints.woundCategory")}`, tip: "Once a Round.",
+        text: "Its Damage Category 1 higher?", when: `ask-evilPoints-on&ask-evilPoints>=${5 * base}` });
+    }
+  }
+  // Golden Beast (5): every one it is aimed at small enough for Punching Down.
+  const sizes = wounding ? punchSizesWound(actor, everyone) : 0;
+  if (sizes) offers.push({ key: "punchSizes", slot: "wound.punchSizes", title: `${actor.name}: Golden Beast`, text: `+${sizes} on the Wound?` });
+  // Monstrous Ascension (4), High Speed: "have used the Movement Maneuver this Combat Round to move your full Boosted Speed" - once a Round.
+  const half = Math.floor((Number(actor.system.speed?.boosted) || 0) / 2);
+  if (wounding && half && (slots["monster.highSpeedWound"] === true) && (flag("boostedRound") === roundKey()) && (flag("monsterSpeedRound") !== roundKey())) {
+    offers.push({ key: "monsterSpeed", slot: "monster.highSpeedWound", half, title: `${actor.name}: Monstrous Ascension`, tip: "Once a Round.", text: `+${half} on the Wound?` });
+  }
+  // Coup de Grace (4): whether it is beyond Lethal is read as it is made, every step it was declared with known (beyondLethal).
+  if (wounding && (slots["attack.beyondLethalPierce"] === true) && (flag("beyondLethalEncounter") !== encounter)) {
+    offers.push({ key: "beyondLethal", slot: "attack.beyondLethalPierce", title: `${actor.name}: Coup de Grace`,
+      tip: "Once an Encounter. Kept where its Damage Category does not go beyond Lethal.", text: "Beyond Lethal: every target's Damage Reduction ignored?" });
   }
   if ((slots["pseudoFangs.pierce"] === true) && (flag("pseudoFangsRound") !== roundKey()) && atOpponent) {
     offers.push({ key: "pierceQuarter", slot: "pseudoFangs.pierce", title: `${actor.name} - Mimicry of Penetrating Fangs`, tip: "Once a Round",
@@ -36906,9 +36928,12 @@ export async function postAttack(actor, target, maneuver,
   if (integrationCharge && !reflecting) charges = (Number(charges) || 0) + 1;
   // Power of the Hera (4): "apply an equal amount of Energy Charges to that Attacking Maneuver" - the Greed spent.
   if (greedCharges && !reflecting) charges = (Number(charges) || 0) + (Number(greedCharges) || 0);
+  // What it came to, paid: no Ki Wager - what went on that in Life Points or for nothing was not paid here - nor what an effect had them spend.
+  const kiCostPaid = (paid && !reflecting) ? Math.max(0, (Number(paid.ki) || 0) + (Number(paid.divine) || 0)
+    - (Number(kiSpent) || 0) - (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife }) - (Number(finalChanceLife) || 0)))) : null;
   // What it asks now (postAttackOffers) - each answered in the attack window where it drew it (declareQuestion), else asked here.
   // (Everyone it is aimed at, as read below.)
-  const postOffers = new Map((await postAttackOffers(actor, maneuver, { reflecting, foundation, modifiers, damageAttribute,
+  const postOffers = new Map((await postAttackOffers(actor, maneuver, { reflecting, foundation, modifiers, damageAttribute, kiCost: kiCostPaid ?? 0,
     everyone: [target, ...extraTargets.map(entry => fromUuidSync(entry.uuid)).filter(Boolean)] }))
     .map(offer => [offer.key, offer]));
   const { declareQuestion } = await import("./maneuvers.mjs");
@@ -36968,6 +36993,18 @@ export async function postAttack(actor, target, maneuver,
   if (await postAsk("gambit")) {
     await actor.setFlag(SCOPE, "gambitEncounter", game.combat?.id ?? "none");
     charges = (Number(charges) || 0) + 2;
+  }
+  // Dangerous Amplification (2): Life Points up to its Ki Point Cost, as much on its Wound Roll; (4) more than 8(bT), an Energy Charge.
+  if (postOffers.has("amplifyLife")) {
+    const spent = Math.min(postOffers.get("amplifyLife").max, lifeToDefeat(actor), Number(await postAsk("amplifyLife")) || 0);
+    if (spent > 0) {
+      await payOwnLife(actor, spent);
+      woundExtra = [...woundExtra, { label: "Dangerous Amplification (Life Points)", value: spent }];
+      if ((spent > 8 * Math.max(1, Number(actor.system.baseTierOfPower) || 1)) && await postAsk("amplifyCharge")) {
+        await actor.setFlag(SCOPE, "amplifiedChargeEncounter", game.combat?.id ?? "none");
+        charges = (Number(charges) || 0) + 1;
+      }
+    }
   }
   const leavesAfter = reflecting ? "" : await leaveOwedOnAttack(actor, maneuver);
   const everyone = [target, ...extraTargets.map(entry => fromUuidSync(entry.uuid)).filter(Boolean)];
@@ -37067,12 +37104,30 @@ export async function postAttack(actor, target, maneuver,
   }
   // Scalding Assault (6): Life Points up to your Surgency, as much on its Wound Roll - once a Round.
   if (postOffers.has("scaldingLife")) {
-    const spent = Math.min(postOffers.get("scaldingLife").max, Number(await postAsk("scaldingLife")) || 0);
+    const spent = Math.min(postOffers.get("scaldingLife").max, lifeToDefeat(actor), Number(await postAsk("scaldingLife")) || 0);
     if (spent > 0) {
       await payOwnLife(actor, spent, { [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });
       woundExtra = [...woundExtra, { label: "Scalding Assault (Life Points)", value: spent }];
     }
   }
+  // Power of Evil (2): Evil Points, as much on its Wound Roll; Controlled Dark Ki (5): 5(bT) of them, its Damage Category up.
+  let evilShift = false;
+  if (postOffers.has("evilPoints")) {
+    const spent = Math.min(postOffers.get("evilPoints").max, Number(await postAsk("evilPoints")) || 0);
+    if (spent > 0) {
+      evilShift = (spent >= 5 * Math.max(1, Number(actor.system.baseTierOfPower) || 1)) && Boolean(await postAsk("evilCategory"));
+      if (evilShift) await actor.setFlag(SCOPE, "evilCategoryRound", roundKey());
+      await setResource(actor, "evilpoints", (Number(actor.system.resources?.evilpoints?.stacks) || 0) - spent);
+      woundExtra = [...woundExtra, { label: "Power of Evil (Evil Points)", value: spent }];
+    }
+  }
+  // Monstrous Ascension (4), High Speed: half the Boosted Speed on its Wound Roll.
+  if (await postAsk("monsterSpeed")) {
+    await actor.setFlag(SCOPE, "monsterSpeedRound", roundKey());
+    woundExtra = [...woundExtra, { label: "Monstrous Ascension (half the Boosted Speed)", value: postOffers.get("monsterSpeed").half }];
+  }
+  // Golden Beast (5): worked out as the Wound is rolled, whoever its area caught counted (punchSizesWound).
+  const punchSizes = Boolean(await postAsk("punchSizes"));
   // Fangs' Savage: "Increase the Wound Roll of your Bite Attack Maneuver by 2(T)."
   if ((maneuver.id === "bite-attack") && (actor.system.effects?.slots?.["fangs.savage"] === true) && !reflecting) {
     woundExtra = [...woundExtra, { label: "Savage (Fangs)", written: "+2(T)", value: 2 * Math.max(1, Number(actor.system.tierOfPower) || 1) }];
@@ -37325,6 +37380,8 @@ export async function postAttack(actor, target, maneuver,
           ...(beatdownSpent ? { beatdownSpent: true } : {}),
           // Mimicry of Penetrating Fangs (2)'s quarter; Mimicry of Rending Claws (2)'s Diminishing Defense on declaration.
           ...(pierceQuarter ? { pierceQuarter: true } : {}),
+          // Golden Beast (5), taken.
+          ...(punchSizes ? { punchSizes: true } : {}),
           ...(diminishingEarly ? { diminishingEarly: true } : {}),
           // Zooner-Raised (3)'s Called Shot; the price of it and of (4), paid as it is done.
           ...((zoonerCalled || mindsetCalled) ? { zoonerCalled: true } : {}),
@@ -37440,6 +37497,8 @@ export async function postAttack(actor, target, maneuver,
             + ((experienced?.kind === "punish") ? 1 : 0)
             // Arcosian-Raised (2)'s.
             + (arcosianShift ? 1 : 0)
+            // Controlled Dark Ki (5)'s.
+            + (evilShift ? 1 : 0)
             // Warrior (4)'s "increase the Damage Category of that Attacking Maneuver by 1 Category".
             + ((warriorTension && !reflecting) ? 1 : 0)
             // Blaster Master (3)'s.
@@ -37487,9 +37546,8 @@ export async function postAttack(actor, target, maneuver,
             kiSurcharge, multiProfileKi, superProfileKi }, actor) }),
           // What it was charged through (chargeMarkOf) - not thrown back's.
           ...((chargeMark && !reflecting && chargeMarkOf(chargeMark)) ? { chargeMark: chargeMarkOf(chargeMark) } : {}),
-          // And what it came to, paid: no Ki Wager - what went on that in Life Points or for nothing was not paid here - nor what an effect had them spend.
-          ...((paid && !reflecting) ? { kiCostPaid: Math.max(0, (Number(paid.ki) || 0) + (Number(paid.divine) || 0)
-            - (Number(kiSpent) || 0) - (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife }) - (Number(finalChanceLife) || 0)))) } : {}),
+          // And what it came to, paid.
+          ...((kiCostPaid !== null) ? { kiCostPaid } : {}),
           // In Divine Ki Points - Cosmic Flow (4) reads it.
           ...((wagerFromDivine && kiWager) ? { wagerFromDivine: true } : {}),
           // What of its Ki Wager a Duel gives back, and to what (duel.mjs initialWagerEntries): Desperation's Life Points, what the Stamina paid, what
@@ -37623,6 +37681,18 @@ export async function postAttack(actor, target, maneuver,
       }
     }
   };
+  // Coup de Grace (4): "an Attacking Maneuver whose Damage Category would be increased beyond Lethal ... may also ignore the Damage Reduction for
+  // all target(s)" - with every step it was declared with. Ticked on one that does not go beyond: said, and not spent.
+  if (postOffers.has("beyondLethal")) {
+    const made = cardData.flags[SCOPE][ATTACK_FLAG];
+    if (!beyondLethal(made)) {
+      if (windowPicks?.asked?.beyondLethal) ui.notifications.info(`${actor.name}: Coup de Grace not used - this attack's Damage Category does not go beyond Lethal.`);
+    }
+    else if (await postAsk("beyondLethal")) {
+      await actor.setFlag(SCOPE, "beyondLethalEncounter", game.combat?.id ?? "none");
+      made.ignoresDamageReduction = true;
+    }
+  }
   // Declared first (the user's, 2026-12-05): its Declaration card carries on as this attack - else a card of its own.
   const card = declarationCard ? await carryDeclaration(declarationCard, cardData, actor) : await ChatMessage.create(cardData);
 
@@ -39698,7 +39768,7 @@ function alreadyLethalParts(attack) {
  * once it is made (postAttackOffers) answered from the window's rows (`answers`); Minion Army's, asked of the Master, and Blaster Master's,
  * asked as it is made, are not counted. Kept beside postAttack: a row added there is added here.
  */
-export async function previewAttack(actor, maneuver, declared, { target = null, answers = {}, held = 0 } = {}) {
+export async function previewAttack(actor, maneuver, declared, { target = null, answers = {}, held = 0, kiCost = 0 } = {}) {
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const slots = actor.system.effects?.slots ?? {};
   const { profile, foundation, weapon = null, damageAttribute = null } = declared;
@@ -39717,7 +39787,7 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
   let charges = (Number(declared.charges) || 0) + (Number(held) || 0);
   let uncappedCharges = Number(declared.uncappedCharges) || 0;
   // What it asks once it is made, as the window's rows answered it (declareQuestion, `dry`).
-  const offers = new Map((await postAttackOffers(actor, maneuver, { foundation, modifiers, damageAttribute, everyone }))
+  const offers = new Map((await postAttackOffers(actor, maneuver, { foundation, modifiers, damageAttribute, everyone, kiCost }))
     .map(offer => [offer.key, offer]));
   const { declareQuestion } = await import("./maneuvers.mjs");
   const asked = async key => (offers.has(key) ? declareQuestion(actor, { dry: true, windowPicks: { asked: answers } }, offers.get(key)) : false);
@@ -39730,6 +39800,11 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
   if (await asked("suitCharge")) charges += 1;
   charges += (Number(declared.tensionCharges) || 0) + (declared.revengeCharge ? 1 : 0) + (Number(declared.overwhelm?.lastResource) || 0);
   if (await asked("gambit")) charges += 2;
+  if (offers.has("amplifyLife")) {
+    const spent = Math.floor(Number(await asked("amplifyLife")) || 0);
+    if (spent > 0) woundExtra.push({ label: "Dangerous Amplification (Life Points)", value: spent });
+    if ((spent > 8 * Math.max(1, Number(actor.system.baseTierOfPower) || 1)) && await asked("amplifyCharge")) charges += 1;
+  }
   if (((Number(actor.system.states?.surging) || 0) > 0) && everyone.some(each => isFocusOf(actor, each?.uuid))) charges += 1;
   if (await asked("oniCharges")) uncappedCharges += 2;
   if (await asked("beatdown")) uncappedCharges += 2;
@@ -39768,6 +39843,11 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
     const spent = Math.floor(Math.min(offers.get("scaldingLife").max, Number(await asked("scaldingLife")) || 0));
     if (spent > 0) woundExtra.push({ label: "Scalding Assault (Life Points)", value: spent });
   }
+  const evilSpent = offers.has("evilPoints") ? Math.floor(Number(await asked("evilPoints")) || 0) : 0;
+  if (evilSpent > 0) woundExtra.push({ label: "Power of Evil (Evil Points)", value: evilSpent });
+  const evilShift = (evilSpent >= 5 * Math.max(1, Number(actor.system.baseTierOfPower) || 1)) && Boolean(await asked("evilCategory"));
+  if (await asked("monsterSpeed")) woundExtra.push({ label: "Monstrous Ascension (half the Boosted Speed)", value: offers.get("monsterSpeed").half });
+  const punchSizes = Boolean(await asked("punchSizes"));
   if ((maneuver.id === "bite-attack") && (slots["fangs.savage"] === true)) woundExtra.push({ label: "Savage (Fangs)", written: "+2(T)", value: 2 * tier });
   if ((foundation === "physical") && advantages.includes("charging-assault") && (slots["impaling.wound"] === true)) {
     woundExtra.push({ label: "Impaling Horn", written: "+2(T)", value: 2 * tier });
@@ -39815,6 +39895,7 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
     signature: (maneuver.tags ?? []).includes("signature"), area,
     kiWager: (Number(declared.kiWager) || 0) + (Number(declared.freeWager) || 0),
     ...(experienced ? { experienced } : {}), ...(neoGreater ? { neoGreater: true } : {}), ...(zoonerCalled ? { zoonerCalled: true } : {}),
+    ...(punchSizes ? { punchSizes: true } : {}),
     ...(maneuver.copied ? { copied: true } : {}),
     punchingUp: target ? punchingUp(actor, target, sizedArea(actor, target, area, { portal: Boolean(declared.portal) }), modifiers) : false,
     baseKiCost: unreducedKiCost(maneuver, { ...declared, weapon, appliedProfiles }, actor),
@@ -39824,7 +39905,7 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
       + modifierCategoryShift(modifiers) + (Number(weapon?.damageCategory) || 0) + (Number(maneuver.damageCategoryShift) || 0)
       + (Number(declared.momentCategory?.up) || 0)
       + (Number(slots["attack.damageCategory"]?.add) || 0) + (declared.overwhelm?.category ? 1 : 0) + ((experienced?.kind === "punish") ? 1 : 0)
-      + ((await asked("arcosianShift")) ? 1 : 0) + (declared.warriorTension ? 1 : 0)
+      + ((await asked("arcosianShift")) ? 1 : 0) + (evilShift ? 1 : 0) + (declared.warriorTension ? 1 : 0)
       + (heavyWager(actor, { kiWager: declared.kiWager }) ? (Number(slots["attack.damageCategory.heavyWager"]?.add) || 0) : 0)
       + (technique ? (Number(slots["attack.damageCategory.signature"]?.add) || 0) : 0),
     chargeCategories: (technique?.chargeCategories ?? 0) + gambitDice(actor) + ((slots["technician.chargeDie"] === true) ? 1 : 0)
@@ -41709,17 +41790,8 @@ async function hitQuestions(attacker, attack, struck) {
       await furiousFlexAsk(attacker);
       await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");
     }
-    // "When you make an Attacking Maneuver": whoever it hit (the user's, 2026-12-11: "other effects in the same situation" - in this section too).
+    // A Critical Result on its Strike, whoever it hit. What says "when you make an Attacking Maneuver" is the attack window's (postAttackOffers).
     await cerealianWoundFor(attacker, attack);
-    await monsterSpeedAsk(attacker);
-    await punchSizesAsked(attacker, attack);
-    await lifeOnWoundAsked(attacker, attack);
-    await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");
-    // The Damage Category and what is beyond it: nothing to an Absolute Attack that hit nobody.
-    if (anyoneHit(attack)) {
-      await evilCategoryAsked(attacker);
-      await beyondLethalPierce(attacker, attack);
-    }
   } catch (error) {
     console.warn("DBU TTRPG | The Wound's questions could not all be gathered", error);
   } finally {
@@ -41772,17 +41844,6 @@ function hitAnswerScript(questions, spent = {}) {
   };
 }
 
-/** Monstrous Ascension (4), High Speed: "moved your Boosted Speed this Round" - half of it on the Wound, asked, once a Round. What it adds. */
-async function monsterSpeedAsk(attacker) {
-  if ((attacker?.system?.effects?.slots?.["monster.highSpeedWound"] !== true) || (attacker.getFlag?.(SCOPE, "boostedRound") !== roundKey())
-    || (attacker.getFlag?.(SCOPE, "monsterSpeedRound") === roundKey())) return 0;
-  const half = Math.floor((Number(attacker.system.speed?.boosted) || 0) / 2);
-  if (!half || ((await askPlayerChoice(attacker, `${attacker.name}: Monstrous Ascension`, [{ value: "yes", label: `+${half} on the Wound (once a Round)` },
-    { value: "no", label: "No" }])) !== "yes")) return 0;
-  await requestActorUpdate(attacker, { [`flags.${SCOPE}.monsterSpeedRound`]: roundKey() });
-  return half;
-}
-
 async function answerHit(message, attack, attacker, struck, script = null) {
   if (HIT_ANSWERS.has(message.id)) return HIT_ANSWERS.get(message.id);
   const kept = message.getFlag?.(SCOPE, "hitAnswer");
@@ -41829,24 +41890,6 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
   // Cerealian Genes (3): a Critical Strike - an Adaptation Point for 3(T) on the Wound Roll, asked.
   const cerealian = await cerealianWoundFor(attacker, attack);
   if (cerealian) answer.marks.cerealianWound = cerealian;
-  // Monstrous Ascension (4), High Speed: moved your Boosted Speed this Round - half of it on the Wound, asked, once a Round.
-  const monsterWound = await monsterSpeedAsk(attacker);
-  if (monsterWound) answer.marks.monsterSpeedWound = monsterWound;
-  // Golden Beast (5): every target small enough for Punching Down - 1(T) for each Size Category larger than the largest, asked.
-  const sizeWound = await punchSizesAsked(attacker, attack);
-  if (sizeWound) answer.marks.sizeWound = sizeWound;
-  // Dangerous Amplification (2)(4): Life Points on the Wound, asked - and an Energy Charge for more than 8(bT), once an Encounter.
-  const lifeWound = await lifeOnWoundAsked(attacker, attack);
-  if (lifeWound.spent) answer.marks.lifeWound = lifeWound.spent;
-  if (lifeWound.charge) answer.marks.lifeCharge = true;
-  // Power of Evil (2): Evil Points on the Wound, asked.
-  const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");
-  if (evilWound) answer.marks.evilWound = evilWound;
-  if (anyoneHit(attack)) {
-    if (await evilCategoryAsked(attacker, evilWound)) answer.marks.evilRaised = true;
-    // Coup de Grace (4): beyond Lethal as declared - every target's Damage Reduction ignored, asked.
-    Object.assign(answer.marks, await beyondLethalPierce(attacker, attack));
-  }
   } finally {
     askScript = null;
   }
@@ -42455,14 +42498,13 @@ function twoWorldsWoundParts(attacker, attack) {
   if ((attacker.system.effects?.slots?.["wound.quarterKiCost"] === true) && Math.floor((Number(attack.baseKiCost) || 0) / 4)) {
     parts.push({ label: "Spiritual Elite (1/4 of the Ki Point Cost)", value: Math.floor((Number(attack.baseKiCost) || 0) / 4) });
   }
-  if (attack.monsterSpeedWound) parts.push({ label: "Monstrous Ascension (half the Boosted Speed)", value: Number(attack.monsterSpeedWound) || 0 });
   // Full Power of the Super Saiyan (4), taken as the hit landed.
   if (attack.battleBornWound) parts.push({ label: "Full Power of the Super Saiyan (Battle Born)", value: Number(attack.battleBornWound) || 0 });
-  if (attack.evilWound) parts.push({ label: "Power of Evil (Evil Points)", value: Number(attack.evilWound) || 0 });
-  if (attack.lifeWound) parts.push({ label: "Dangerous Amplification (Life Points)", value: Number(attack.lifeWound) || 0 });
   if (attack.momentWound?.value) parts.push({ label: attack.momentWound.source || "On this attack", value: Number(attack.momentWound.value) || 0 });
   parts.push(...alreadyLethalParts(attack));
-  if (attack.sizeWound) parts.push({ label: "Golden Beast (Size Categories larger)", value: Number(attack.sizeWound) || 0 });
+  // Golden Beast (5), taken as it was made: against everyone it reached.
+  const sizeWound = attack.punchSizes ? punchSizesWound(attacker, attackTargets(attack).map(entry => fromUuidSync(entry.uuid))) : 0;
+  if (sizeWound) parts.push({ label: "Golden Beast (Size Categories larger)", value: sizeWound });
   // Shared Heritage (4): "Increase the Wound Roll of your Fused Technique by 2(T) for each Fused Character you possess."
   const fusedWound = Number(slots["wound.fusedTechnique"]?.add) || 0;
   const fusedCount = (attacker.system.fusion?.fused ?? []).length;
@@ -42522,7 +42564,6 @@ function woundDice(attacker, attack) {
     // Crimson Sacrifice (5): dice its declaration put on its Wound.
     ...(attack.momentDice?.wound ?? []).map(die => ({ label: die.source || "On this attack", formula: die.formula })),
     // Dangerous Amplification (4): an Energy Charge, its dice.
-    ...(attack.lifeCharge ? [{ label: "Energy Charge (Dangerous Amplification)", formula: energyChargeDice(attacker, { ...attack, energyCharges: 1 }) }] : []),
     // Neo-Tuffle-Raised (3)'s Greater Dice.
     ...neoGreaterDice(attacker, attack),
     // Synthetic Muscle (2)'s, and (3)'s again.
@@ -43360,7 +43401,7 @@ async function rollAttackWoundWork(message, attack) {
   // Neo-Tuffle Genes' Genes of a Parasite: 3+ on them - each Opponent hit loses 3(bT) Ki a point, asked.
   if ((kept === null) && attacker) await parasiteGenesFor(attacker, attack, struckOpponents, wound);
   // And Assassinate (2)'s, bought as it hit.
-  const raised = kept ?? ((unhinged ? 1 : 0) + (attack.assassinated ? 1 : 0) + (attack.evilRaised ? 1 : 0) + (spotted ? 1 : 0) + (attack.impaled ? 1 : 0) + (designed ? 1 : 0));
+  const raised = kept ?? ((unhinged ? 1 : 0) + (attack.assassinated ? 1 : 0) + (spotted ? 1 : 0) + (attack.impaled ? 1 : 0) + (designed ? 1 : 0));
   // Counter Elemental's Vulnerability: "If you are hit by an Attacking Maneuver of your Vulnerability, increase the Damage Category of
   // that Attacking Maneuver by 1 Category for the sake of your Damage Calculation" - theirs alone.
   const vulnerable = entry => [attack.profile, ...extraProfilesOf(attack)].some(id => id
@@ -52135,32 +52176,6 @@ async function fatedWound(target, attacker, wound, own, again) {
 }
 
 /**
- * Controlled Dark Ki (5): "If you spend 5(bT) Evil Points on the 2nd effect of Power of Evil, you may increase the Damage Category of that Attacking Maneuver
- * by 1 Category" (`evilPoints.woundCategory`), once a Round - asked with them; it holds only where 5(bT) were spent (`spent`).
- */
-async function evilCategoryAsked(actor, spent = null) {
-  const five = 5 * Math.max(1, Number(actor?.system?.baseTierOfPower) || 1);
-  if ((actor?.system?.effects?.slots?.["evilPoints.woundCategory"] !== true) || (actor.getFlag?.(SCOPE, "evilCategoryRound") === roundKey())
-    || ((Number(actor.system.resources?.evilpoints?.stacks) || 0) + (Number(spent) || 0) < five)) return false;
-  const yes = (await askPlayerChoice(actor, `${actor.name}: ${slotSource(actor, "evilPoints.woundCategory")}`,
-    [{ value: "yes", label: `With 5(bT) [${five}] Evil Points on the Wound Roll: its Damage Category 1 higher (once a Round)` }, { value: "no", label: "No" }])) === "yes";
-  if (!yes || (spent === null) || (spent < five)) return false;
-  await requestActorUpdate(actor, { [`flags.${SCOPE}.evilCategoryRound`]: roundKey() });
-  return true;
-}
-
-async function evilPointsAsked(actor, slot, what) {
-  if (actor?.system?.effects?.slots?.[slot] !== true) return 0;
-  const held = Number(actor.system.resources?.evilpoints?.stacks) || 0;
-  const most = Math.min(held, 5 * Math.max(1, Number(actor.system.baseTierOfPower) || 1));
-  if (most <= 0) return 0;
-  const spent = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Power of Evil`, most,
-    `Evil Points on ${what} (up to ${most})`)) || 0));
-  if (spent) await setResource(actor, "evilpoints", held - spent);
-  return spent;
-}
-
-/**
  * A Clash at every Opponent within a Sphere AoE centered on you - Darkness Mixer's Might Clash ("If you win against an Opponent, reduce the
  * Life Points of that Opponent by 1/2 of your Might"), Focused Evil (5)'s "Clash (Cognitive vs Cognitive/Morale) ... the Shaken Combat
  * Condition until the start of your next turn". One card each; settled by settleWinEffects.
@@ -52475,33 +52490,6 @@ async function absoluteIgnoreTaken(message, target) {
   if (!branch || (branch.absoluteIgnore !== "offered")) return;
   await requestActorUpdate(target, { [`flags.${SCOPE}.absoluteIgnoreRound`]: roundKey() });
   await rewriteBranch(message, target.uuid, () => ({ hit: false, absolute: false, absoluteIgnore: "done" }));
-}
-
-/**
- * Dangerous Amplification (2): "When you use an Attacking Maneuver, you may spend Life Points up to the Ki Point Cost of that Attacking Maneuver.
- * If you do, increase the Wound Roll by an equal amount." (4): "If you spend more than 8(bT) Life Points through the 2nd effect ... you may
- * apply an Energy Charge to that Attacking Maneuver" - once an Encounter. How many, asked as it hits.
- */
-async function lifeOnWoundAsked(actor, attack) {
-  const none = { spent: 0, charge: false };
-  if (actor?.system?.effects?.slots?.["lifeOnWound.upToKiCost"] !== true) return none;
-  const most = Math.max(0, Math.min(attackKiCost(attack), Number(actor.system.life?.value) || 0));
-  if (!most) return none;
-  const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-  const encounter = game.combat?.id ?? "none";
-  // (4): "more than 8(bT) Life Points" - reachable at all, and its once an Encounter free.
-  const chargeOpen = (most > 8 * base) && (actor.getFlag?.(SCOPE, "amplifiedChargeEncounter") !== encounter);
-  const askCharge = async () => (await askPlayerChoice(actor, `${actor.name}: Dangerous Amplification (4)`, [
-    { value: "yes", label: `An Energy Charge on it - spending more than ${8 * base} Life Points (1/Encounter)` }, { value: "no", label: "No" }])) === "yes";
-  const spent = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Dangerous Amplification`, most,
-    "Life Points on the Wound Roll", { note: `Up to the Ki Point Cost [${most}]` })) || 0));
-  // In the Wound's section (askScript) both are said at once, so the Charge is asked whatever the Life Points come to - taken only past 8(bT).
-  const chargeWanted = (askScript && chargeOpen) ? await askCharge() : false;
-  if (!spent) return none;
-  await payOwnLife(actor, spent);
-  const charge = (spent > 8 * base) && chargeOpen && (askScript ? chargeWanted : await askCharge());
-  if (charge) await requestActorUpdate(actor, { [`flags.${SCOPE}.amplifiedChargeEncounter`]: encounter });
-  return { spent, charge };
 }
 
 /**
@@ -53312,22 +53300,21 @@ function punchGap(attacker, target) {
 }
 
 /**
- * Golden Beast (5): "[Triggered]: While you have 6+ stacks of Battle Born, if you make an Attacking Maneuver in which all of the targets
- * qualify for the effects of Punching Down, increase the Wound Roll by 1(T) for each Size Category you are larger than the largest Character
- * among those targets." Asked as it hits.
+ * Golden Beast (5): "While you have 6+ stacks of Battle Born, if you make an Attacking Maneuver in which all of the targets qualify for the
+ * effects of Punching Down, increase the Wound Roll by 1(T) for each Size Category you are larger than the largest Character among those
+ * targets." What it adds against these, or 0 where one of them does not qualify.
  */
-async function punchSizesAsked(attacker, attack) {
+function punchSizesWound(attacker, targets) {
   if (attacker?.system?.effects?.slots?.["wound.punchSizes"] !== true) return 0;
-  const targets = attackTargets(attack ?? {}).map(entry => fromUuidSync(entry.uuid)).filter(other => other && (other.uuid !== attacker.uuid));
-  if (!targets.length) return 0;
-  const least = punchingLeast(attacker);
-  const gaps = targets.map(other => punchGap(attacker, other));
-  if (gaps.some(gap => gap < least)) return 0;
-  const value = Math.min(...gaps) * Math.max(1, Number(attacker.system.tierOfPower) || 1);
-  if (!value) return 0;
-  return ((await askPlayerChoice(attacker, `${attacker.name}: Golden Beast`, [
-    { value: "yes", label: `+${value} on the Wound (${Math.min(...gaps)} Size Categories larger than the largest of them)` },
-    { value: "no", label: "No" }])) === "yes") ? value : 0;
+  const others = targets.filter(other => other && (other.uuid !== attacker.uuid));
+  const gaps = others.map(other => punchGap(attacker, other)), least = punchingLeast(attacker);
+  if (!gaps.length || gaps.some(gap => gap < least)) return 0;
+  return Math.max(0, Math.min(...gaps)) * Math.max(1, Number(attacker.system.tierOfPower) || 1);
+}
+
+/** An attack's Damage Category beyond Lethal as it was declared, every step it was given before any defence (the user's) - Coup de Grace (4)'s. */
+function beyondLethal(attack) {
+  return ((DAMAGE_CATEGORIES[attack?.damageCategory]?.value ?? 1) + (Number(attack?.damageCategoryShift) || 0)) > DAMAGE_CATEGORIES.lethal.value;
 }
 
 /**

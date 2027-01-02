@@ -780,7 +780,7 @@ const TABLE = [
     doc: "Your Size Category Colossal for Punching Down (chat.mjs punchGap) - Golden Beast (2), in the Raging or Superior State." },
   { key: "wound.punchSizes", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "An attack all of whose targets qualify for Punching Down: 1(T) on its Wound for each Size Category you are larger than the largest, "
-       + "asked as it hits - Golden Beast (5), with 6+ Battle Born." },
+       + "a row of the attack window (chat.mjs postAttackOffers) - Golden Beast (5), with 6+ Battle Born." },
   // The Destruction Profile's, and what goes with it.
   { key: "profile.destruction", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Access to the Destruction Profile." },
@@ -922,8 +922,8 @@ const TABLE = [
     doc: "No Life Points regained: no write raises them (combat.mjs) but a Defeat stood up from by force, or what says it ignores this "
        + "(`regainAnyway`) - Crimson Sacrifice (1)." },
   { key: "lifeOnWound.upToKiCost", phase: PHASES.CORE, kind: F, ops: ["allow"],
-    doc: "Hitting with an Attacking Maneuver: Life Points up to its Ki Point Cost asked, as much on its Wound Roll; more than 8(bT) of "
-       + "them once an Encounter, an Energy Charge too (chat.mjs lifeOnWoundAsked) - Dangerous Amplification (2)(4)." },
+    doc: "Making an Attacking Maneuver: Life Points up to its Ki Point Cost, as much on its Wound Roll; more than 8(bT) of them once an "
+       + "Encounter, an Energy Charge too - rows of the attack window (chat.mjs postAttackOffers) - Dangerous Amplification (2)(4)." },
   // Autonomous Ultra Instinct's and True Angel's Traits.
   { key: "strikeDodge.minimumNatural", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "The least Natural Result of your Strike and Dodge Rolls (chat.mjs rollSide) - Angelic Technique (3), Sharpened Instinct (3)." },
@@ -945,7 +945,7 @@ const TABLE = [
        + "still applying (use-maneuver.mjs grantedSuperProfile) - Law-Defying Battle (7)." },
   // Evil Aura's and Evil Saiyan's Traits.
   { key: "evilPoints.onWound", phase: PHASES.CORE, kind: F, ops: ["allow"],
-    doc: "Hitting with an Attacking Maneuver: up to 5(bT) Evil Points asked, as much on its Wound Roll (chat.mjs evilPointsAsked) - Power of Evil (2)." },
+    doc: "Making an Attacking Maneuver: up to 5(bT) Evil Points, as much on its Wound Roll - a row of the attack window (chat.mjs postAttackOffers) - Power of Evil (2)." },
   { key: "evilPoints.onReduction", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Hit by an Attacking Maneuver: up to 5(bT) Evil Points asked, as much Damage Reduction against it - Power of Evil (3)." },
   { key: "wound.tenthWager", phase: PHASES.CORE, kind: N, ops: ["add"],
@@ -1034,8 +1034,8 @@ const TABLE = [
        + "asked (chat.mjs rollSide) - Perfect Offense (2)." },
   // Monster Form's Traits.
   { key: "monster.highSpeedWound", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
-    doc: "An Opponent hit after moving your Boosted Speed this Combat Round, once a Round: the Wound 1/2 of your Boosted Speed, asked "
-       + "(Monstrous Ascension (4), High Speed chosen)." },
+    doc: "An attack made after moving your Boosted Speed this Combat Round, once a Round: the Wound 1/2 of your Boosted Speed, a row of the "
+       + "attack window (Monstrous Ascension (4), High Speed chosen)." },
   { key: "strike.vsLower", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "Strike Rolls where every target is below a lower Health Threshold than you (Violent Monster (2))." },
   // Super Demon's Traits.
@@ -1131,8 +1131,8 @@ const TABLE = [
     doc: "More Wound on your Signature Techniques for each step of their Damage Category as declared - Standard 1, Direct 2, Lethal 3 "
        + "(Overwhelming Strike (2), the user's)." },
   { key: "attack.beyondLethalPierce", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
-    doc: "An Attacking Maneuver whose Damage Category as declared goes beyond Lethal may ignore every target's Damage Reduction, asked, "
-       + "once a Combat Encounter (Coup de Grace (4), the user's)." },
+    doc: "An Attacking Maneuver whose Damage Category as declared goes beyond Lethal may ignore every target's Damage Reduction, a row "
+       + "of the attack window, once a Combat Encounter (Coup de Grace (4), the user's)." },
   { key: "overwhelmHeal.ki", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Life Points regained by Overwhelm spent (Suppression of Power (6)) give Ki Points too, half as many (Mutant's Resilience (1))." },
   { key: "overwhelm.endSpend", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],

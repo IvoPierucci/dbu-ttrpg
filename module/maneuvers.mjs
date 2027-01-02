@@ -1619,6 +1619,8 @@ export async function declareQuestion(actor, declared, spec) {
       const name = String(spec.title ?? "").replace(`${actor?.name} - `, "").replace(`${actor?.name}: `, "");
       declared.probe.push({ key: spec.key, kind, name, text: spec.text ?? "", tip: spec.tip ?? "", options: spec.options ?? [],
         max: Number(spec.max) || 0, none, place: spec.place ?? "effects", ...((kind === "picks") ? { count: Number(spec.count) || 2 } : {}),
+        // An amount whose most moves with what the window is answered - its Ki Point Cost (`mostOf`, paintMosts), never past `mostCap`.
+        ...(spec.mostOf ? { mostOf: spec.mostOf, mostCap: Number(spec.mostCap) || 0 } : {}),
         ...(spec.on ? { on: true } : {}), ...(spec.reprobe ? { reprobe: true } : {}),
         // Shown only while another field says so - a Called Shot's own, while it is ticked (`probeWhen`).
         ...((spec.when ?? declared.probeWhen) ? { when: spec.when ?? declared.probeWhen } : {}) });
@@ -1698,8 +1700,9 @@ export function declareRowsHtml(found = [], place = "effects") {
     const triggered = ((entry.place ?? "effects") === "effects") && !((entry.kind === "amount") && entry.when);
     const on = `<input type="checkbox" name="${field}-on"/>`;
     if (entry.kind === "amount") {
-      return `<label class="dbu-respond-option"${tip}${when}>${triggered ? on : ""}${name}<input type="number" name="${field}" value="${Number(entry.none) || 0}" min="${Number(entry.none) || 0}" max="${entry.max}"/>
-        <span class="dbu-respond-source">${text} (up to ${entry.max})</span></label>`;
+      return `<label class="dbu-respond-option"${tip}${when}>${triggered ? on : ""}${name}<input type="number" name="${field}" value="${Number(entry.none) || 0}" min="${Number(entry.none) || 0}" max="${entry.max}"${
+        entry.mostOf ? ` data-aw-most="${esc(entry.mostOf)}" data-aw-most-cap="${entry.mostCap}"` : ""}/>
+        <span class="dbu-respond-source">${text} (up to ${entry.mostOf ? `<span data-aw-most-said>${entry.max}</span>` : entry.max})</span></label>`;
     }
     if (entry.kind === "picks") {
       const select = at => `<select name="${field}-${at}"><option value="">-</option>${entry.options.map(option =>
@@ -5429,6 +5432,19 @@ function syncWhen(root) {
   for (const auto of root.querySelectorAll("[data-aw-auto]")) auto.hidden = ![...auto.querySelectorAll("[data-aw-when]")].some(row => !row.hidden);
 }
 
+/** The amounts of the attack window whose most moves with its answers (`mostOf`): each held to what it now is, and said. */
+export function paintMosts(root, mosts = {}) {
+  for (const input of root.querySelectorAll("[data-aw-most]")) {
+    const now = mosts[input.dataset.awMost];
+    if (!Number.isFinite(now)) continue;
+    const most = Math.max(0, Math.min(Math.floor(now), Number(input.dataset.awMostCap) || 0));
+    input.max = String(most);
+    if ((Number(input.value) || 0) > most) input.value = String(most);
+    const said = input.closest(".dbu-respond-option")?.querySelector("[data-aw-most-said]");
+    if (said) said.textContent = String(most);
+  }
+}
+
 /**
  * The attack window's rows for the questions asked once it is declared (use-maneuver.mjs declarationAsks): probed again as its Profile,
  * Foundation, Weapon or wager change, each answer kept where its row stays; the last probe started is the one drawn.
@@ -5473,6 +5489,7 @@ function bindAttackAsks(root, win = {}) {
       return;
     }
     paintLiveCost(root, shown?.cost?.value ?? NaN);
+    paintMosts(root, shown?.mosts ?? {});
     // Its Ki Point Cost as it will be paid (the user's, 2026-12-05: Spiritual Apprentice's 0 not shown): its real value in the brackets,
     // marked where an effect changed it, and what did on its hover beside its workings.
     const costShown = root.querySelector("[data-aw-cost]");

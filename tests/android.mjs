@@ -196,19 +196,19 @@ function dbuFiles(folder) {
     // The Wound's questions: what asks for an Opponent hit, and what making the attack is enough for - gathered and answered alike.
     const asked = async (name, struck, attack = {}) => {
       const log = [], names = ["spendCriticalEye", "spendBlasterKi", "geniusWoundKi", "burningFuryBreak", "assassinateCategory", "impalingCategory", "styleGreed", "furiousFlexAsk", "battleBornAsked",
-        "cerealianWoundFor", "monsterSpeedAsk", "punchSizesAsked", "lifeOnWoundAsked", "evilPointsAsked", "evilCategoryAsked", "beyondLethalPierce"];
-      const ask = Object.fromEntries(names.map(each => [each, async () => { log.push(each); return ["spendCriticalEye", "lifeOnWoundAsked", "beyondLethalPierce"].includes(each) ? {} : null; }]));
+        "cerealianWoundFor"];
+      const ask = Object.fromEntries(names.map(each => [each, async () => { log.push(each); return (each === "spendCriticalEye") ? {} : null; }]));
       const body = (name === "hitQuestions") ? source(CHAT, name) : source(CHAT, name).replace(/await \(await import\([^)]*\)\)\.fireMoment/, "await (async () => {})").replace("  if (!struck.length) return answer;", "  return answer;");
       await new Function(...names, "wonInDuel", "struckBy", `let askScript = null;\nconst anyoneHit = attack => !attack.nobody;\n${body}\nreturn ${name};`)(...names.map(each => ask[each]), () => true, () => [])(...((name === "hitQuestions") ? [{}, attack, struck] : [{}, attack, {}, struck, null, { marks: {} }]));
       return log.sort().join(" ");
     };
     const some = [{ uuid: "O" }];
     check("... nothing of the Damage Category for an Absolute Attack that hit nobody", [await asked("hitQuestions", [], { nobody: true }), await asked("hitQuestions", [], { nobody: true }) === await asked("answerHitNow", [], { nobody: true })],
-      ["cerealianWoundFor evilPointsAsked lifeOnWoundAsked monsterSpeedAsk punchSizesAsked", true]);
+      ["cerealianWoundFor", true]);
     check("a detonation keeps what its hit was answered with against each - Overwhelming Pressure - and nothing its recorded Wound Roll has in it",
       CHAT.includes("hitAnswer: { marks: {}, searing: false, pressure: Boolean(said.pressure), pressureMost: Boolean(said.pressureMost), unseen: Number(said.unseen) || 0 }"), true);
     check("the questions a Wound's window gathers are those it then answers, an Opponent hit or not", [await asked("hitQuestions", some) === await asked("answerHitNow", some), await asked("hitQuestions", []) === await asked("answerHitNow", []), await asked("hitQuestions", [])],
-      [true, true, "beyondLethalPierce cerealianWoundFor evilCategoryAsked evilPointsAsked lifeOnWoundAsked monsterSpeedAsk punchSizesAsked"]);
+      [true, true, "cerealianWoundFor"]);
     const fission = getTrait("spirit-fission-mark");
     check("... 1/4 (rounded up) of the Might, till the end of the turn it was used in", [fission?.script.includes("struckLoseKi(ceil(might / 4));"), compile(fission?.script ?? "x").errors.length,
       getTrait("forced-spirit-fission").script.includes("expires(spirit-fission-mark, turn);")], [true, 0, true]);

@@ -50,7 +50,7 @@ coupstrike.stacks = 0;
 coupdodge.stacks = 0;
 coupwound.stacks = 0;
 
-# (4) An Attacking Maneuver beyond Lethal as declared, once an Encounter: every target's Damage Reduction ignored - asked as its Wound is
-# rolled (the user's; chat.mjs beyondLethalPierce).
+# (4) An Attacking Maneuver beyond Lethal as declared, once an Encounter: every target's Damage Reduction ignored - a row of the
+# attack window, kept where it does not go beyond (chat.mjs postAttackOffers, beyondLethal).
 [passive, effect 4]
 allow attack.beyondLethalPierce;

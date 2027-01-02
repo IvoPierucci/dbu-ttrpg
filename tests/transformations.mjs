@@ -1456,8 +1456,8 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      UM.includes("await spendStacks(actor, costName, Number(costCount) || 1);"),
      CH.includes("...((maneuver.madeThrough && !reflecting) ? { madeThrough: maneuver.madeThrough } : {}),"),
      CH.includes("...(attack.madeThrough ? { madeThrough: attack.madeThrough } : {}) });")], [true, true, true, true]);
-  check("wired: Coup de Grace (4) asked as the Wound is rolled, every Damage Reduction ignored; Legend Realized's d6",
-    [CH.includes("Object.assign(answer.marks, await beyondLethalPierce(attacker, attack));"),
+  check("wired: Coup de Grace (4) a row of the attack window, read as the attack is made, every Damage Reduction ignored; Legend Realized's d6",
+    [CH.includes('else if (await postAsk("beyondLethal")) {') && CH.includes("made.ignoresDamageReduction = true;"),
      CH.includes("|| Boolean(attack.ignoresDamageReduction);"), CH.includes('${d6 ? ` + ${d6}d6` : ""}')], [true, true, true]);
   check("the two Maneuvers: Special, an Instant once a Round, 2 Overwhelm",
     ["coup-de-grace-strike", "mutants-resilience-counter"].map(id => (m => [m?.type, m?.special, m?.usageLimit, m?.stacksCost])(getTrait(id))),
@@ -1700,7 +1700,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("Evil of Legend (4): its own id written in", [script.includes("stopTranscended($self);")], [true]);
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("wired: Evil Points on the Wound and the Damage Reduction, spent heard; the area Clash settled; Berserk's Clash; Battle Born for Evil Points",
-    [CH.includes('const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");'), CH.includes("+ fullCounter + wiseReduction") && CH.includes('{ label: "Power of Evil", value: Number(own?.evilReduction) || 0 },'),
+    [CH.includes('woundExtra = [...woundExtra, { label: "Power of Evil (Evil Points)", value: spent }];'), CH.includes("+ fullCounter + wiseReduction") && CH.includes('{ label: "Power of Evil", value: Number(own?.evilReduction) || 0 },'),
      CH.includes('await answerFor(actor, "evil-points-spent", { spent: before - capped });'), CH.includes("await withoutJournal(() => settleWinEffects(message, clash));"),
      CH.includes("if (felt && !denied && armsUser && (armsUser.uuid !== target.uuid)) await berserkClash(target, armsUser, attack);"), CH.includes('if (then === "evil-points") {')], Array(6).fill(true));
 }
@@ -4098,9 +4098,9 @@ allow counter.free;`).program.blocks[0].requires;
   const golden = holding([ooz, go, traitItem(go, "golden-oozaru-golden-beast")]);
   golden.system.states = { ...(golden.system.states ?? {}), raging: 1 };
   const raging = holding([ooz, go, traitItem(go, "golden-oozaru-golden-beast")]);
-  check("Golden Beast (2): Colossal for Punching Down only in the Raging or Superior State; (5) wired, asked as it hits",
+  check("Golden Beast (2): Colossal for Punching Down only in the Raging or Superior State; (5) wired, worked out as the Wound is rolled",
     [golden.system.effects.slots["punchingDown.asColossal"] ?? false, CH.includes("+ colossalSteps(attacker)"),
-     CH.includes("const sizeWound = await punchSizesAsked(attacker, attack);")], [false, true, true]);
+     CH.includes("const sizeWound = attack.punchSizes ? punchSizesWound(attacker,")], [false, true, true]);
 }
 
 // --- Superior Super Saiyan: a Variant of Super Saiyan 1, and Multiple per Stage ---------------------------------------------------

@@ -7675,14 +7675,16 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         ({ maneuver: made, declared: answered } = allOut);
       }
       const due = listed + wagerPaidInKi(answered);
+      // Its Ki Point Cost alone, as the card keeps it (kiCostPaid): what Dangerous Amplification (2) may spend up to.
+      const ownCost = Math.max(0, listed - (Number(answered.kiSpent) || 0));
       const shown = attackPreview(actor, await previewAttack(actor, made, lifeOnIt ? { ...answered, kiWager: (Number(answered.kiWager) || 0) + lifeOnIt } : answered,
-        { target: targetActor, answers: state.answers ?? {}, held }));
+        { target: targetActor, answers: state.answers ?? {}, held, kiCost: ownCost }));
       // What stops it being made as answered (the user's, 2026-12-05) - its price with the Modifiers' Ki as useManeuverOnce checks it
       // (priceShort), a wager in Life or Divine Ki (lifeWagerProblem): the window holds Declare and says why.
       const short = priceShort(actor, made, answered, due + modifiersKi);
       const capacityPart = costCapacityOf(actor, made, answered, due);
       const blocked = short ? `${actor.name} cannot pay for ${made.name}: ${short}.` : (lifeWagerProblem(actor, answered, capacityPart) ?? "");
-      return { ...shown, allOut: allOut?.wager ?? null, cost: { value: listed, notes }, ...(blocked ? { blocked } : {}) };
+      return { ...shown, allOut: allOut?.wager ?? null, cost: { value: listed, notes }, mosts: { kiCost: ownCost }, ...(blocked ? { blocked } : {}) };
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);
@@ -7762,7 +7764,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const { postAttackOffers } = await import("./chat.mjs");
       const everyone = [targetActor, ...Array.from(game.user?.targets ?? []).map(token => token.actor)]
         .filter((who, at, all) => who && (all.findIndex(other => other?.uuid === who.uuid) === at));
-      const context = { everyone, foundation: draft.foundation, damageAttribute: draft.damageAttribute ?? null };
+      const context = { everyone, foundation: draft.foundation, damageAttribute: draft.damageAttribute ?? null,
+        kiCost: Math.max(0, price - control.discount - apartFromKiCost(draft)) };
       const plain = await postAttackOffers(actor, maneuver, { ...context, modifiers: [] });
       const { declareQuestion } = await import("./maneuvers.mjs");
       for (const offer of plain) await declareQuestion(actor, draft, offer);

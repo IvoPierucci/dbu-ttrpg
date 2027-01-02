@@ -44,7 +44,7 @@ if (stacksAtLeast(4, "battlebornstrike", "battleborndodge", "battlebornwound")) 
 allow favored.elementalFire;
 
 # (5) With 6+ stacks of Battle Born, an attack whose targets all qualify for Punching Down: 1(T) on its Wound for each Size Category you are
-# larger than the largest of them - asked as it hits (chat.mjs punchSizesAsked).
+# larger than the largest of them - a row of the attack window (chat.mjs punchSizesWound).
 [passive, effect 5]
 if (stacksAtLeast(6, "battlebornstrike", "battleborndodge", "battlebornwound")) {
     allow wound.punchSizes;

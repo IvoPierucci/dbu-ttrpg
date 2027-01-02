@@ -32,7 +32,7 @@ if (!originalFullyMastered) {
 evilpoints.max += 3(bT);
 
 # (5) 5(bT) Evil Points on the Wound Roll through Power of Evil (2): the Damage Category 1 higher, asked with them, once a Round (chat.mjs
-# evilCategoryAsked). (6) 5(bT) through Power of Evil (3): 1 lower for you, taken with them, once a Round (applyHitSpends).
+# postAttackOffers). (6) 5(bT) through Power of Evil (3): 1 lower for you, taken with them, once a Round (applyHitSpends).
 [passive, effect 5]
 allow evilPoints.woundCategory;
 

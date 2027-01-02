@@ -453,11 +453,11 @@ const basic = M.getManeuver("basic-attack");
   check("one list of offers, read by postAttack and probed by the window; each asked through declareQuestion",
     [CHAT.includes("export async function postAttackOffers(actor, maneuver, { reflecting = null, everyone = [], foundation = \"\", modifiers = [],"),
      CHAT.includes("const postAsk = async key => (postOffers.has(key) ? declareQuestion(actor, { windowPicks }, postOffers.get(key)) : false);"),
-     ...["combatMode", "suitCharge", "gambit", "nekoWound", "neoGreater", "oniCharges", "beatdown", "arcosianShift", "feast", "scaldingLife", "pierceQuarter",
+     ...["combatMode", "suitCharge", "gambit", "nekoWound", "neoGreater", "oniCharges", "beatdown", "arcosianShift", "feast", "scaldingLife", "amplifyLife", "amplifyCharge", "evilPoints", "evilCategory", "monsterSpeed", "punchSizes", "beyondLethal", "pierceQuarter",
        "bioBerserker", "zoonerCalled", "mindsetCalled"].map(key => CHAT.includes(`postAsk("${key}")`)),
      USE.includes("for (const offer of plain) await declareQuestion(actor, draft, offer);"),
      USE.includes("if (!known.has(offer.key)) await declareQuestion(actor, draft, { ...offer, when: `awModifier~${calledBox.id}` });")],
-    Array(18).fill(true));
+    Array(25).fill(true));
   const between = CHAT.slice(CHAT.indexOf("export async function postAttack(actor, target, maneuver,"),
     CHAT.indexOf("const clawed = reflecting ? null : actor.getFlag?.(SCOPE, \"clawsTarget\");"));
   check("none of them opens its own window there any more - but Minion Army's, the Master's", (between.match(/DialogV2\.confirm|askPlayerAmount\(/g) ?? []).length, 0);
@@ -536,8 +536,8 @@ const basic = M.getManeuver("basic-attack");
     const CHAT = read("module", "chat.mjs");
     check("the cost paid: as recorded, else worked out; Dangerous Amplification's limit; the card's own with Genki's and Blazing God's wagers left in",
       [CH.attackKiCost({ kiCostPaid: 40, kiWager: 90, paid: { ki: 60 } }), CH.attackKiCost({ kiWager: 20, paid: { ki: 60 } }),
-       CHAT.includes("const most = Math.max(0, Math.min(attackKiCost(attack), Number(actor.system.life?.value) || 0));"),
-       CHAT.includes("- (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife }) - (Number(finalChanceLife) || 0)))) } : {}),"),
+       CHAT.includes("const most = Math.floor(Math.min(Number(kiCost) || 0, life));") && CHAT.includes("damageAttribute, kiCost: kiCostPaid ?? 0,"),
+       CHAT.includes("- (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife }) - (Number(finalChanceLife) || 0)))) : null;") && CHAT.includes("...((kiCostPaid !== null) ? { kiCostPaid } : {}),"),
        CHAT.includes("...(reflecting ? {} : { baseKiCost: unreducedKiCost(maneuver, { profile, foundation, advantages, weapon, appliedProfiles,"),
        read("module", "use-maneuver.mjs").includes('name="transformed"${inAFormOrTranscended(actor) ? " checked" : ""}/>')], [40, 40, true, true, true, true]);
   }
@@ -1465,7 +1465,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const MAN = read("module", "maneuvers.mjs");
   check("priced as useManeuverOnce: Energy Control, then Spiritual Apprentice (its row's answer, on the stand-in) - the wager apart",
     [USE.includes("const free = await askSpiritualApprentice(rehearsalActor(actor), made, answered, price);"),
-     USE.includes("return { ...shown, allOut: allOut?.wager ?? null, cost: { value: listed, notes }, ...(blocked ? { blocked } : {}) };")], [true, true]);
+     USE.includes("return { ...shown, allOut: allOut?.wager ?? null, cost: { value: listed, notes }, mosts: { kiCost: ownCost }, ...(blocked ? { blocked } : {}) };")], [true, true]);
   check("shown in the Ki Point Cost's brackets, marked, its reasons on its hover",
     [MAN.includes("costShown.dataset.value = String(shown.cost.value);"),
      MAN.includes('costShown.classList.toggle("dbu-aw-cost-changed", shown.cost.notes.length > 0);'),
@@ -2259,14 +2259,70 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
       [await shown({ "scaldingLife-on": true, scaldingLife: "9" }), await shown({ "scaldingLife-on": true, scaldingLife: "50" }),
        await shown({ "scaldingLife-on": false, scaldingLife: "9" })], [[9], [20], []]);
   }
-  const asHits = SRC.slice(SRC.indexOf("async function lifeOnWoundAsked("), SRC.indexOf("async function lifeOnWoundAsked(") + 2500);
-  check("... paid as the attack is made, and not asked again as it hits",
-    [SRC.includes("await payOwnLife(actor, spent, { [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });"), asHits.includes("upToSurgency")], [true, false]);
+  check("... paid as the attack is made", SRC.includes("await payOwnLife(actor, spent, { [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });"), true);
+  // "If it does not say on hit, it is the attack window's" (the owner's, 2027-01-02): what says "when you make (use) an Attacking Maneuver".
+  const MADE = ["amplifyLife", "amplifyCharge", "evilPoints", "evilCategory", "punchSizes", "monsterSpeed", "beyondLethal"];
+  const maker = (slots, { flags = {}, system = {} } = {}) => Object.assign(Object.create(parent), { uuid: "AB", getFlag: (scope, key) => flags[key],
+    system: Object.assign(Object.create(model), { baseTierOfPower: 2, tierOfPower: 2, life: { value: 60, max: 60, min: 0 }, size: { steps: 0, key: "medium" },
+      speed: { boosted: 13 }, resources: {}, effects: { slots } }, system) });
+  const small = { uuid: "OP", system: { size: { steps: -3, key: "tiny" } }, getFlag: () => undefined };
+  const made = async (who, { everyone = [small], maneuver = {}, kiCost = 20 } = {}) => (await CHA.postAttackOffers(who, { attacking: true, ...maneuver },
+    { everyone, foundation: "physical", kiCost })).filter(offer => MADE.includes(offer.key));
+  const brief = list => list.map(offer => [offer.key, offer.max ?? null, offer.when ?? ""]);
+  const doping = { "lifeOnWound.upToKiCost": true };
+  check("Dangerous Amplification (2): up to the Ki Point Cost, or the Life left; (4) under it past 8(bT), once an Encounter; nothing for a free attack",
+    [brief(await made(maker(doping))), brief(await made(maker(doping, { system: { life: { value: 9, max: 60, min: 0 } } }))),
+     brief(await made(maker(doping, { flags: { amplifiedChargeEncounter: "none" } }))), brief(await made(maker(doping), { kiCost: 0 }))],
+    [[["amplifyLife", 20, ""], ["amplifyCharge", null, "ask-amplifyLife-on&ask-amplifyLife>=17"]], [["amplifyLife", 9, ""]], [["amplifyLife", 20, ""]], []]);
+  const wicked = { "evilPoints.onWound": true, "evilPoints.woundCategory": true };
+  const points = stacks => ({ resources: { evilpoints: { stacks } } });
+  check("Power of Evil (2): up to 5(bT) Evil Points; Controlled Dark Ki (5) under it from 5(bT), once a Round; none held, none",
+    [brief(await made(maker(wicked, { system: points(14) }))), brief(await made(maker(wicked, { system: points(6) }))),
+     brief(await made(maker(wicked, { system: points(14), flags: { evilCategoryRound: "none:0" } }))), brief(await made(maker(wicked)))],
+    [[["evilPoints", 10, ""], ["evilCategory", null, "ask-evilPoints-on&ask-evilPoints>=10"]], [["evilPoints", 6, ""]], [["evilPoints", 10, ""]], []]);
+  const big = { "wound.punchSizes": true };
+  const equal = { ...small, uuid: "EQ", system: { size: { steps: 0, key: "medium" } } };
+  check("Golden Beast (5): every one aimed at small enough - not where one is not, nor with nobody",
+    [brief(await made(maker(big))), brief(await made(maker(big), { everyone: [small, equal] })), brief(await made(maker(big), { everyone: [] }))], [[["punchSizes", null, ""]], [], []]);
+  const swift = { "monster.highSpeedWound": true };
+  check("Monstrous Ascension (4): moved the Boosted Speed this Round, once a Round - half of it",
+    [(await made(maker(swift, { flags: { boostedRound: "none:0" } }))).map(offer => offer.half), await made(maker(swift)),
+     await made(maker(swift, { flags: { boostedRound: "none:0", monsterSpeedRound: "none:0" } }))], [[6], [], []]);
+  const grace = { "attack.beyondLethalPierce": true };
+  check("Coup de Grace (4): a box till it is used this Encounter; none of them on a Power Duel's card",
+    [brief(await made(maker(grace))), await made(maker(grace, { flags: { beyondLethalEncounter: "none" } })),
+     await made(maker({ ...doping, ...wicked, ...big, ...swift, ...grace }, { system: points(14), flags: { boostedRound: "none:0" } }), { maneuver: { id: "power-duel" } })],
+    [[["beyondLethal", null, ""]], [], []]);
+  {
+    const shown = async (who, answers, kiCost = 20) => { const it = await CHA.previewAttack(who, M.getManeuver("basic-attack"), { profile: "simple", foundation: "physical", advantages: [] },
+      { target: small, answers, kiCost }); return [(it.woundExtra ?? []).map(part => part.value), it.energyCharges, it.damageCategoryShift, Boolean(it.punchSizes)]; };
+    const plain = (await shown(maker({}), {}))[2];
+    check("... on the preliminary Wound: the Life spent and its Energy Charge only past 8(bT); the Evil Points and their Category only at 5(bT); the sizes",
+      [await shown(maker(doping), { "amplifyLife-on": true, amplifyLife: "17", amplifyCharge: true }), await shown(maker(doping), { "amplifyLife-on": true, amplifyLife: "16", amplifyCharge: true }),
+       await shown(maker(doping), { "amplifyLife-on": true, amplifyLife: "17", amplifyCharge: true }, 8),
+       await shown(maker(wicked, { system: points(14) }), { "evilPoints-on": true, evilPoints: "10", evilCategory: true }),
+       await shown(maker(wicked, { system: points(14) }), { "evilPoints-on": true, evilPoints: "9", evilCategory: true }), await shown(maker(big), { punchSizes: true })],
+      [[[17], 1, plain, false], [[16], 0, plain, false], [[8], 0, plain, false], [[10], 0, plain + 1, false], [[9], 0, plain, false], [[], 0, plain, true]]);
+  }
+  {
+    // The most that moves with the cost: held to what it now is, never past the Life Points left.
+    const said = { textContent: "20" };
+    const input = { dataset: { awMost: "kiCost", awMostCap: "15" }, max: "20", value: "12", closest: () => ({ querySelector: () => said }) };
+    const root = { querySelectorAll: () => [input] };
+    M.paintMosts(root, { kiCost: 9 });
+    const lowered = [input.max, input.value, said.textContent];
+    M.paintMosts(root, { kiCost: 40 });
+    const capped = [input.max, input.value, said.textContent];
+    M.paintMosts(root, {});
+    check("... its most follows the Ki Point Cost as the window is answered", [lowered, capped, input.max], [["9", "9", "9"], ["15", "9", "15"], "15"]);
+    check("... drawn with it", M.declareRowsHtml([{ key: "amplifyLife", kind: "amount", name: "DA", text: "Life", max: 20, mostOf: "kiCost", mostCap: 60 }])
+      .includes('max="20" data-aw-most="kiCost" data-aw-most-cap="60"/>'), true);
+  }
   // And the Wound's: in its "Spend on this roll" section with the rest (hitQuestions), answered from there (answerHit, askScript).
   const gathered = SRC.slice(SRC.indexOf("async function hitQuestions("), SRC.indexOf("/** A question's name, its asker's own name"));
-  check("the Wound's section gathers Monstrous Ascension, Battle Born, Golden Beast, Dangerous Amplification, Evil Points, Coup de Grace",
-    ["monsterSpeedAsk(attacker)", "battleBornAsked(attacker, \"battleBorn.wound\"", "punchSizesAsked(attacker, attack)", "lifeOnWoundAsked(attacker, attack)",
-     "evilPointsAsked(attacker, \"evilPoints.onWound\"", "beyondLethalPierce(attacker, attack)"].map(call => gathered.includes(call)), Array(6).fill(true));
+  check("the Wound's section gathers what says \"if you hit\" or reads the Strike - and nothing that says \"when you make\"",
+    ["battleBornAsked(attacker, \"battleBorn.wound\"", "cerealianWoundFor(attacker, attack)", "spendCriticalEye(attacker, attack)", "lifeOnWound", "evilPoints",
+     "punchSizes", "beyondLethal", "monsterSpeed"].map(call => gathered.includes(call)), [true, true, true, false, false, false, false, false]);
 }
 
 // --- Shapeshift's window (the user's, 2026-12-11) ---------------------------------------------------------------------------------

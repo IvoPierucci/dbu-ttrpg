@@ -756,8 +756,10 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **The Maneuver counts as used** - for every effect and its 1/Round limits - **once its Strike is rolled and the defence too.**
   The assistant's reading, not contradicted: its Ki and Actions are still paid as it is declared; only the count of its use waits
   (an attack put away before the Strike was never used).
-- **"If you target an Opponent with an Attacking Maneuver" is answered as the attack is made**, not as it hits (the owner's, 2027-01-02, of Scalding
-  Assault (6)): a row of the attack window, what it costs spent whether it hits or not.
+- **An effect on your own attack that does not say "if you hit" is the attack window's** (the owner's, 2027-01-02): "if you target", "when you make
+  (use) an Attacking Maneuver" - a row of it, what it costs spent whether it hits or not. So Scalding Assault (6), Dangerous Amplification (2)(4),
+  Power of Evil (2), Controlled Dark Ki (5), Golden Beast (5), Monstrous Ascension (4), Coup de Grace (4). It takes the place of 2026-12-11's, which
+  had them in the Wound's window. What reads the Strike (Cerealian Genes (3)'s Critical Result) still waits for it.
 - **Ascended Signature is a box in the Options** (the owner's, 2026-12-04), never a window of its own. **Unticked - as a Super -
   where it is passive** (the Technique's own Advantage); **ticked to begin with where it was applied for this use** - an option
   picked (Earthling-Raised, Quick to Master, Quick Thinking) or a [Triggered] effect taken: **Violent Monster (7) and Legacy of the

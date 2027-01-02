@@ -11,7 +11,7 @@ that have worked, with the steps people tend to miss.
    `traits/talents/`, a Racial Trait from `traits/races/<race>/`, a Transformation from `traits/transformations/`.
 3. **Write the script** effect by effect. Mark each block with its printed number:
    `[passive, effect 2]` or `[triggered/power, 1/round, effect 5]`. Put a comment above it saying what it does. Where
-   code does part of it, say where (`# (3) ... (chat.mjs lifeOnWoundAsked)`). Where nothing does, say why it is
+   code does part of it, say where (`# (3) ... (chat.mjs postAttackOffers)`). Where nothing does, say why it is
    "the table's".
    The sheet reads the text too (`racial.mjs` `racialTraitLines(item, live)`): keep each effect's "(N)-[keywords]:" as printed and
    give its blocks that `effect N` - that is how its uses left and its Automatic are shown in the right line. Amounts written as

@@ -17,8 +17,8 @@ text: >
 [passive, effect 1]
 surgency *= 0.5;
 
-# (2) Hitting with an Attacking Maneuver: Life Points up to its Ki Point Cost on its Wound, asked; (4) more than 8(bT) of them, once an
-# Encounter, an Energy Charge too (chat.mjs lifeOnWoundAsked).
+# (2) Making an Attacking Maneuver, hit or miss: Life Points up to its Ki Point Cost on its Wound, a row of the attack window; (4) more than
+# 8(bT) of them, once an Encounter, an Energy Charge too (chat.mjs postAttackOffers).
 [passive, effect 2]
 allow lifeOnWound.upToKiCost;
 
