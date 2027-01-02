@@ -365,8 +365,8 @@ const TABLE = [
     doc: "Added to the Wound against each one hit suffering from the Obscured Environmental Quality's effects (Scalding Assault (3)'s; "
        + "chat.mjs)." },
   { key: "lifeOnWound.upToSurgency", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
-    doc: "Once a Round, at an attack: Life Points up to your Surgency spent on its Wound Roll, asked (Scalding Assault (6)'s; chat.mjs "
-       + "lifeOnWoundAsked)." },
+    doc: "Once a Round, an attack made at an Opponent: Life Points up to your Surgency spent on its Wound Roll, a row of the attack window "
+       + "(Scalding Assault (6)'s; chat.mjs postAttackOffers)." },
   { key: "wager.anyFromLife", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Any Ki Wager may be paid in Life Points, out of Capacity as Ki would be (Simmering Temper (4)'s; maneuvers.mjs)." },
   { key: "wound.vsOblivious", phase: PHASES.CORE, kind: N, ops: NUMERIC,

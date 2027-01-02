@@ -47,8 +47,8 @@ life.value += surgency;
 [triggered/state/raging, 1/round, effect 5]
 life.value += surgency;
 
-# (6) In the Raging State's 2nd Level or higher, once a Round: Life Points up to your Surgency on an attack's Wound Roll, asked as it is
-# rolled (chat.mjs lifeOnWoundAsked).
+# (6) In the Raging State's 2nd Level or higher, once a Round: Life Points up to your Surgency on an attack's Wound Roll, a row of the
+# attack window: spent as it is made at an Opponent, hit or miss (the owner's, 2027-01-02; chat.mjs postAttackOffers).
 [passive, effect 6]
 if (states.raging >= 2) {
     allow lifeOnWound.upToSurgency;

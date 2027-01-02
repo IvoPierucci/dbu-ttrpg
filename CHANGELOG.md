@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Scalding Assault (6)** (Boiling Rage): its Life Points are a row of the attack window, spent as the attack is made at an Opponent - hit or miss. It was asked only once it hit.
+
 ## 0.3.91
 
 - **A Duel Clash's Critical Target**: what your effects take off a Wound Roll's (Savior from Heaven, Feral Fist, Bruising Wound...) counts there too, as the Duel's rules say - only the Profile's did. And its

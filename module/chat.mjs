@@ -36703,7 +36703,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
  * What postAttack asks once an attack is made, each where it is offered now - one list, read by postAttack itself and probed by the attack
  * window (the user's, 2026-12-03; use-maneuver.mjs probeAsks), so the two never disagree. Each a declareQuestion spec: Combat Mode (2),
  * Reinforced Suit (4), Multi-Type Gambit (2), Neko Majin-Raised (3), Neo-Tuffle-Raised (3), Oni-Raised (3), Bureaucratic Beatdown (3),
- * Arcosian-Raised (2), Feast (3), Mimicry of Penetrating Fangs (2), Bio-Berserker (7), Zooner-Raised (3), Shooting Mindset (3); and the
+ * Arcosian-Raised (2), Feast (3), Scalding Assault (6), Mimicry of Penetrating Fangs (2), Bio-Berserker (7), Zooner-Raised (3), Shooting Mindset (3); and the
  * Absolute Attack's - Size Matters (2), Hefty Muscle (2), Wild Swings (2) (the user's, 2026-12-11: a box in Effects, not a window apart);
  * Blaster Master (2), and (3) with Magic Master (3) and Supreme Fist (3); Stealth Strike (2), Surprise Tactics (2) (the same, asked of
  * "other effects in the same situation").
@@ -36757,6 +36757,16 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
     // The last ones too (the owner's: Life Points an effect has you spend may be the last, and Defeat you).
     const most = Math.min(3 * Math.max(1, Number(actor.system.baseTierOfPower) || 1), lifeToDefeat(actor));
     if (most) offers.push({ key: "feast", slot: "feast.lifeWound", kind: "amount", max: most, title: `${actor.name}: Feast`, text: "Life Points - twice as much on the Wound" });
+  }
+  // Scalding Assault (6): "If you target an Opponent with an Attacking Maneuver" - so paid as it is made, hit or miss (the owner's, 2027-01-02).
+  // Not a Power Duel's card: its Wound Roll is the Might and the Ki Wagers, set already.
+  if ((slots["lifeOnWound.upToSurgency"] === true) && (maneuver.id !== "power-duel") && (flag("scaldingLifeRound") !== roundKey())
+    && everyone.some(who => who && (who.uuid !== actor.uuid) && areOpponents(who, actor))) {
+    const most = Math.floor(Math.min(Math.max(0, Number(actor.system.surgency) || 0), lifeToDefeat(actor)));
+    if (most > 0) {
+      offers.push({ key: "scaldingLife", slot: "lifeOnWound.upToSurgency", kind: "amount", max: most, title: `${actor.name}: Scalding Assault`,
+        tip: "Once a Round. Spent whether it hits or not.", text: "Life Points - as much on the Wound" });
+    }
   }
   if ((slots["pseudoFangs.pierce"] === true) && (flag("pseudoFangsRound") !== roundKey()) && atOpponent) {
     offers.push({ key: "pierceQuarter", slot: "pseudoFangs.pierce", title: `${actor.name} - Mimicry of Penetrating Fangs`, tip: "Once a Round",
@@ -37053,6 +37063,14 @@ export async function postAttack(actor, target, maneuver,
     if (lost > 0) {
       const { taken } = await reduceLifePoints(actor, lost, { reason: "Feast", own: true });
       if (taken) woundExtra = [...woundExtra, { label: "Feast", written: `+${2 * taken}`, value: 2 * taken }];
+    }
+  }
+  // Scalding Assault (6): Life Points up to your Surgency, as much on its Wound Roll - once a Round.
+  if (postOffers.has("scaldingLife")) {
+    const spent = Math.min(postOffers.get("scaldingLife").max, Number(await postAsk("scaldingLife")) || 0);
+    if (spent > 0) {
+      await payOwnLife(actor, spent, { [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });
+      woundExtra = [...woundExtra, { label: "Scalding Assault (Life Points)", value: spent }];
     }
   }
   // Fangs' Savage: "Increase the Wound Roll of your Bite Attack Maneuver by 2(T)."
@@ -39746,6 +39764,10 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
     const lost = Math.floor(Math.min(offers.get("feast").max, Number(await asked("feast")) || 0));
     if (lost > 0) woundExtra.push({ label: "Feast", written: `+${2 * lost}`, value: 2 * lost });
   }
+  if (offers.has("scaldingLife")) {
+    const spent = Math.floor(Math.min(offers.get("scaldingLife").max, Number(await asked("scaldingLife")) || 0));
+    if (spent > 0) woundExtra.push({ label: "Scalding Assault (Life Points)", value: spent });
+  }
   if ((maneuver.id === "bite-attack") && (slots["fangs.savage"] === true)) woundExtra.push({ label: "Savage (Fangs)", written: "+2(T)", value: 2 * tier });
   if ((foundation === "physical") && advantages.includes("charging-assault") && (slots["impaling.wound"] === true)) {
     woundExtra.push({ label: "Impaling Horn", written: "+2(T)", value: 2 * tier });
@@ -41816,7 +41838,6 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
   // Dangerous Amplification (2)(4): Life Points on the Wound, asked - and an Energy Charge for more than 8(bT), once an Encounter.
   const lifeWound = await lifeOnWoundAsked(attacker, attack);
   if (lifeWound.spent) answer.marks.lifeWound = lifeWound.spent;
-  if (lifeWound.label) answer.marks.lifeWoundLabel = lifeWound.label;
   if (lifeWound.charge) answer.marks.lifeCharge = true;
   // Power of Evil (2): Evil Points on the Wound, asked.
   const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");
@@ -42438,7 +42459,7 @@ function twoWorldsWoundParts(attacker, attack) {
   // Full Power of the Super Saiyan (4), taken as the hit landed.
   if (attack.battleBornWound) parts.push({ label: "Full Power of the Super Saiyan (Battle Born)", value: Number(attack.battleBornWound) || 0 });
   if (attack.evilWound) parts.push({ label: "Power of Evil (Evil Points)", value: Number(attack.evilWound) || 0 });
-  if (attack.lifeWound) parts.push({ label: attack.lifeWoundLabel || "Dangerous Amplification (Life Points)", value: Number(attack.lifeWound) || 0 });
+  if (attack.lifeWound) parts.push({ label: "Dangerous Amplification (Life Points)", value: Number(attack.lifeWound) || 0 });
   if (attack.momentWound?.value) parts.push({ label: attack.momentWound.source || "On this attack", value: Number(attack.momentWound.value) || 0 });
   parts.push(...alreadyLethalParts(attack));
   if (attack.sizeWound) parts.push({ label: "Golden Beast (Size Categories larger)", value: Number(attack.sizeWound) || 0 });
@@ -52463,18 +52484,6 @@ async function absoluteIgnoreTaken(message, target) {
  */
 async function lifeOnWoundAsked(actor, attack) {
   const none = { spent: 0, charge: false };
-  // Scalding Assault (6): "you may spend Life Points up to your Surgency to increase the Wound Roll of that Attacking Maneuver by an equal
-  // amount" - once a Round; in the Raging State's 2nd Level or higher, its script's.
-  if ((actor?.system?.effects?.slots?.["lifeOnWound.upToKiCost"] !== true) && (actor?.system?.effects?.slots?.["lifeOnWound.upToSurgency"] === true)
-    && (actor.getFlag?.(SCOPE, "scaldingLifeRound") !== roundKey())) {
-    const most = Math.max(0, Math.min(Number(actor.system.surgency) || 0, Number(actor.system.life?.value) || 0));
-    if (!most) return none;
-    const spent = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Scalding Assault`, most,
-      "Life Points on the Wound Roll", { note: `Up to your Surgency [${most}] - once a Round` })) || 0));
-    if (!spent) return none;
-    await payOwnLife(actor, spent, { [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });
-    return { spent, charge: false, label: "Scalding Assault (Life Points)" };
-  }
   if (actor?.system?.effects?.slots?.["lifeOnWound.upToKiCost"] !== true) return none;
   const most = Math.max(0, Math.min(attackKiCost(attack), Number(actor.system.life?.value) || 0));
   if (!most) return none;

@@ -453,11 +453,11 @@ const basic = M.getManeuver("basic-attack");
   check("one list of offers, read by postAttack and probed by the window; each asked through declareQuestion",
     [CHAT.includes("export async function postAttackOffers(actor, maneuver, { reflecting = null, everyone = [], foundation = \"\", modifiers = [],"),
      CHAT.includes("const postAsk = async key => (postOffers.has(key) ? declareQuestion(actor, { windowPicks }, postOffers.get(key)) : false);"),
-     ...["combatMode", "suitCharge", "gambit", "nekoWound", "neoGreater", "oniCharges", "beatdown", "arcosianShift", "feast", "pierceQuarter",
+     ...["combatMode", "suitCharge", "gambit", "nekoWound", "neoGreater", "oniCharges", "beatdown", "arcosianShift", "feast", "scaldingLife", "pierceQuarter",
        "bioBerserker", "zoonerCalled", "mindsetCalled"].map(key => CHAT.includes(`postAsk("${key}")`)),
      USE.includes("for (const offer of plain) await declareQuestion(actor, draft, offer);"),
      USE.includes("if (!known.has(offer.key)) await declareQuestion(actor, draft, { ...offer, when: `awModifier~${calledBox.id}` });")],
-    Array(17).fill(true));
+    Array(18).fill(true));
   const between = CHAT.slice(CHAT.indexOf("export async function postAttack(actor, target, maneuver,"),
     CHAT.indexOf("const clawed = reflecting ? null : actor.getFlag?.(SCOPE, \"clawsTarget\");"));
   check("none of them opens its own window there any more - but Minion Army's, the Master's", (between.match(/DialogV2\.confirm|askPlayerAmount\(/g) ?? []).length, 0);
@@ -2238,6 +2238,30 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
     [await offered(chooser(blasting), "energy"), await offered(chooser(blasting), "magic"), await offered(chooser(blasting), "physical"),
      await offered(chooser(blasting, { blasterRound: "none:0", blasterEncounter: "none" }), "energy")],
     [["blasterChoice", "categoryUp"], ["categoryUp"], [], []]);
+  // Scalding Assault (6): "If you target an Opponent" - a number in the attack window, up to the Surgency or the Life left; no more asked as it hits.
+  const scalding = async ({ everyone = [{ uuid: "OP", system: {} }], life = 30, flags = {}, maneuver = {}, extra = {}, slots = { "lifeOnWound.upToSurgency": true } } = {}) => {
+    const who = chooser(slots, flags);
+    Object.assign(who.system, { surgency: 20, life: { value: life, min: 0 } });
+    return (await CHA.postAttackOffers(who, { attacking: true, ...maneuver }, { everyone, foundation: "physical", ...extra }))
+      .filter(offer => offer.key === "scaldingLife").map(offer => [offer.kind, offer.max]);
+  };
+  check("Scalding Assault (6): offered at an Opponent, up to the Surgency, or the Life Points left",
+    [await scalding(), await scalding({ life: 12 })], [[["amount", 20]], [["amount", 12]]]);
+  check("... not with nobody or only yourself aimed at, used this Round, below the Raging State's 2nd Level (no Slot), on a Power Duel's card, nor reflecting",
+    [await scalding({ everyone: [] }), await scalding({ everyone: [{ uuid: "AB", system: {} }] }), await scalding({ flags: { scaldingLifeRound: "none:0" } }),
+     await scalding({ slots: {} }), await scalding({ maneuver: { id: "power-duel" } }), await scalding({ extra: { reflecting: {} } })], [[], [], [], [], [], []]);
+  {
+    const who = Object.assign(Object.create(parent), { uuid: "AB", system: Object.assign(Object.create(model), { surgency: 20, life: { value: 30, max: 30, min: 0 },
+      effects: { slots: { "lifeOnWound.upToSurgency": true } } }), getFlag: () => undefined });
+    const shown = async answers => (await CHA.previewAttack(who, M.getManeuver("basic-attack"), { profile: "simple", foundation: "physical", advantages: [] },
+      { target: { uuid: "OP", system: {}, getFlag: () => undefined }, answers })).woundExtra?.filter(part => /Scalding/.test(part.label)).map(part => part.value);
+    check("... its Life Points on the window's preliminary Wound, held to the most; its box unticked, none",
+      [await shown({ "scaldingLife-on": true, scaldingLife: "9" }), await shown({ "scaldingLife-on": true, scaldingLife: "50" }),
+       await shown({ "scaldingLife-on": false, scaldingLife: "9" })], [[9], [20], []]);
+  }
+  const asHits = SRC.slice(SRC.indexOf("async function lifeOnWoundAsked("), SRC.indexOf("async function lifeOnWoundAsked(") + 2500);
+  check("... paid as the attack is made, and not asked again as it hits",
+    [SRC.includes("await payOwnLife(actor, spent, { [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });"), asHits.includes("upToSurgency")], [true, false]);
   // And the Wound's: in its "Spend on this roll" section with the rest (hitQuestions), answered from there (answerHit, askScript).
   const gathered = SRC.slice(SRC.indexOf("async function hitQuestions("), SRC.indexOf("/** A question's name, its asker's own name"));
   check("the Wound's section gathers Monstrous Ascension, Battle Born, Golden Beast, Dangerous Amplification, Evil Points, Coup de Grace",

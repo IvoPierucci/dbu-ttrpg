@@ -756,6 +756,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **The Maneuver counts as used** - for every effect and its 1/Round limits - **once its Strike is rolled and the defence too.**
   The assistant's reading, not contradicted: its Ki and Actions are still paid as it is declared; only the count of its use waits
   (an attack put away before the Strike was never used).
+- **"If you target an Opponent with an Attacking Maneuver" is answered as the attack is made**, not as it hits (the owner's, 2027-01-02, of Scalding
+  Assault (6)): a row of the attack window, what it costs spent whether it hits or not.
 - **Ascended Signature is a box in the Options** (the owner's, 2026-12-04), never a window of its own. **Unticked - as a Super -
   where it is passive** (the Technique's own Advantage); **ticked to begin with where it was applied for this use** - an option
   picked (Earthling-Raised, Quick to Master, Quick Thinking) or a [Triggered] effect taken: **Violent Monster (7) and Legacy of the

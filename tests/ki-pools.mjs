@@ -132,7 +132,7 @@ check("an amount asked: the label on its own line, the number never squeezed, it
   [CH.includes('<div class="dbu-amount"><p class="dbu-amount-label">${escape(label)}</p>'),
    CH.includes('<input type="number" class="dbu-amount-input" name="amount" min="0" max="${max}" step="1" value="${max}" autofocus/>'),
    read("styles", "dbu-ttrpg.css").includes(".application.dbu-dialog .dbu-amount-input { flex: 0 0 72px; width: 72px; min-width: 72px;"),
-   CH.includes('"Life Points on the Wound Roll", { note: `Up to your Surgency [${most}] - once a Round` })')], [true, true, true, true]);
+   CH.includes('tip: "Once a Round. Spent whether it hits or not.", text: "Life Points - as much on the Wound" });')], [true, true, true, true]);
 
 // A Called Shot spent on a Signature Technique whose Ki could not be paid (the user's report, 2026-11-29): the price is checked before
 // any Modifier is paid.
