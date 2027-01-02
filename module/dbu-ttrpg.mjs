@@ -246,7 +246,7 @@ Hooks.on("preUpdateActor", (actor, changes, options) => {
   const life = foundry.utils.getProperty(changes, "system.life.value");
   if (life === undefined) return;
 
-  const threshold = DBUCharacterData.thresholdKey(life, actor.system.life.max);
+  const threshold = DBUCharacterData.thresholdKey(life, actor.system.life.thresholdMax ?? actor.system.life.max);
   for (const key of DBUCharacterData.thresholdsAbove(threshold)) {
     if (actor.system.thresholdChecks[key]) {
       foundry.utils.setProperty(changes, `system.thresholdChecks.${key}`, "");

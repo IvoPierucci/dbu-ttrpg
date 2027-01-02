@@ -92,7 +92,7 @@ import { emptiesCapacity } from "./signature.mjs";
 import { inAFormOrTranscended } from "./transformations.mjs";
 import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, signatureOf,
   techniqueKiPerTier, techniqueKiSplit, techniqueKiParts } from "./technique.mjs";
-import { MAGNITUDES, atLongRange, attackKiFloor, desperationLifeOf, divineCostLess, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
+import { MAGNITUDES, atLongRange, attackKiApart, attackKiFloor, costCapacityOf, desperationLifeOf, divineCostLess, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
 import { disadvantagesOf, ignoringDisadvantage, mayIgnoreDisadvantage, techniqueUseEntries, ultimatesUsed, waivedAgainst, waivedDisadvantage,
   weaponRestriction, whyNotTechnique, whyNotTechniqueAgainst }
   from "./technique-use.mjs";
@@ -870,7 +870,7 @@ export function priceShort(actor, maneuver, declared, price, modifierKi = Number
     const inKi = Math.min(need, wager + Math.max(0, Number(modifierKi) || 0));
     const listed = need - inKi;
     const least = maneuver?.attacking ? Math.max(0, attackKiFloor(maneuver, declared, actor) - wager) : listed;
-    const off = divineCostLess(actor, declared.profile, { cost: listed, floor: least });
+    const off = divineCostLess(actor, declared.profile, { cost: listed, floor: least, apart: Number(declared.kiSpent) || 0 });
     const inDivine = listed - off;
     const asked = (id, amount, capacity) => kiPayers(actor, { amount, capacity: perfect ? 0 : capacity }).find(each => each.id === id);
     // The wager's own pool: Ki, or an Adversary's Narrative Stamina and Ki past it.
@@ -878,7 +878,8 @@ export function priceShort(actor, maneuver, declared, price, modifierKi = Number
     return (divine && !divine.ok && divine.why) || (inKi && ki && !ki.ok && ki.why) || "";
   }
   const payers = kiPayers(actor, { amount: need, capacity: perfect ? 0 : Math.max(0, need - beyond),
-    divineLess: maneuver?.attacking ? divineCostLess(actor, declared?.profile, { cost: need, floor: attackKiFloor(maneuver, declared, actor) }) : 0 });
+    divineLess: maneuver?.attacking ? divineCostLess(actor, declared?.profile, { cost: need, floor: attackKiFloor(maneuver, declared, actor),
+      apart: attackKiApart(declared) + Math.max(0, Number(modifierKi) || 0) }) : 0 });
   // The Ki Wager by a chip of its own (the user's, 2026-11-29): where either is Narrative Stamina, the two together as Stamina and Ki.
   const split = declared?.wagerPool && (declared.wagerPool !== (declared.costPool || "ki")) && [declared.costPool, declared.wagerPool].includes("ns");
   const pool = split ? "ns" : declared?.costPool;
@@ -7656,7 +7657,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       // What stops it being made as answered (the user's, 2026-12-05) - its price with the Modifiers' Ki as useManeuverOnce checks it
       // (priceShort), a wager in Life or Divine Ki (lifeWagerProblem): the window holds Declare and says why.
       const short = priceShort(actor, made, answered, due + modifiersKi);
-      const capacityPart = ((answered.costPool === "dkp") && actor.system.divineKi?.active) ? Math.ceil(due / 2) : due;
+      const capacityPart = costCapacityOf(actor, made, answered, due);
       const blocked = short ? `${actor.name} cannot pay for ${made.name}: ${short}.` : (lifeWagerProblem(actor, answered, capacityPart) ?? "");
       return { ...shown, allOut: allOut?.wager ?? null, cost: { value: listed, notes }, ...(blocked ? { blocked } : {}) };
     };
@@ -8839,7 +8840,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // A wager paid in Life shares the Capacity with the Ki, so both are checked before
   // either is spent.
   // The Ki Point Cost's share of that Capacity: half of it where Divine Ki pays it (the user's, 2026-12-04: DKP "only half the Capacity").
-  const costCapacity = ((declared?.costPool === "dkp") && actor.system.divineKi?.active) ? Math.ceil(price / 2) : price;
+  const costCapacity = costCapacityOf(actor, maneuver, declared, price);
   const lifeProblem = crossing ? null : lifeWagerProblem(actor, declared, costCapacity);
   if (lifeProblem) {
     ui.notifications.warn(lifeProblem);
@@ -8893,7 +8894,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if (declared && (declared.payStamina === false)) maneuver = { ...maneuver, noStamina: true };
   // Its Minimum Ki Point Cost, for what is taken off it as it is paid.
   if (maneuver.attacking && declared) {
-    maneuver = { ...maneuver, kiFloor: (await import("./maneuvers.mjs")).attackKiFloor(maneuver, declared, actor), divineProfile: declared.profile };
+    maneuver = { ...maneuver, kiFloor: (await import("./maneuvers.mjs")).attackKiFloor(maneuver, declared, actor), kiApart: attackKiApart(declared), divineProfile: declared.profile };
   }
   if (!fromStore && !await spendManeuverCost(actor, maneuver, moving.fromSelf)) return false;
   // And God Strike its own price apart: 1/4 of the Profile it applies, in Divine Ki - the attack's given back without it.

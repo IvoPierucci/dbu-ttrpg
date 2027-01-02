@@ -146,7 +146,7 @@ function perThreshold(data, key) {
   if (!per?.add) return { value: 0, parts: [] };
   const keys = Object.keys(DBUCharacterData.THRESHOLDS);
   // As an effect finds them - so many Health Thresholds higher or lower where a Custom Buff says so.
-  const at = keys.indexOf(customBuffThresholdFor(data, DBUCharacterData.thresholdKey(data.life.value, data.life.max, data.typicalMinion)));
+  const at = keys.indexOf(customBuffThresholdFor(data, DBUCharacterData.thresholdKey(data.life.value, data.life.thresholdMax ?? data.life.max, data.typicalMinion)));
   const below = keys.filter((each, index) => (index <= at) && DBUCharacterData.THRESHOLDS[each].counts).length;
   const value = per.add * below;
   const source = (per.parts ?? []).map(part => part.source).find(Boolean) ?? "Effects";
@@ -2982,13 +2982,16 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // every one granted up to their Power Level, rounded down.
     if (this.effects?.slots?.["namelessHorde.techniqueLife"] === true) this.life.max += Math.floor((Number(this.techniquePoints) || 0) / 2);
     // Maximum Life Points an effect took for now, as many as it took - a Minion's with none of its division (Life Burn, the Destruction Profile).
+    // The Health Thresholds stay where they were: "set with the original Maximum Life Points, not worked out again" (the owner's, 2027-01-01) -
+    // everything that asks where a Threshold begins reads `life.thresholdMax`.
+    this.life.thresholdMax = this.life.max;
     const lifeTakenOff = Number(this.effects?.slots?.["life.maxLost"]?.add) || 0;
     if (lifeTakenOff > 0) this.life.max = Math.max(1, this.life.max - lifeTakenOff);
     // How high Life Points may be regained to: the Maximum - or, Monstrous Vitality (2), "Your Life Points can exceed your Maximum Life
     // Points by an amount equal to 1/2 of your Maximum Life Points", rounded down. What regains Life reads this (chat.mjs).
     this.life.ceiling = this.life.max + ((this.effects?.slots?.["monstrousVitality.overflow"] === true) ? Math.floor(this.life.max / 2) : 0);
     // Kept for the next preparation's early Threshold.
-    if (this.parent) this.parent._dbuLifeMax = this.life.max;
+    if (this.parent) this.parent._dbuLifeMax = this.life.thresholdMax;
 
     this.ki.max = DBUCharacterData.maxKi({
       powerLevel: this.powerLevel,
@@ -3506,7 +3509,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Where the character sits is read from Life, so it follows damage and healing on
     // its own. What it costs comes from the Steadfast Checks failed at or below that
     // point; results recorded above it are ignored, since rising back up clears them.
-    const current = DBUCharacterData.thresholdKey(this.life.value, this.life.max, this.typicalMinion);
+    const current = DBUCharacterData.thresholdKey(this.life.value, this.life.thresholdMax ?? this.life.max, this.typicalMinion);
     const reached = this.thresholdsReached(current);
 
     // One an effect passes - Saiyan Heritage's Bruised - is passed, and no failure for it counts.

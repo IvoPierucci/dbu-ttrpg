@@ -40,6 +40,8 @@ const linesFor = (max, minion = false) => {
 check("Life 96: Bruised 48 at a half, Injured 24 at a quarter, Critical 9 at a tenth - the lowest under the bar",
   linesFor(96).map(line => [line.label, line.at, line.percent, line.low]),
   [["Bruised", 48, 50, false], ["Injured", 24, 25, false], ["Critical", 9, 10, true]]);
+check("20 of those 96 taken: the lines where they were, on the shorter bar; 60 taken, Bruised's past its end",
+  [linesFor("76, thresholdMax: 96").map(line => [line.at, Math.round(line.percent)]), linesFor("36, thresholdMax: 96").map(line => line.at)], [[[48, 63], [24, 32], [9, 13]], [24, 9]]);
 check("a typical Minion's: Injured alone, at a quarter, over the bar; no Life Maximum, no lines",
   [linesFor(40, true).map(line => [line.label, line.at, line.low]), linesFor(0)], [[["Injured", 10, false]], []]);
 

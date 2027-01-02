@@ -1107,12 +1107,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // one, Injured at a quarter (thresholdKey) - the lowest of several drawn under the bar, where its name would run into the next one's.
     {
       const max = Number(this.actor.system.life?.max) || 0;
-      const lines = typicalMinion(this.actor)
-        ? [{ label: DBUCharacterData.THRESHOLDS.injured.label, at: Math.floor(max * DBUCharacterData.THRESHOLDS.bruised.above),
+      // Where they were before any Maximum Life Points were taken (`life.thresholdMax`), on the bar as it is now - one past its end, not drawn.
+      const whole = Number(this.actor.system.life?.thresholdMax ?? max) || 0;
+      const lines = (typicalMinion(this.actor)
+        ? [{ label: DBUCharacterData.THRESHOLDS.injured.label, at: Math.floor(whole * DBUCharacterData.THRESHOLDS.bruised.above),
           fraction: DBUCharacterData.THRESHOLDS.bruised.above }]
-        : thresholdLines(max, DBUCharacterData.THRESHOLDS);
+        : thresholdLines(whole, DBUCharacterData.THRESHOLDS)).filter(line => line.at <= max);
       const lowest = Math.min(...lines.map(line => line.fraction));
-      context.lifeLines = max ? lines.map(line => ({ ...line, percent: line.fraction * 100, low: (lines.length > 1) && (line.fraction === lowest) })) : [];
+      context.lifeLines = max ? lines.map(line => ({ ...line, percent: line.fraction * 100 * (whole / max), low: (lines.length > 1) && (line.fraction === lowest) })) : [];
     }
     context.kiPercent = DBUCharacterSheet.#percentFull(this.actor.system.ki);
     // Stamina Rules (an Optional Rule): the Ki bar's lines where each Stamina Threshold begins, as the Life bar's (the owner's) - against the

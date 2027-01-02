@@ -135,7 +135,7 @@ check("a row says whether its Profile allows a Life wager, for the box beside th
 
 // The pools on top (the user's): now and after, paid as the system pays; a number short red, nothing said.
 {
-  const make = new Function("staminaForKi", "asksStamina", "maneuverKiCost", `const pilotedBy = () => null;\n${fn("attackPoolsHtml")}\n${fn("bindAttackPools")}
+  const make = new Function("staminaForKi", "asksStamina", "maneuverKiCost", `const pilotedBy = () => null;\n${fn("divineSpared")}\n${fn("divineSparedAs")}\n${fn("attackPoolsHtml")}\n${fn("bindAttackPools")}
     return { attackPoolsHtml, bindAttackPools };`);
   const run = ({ system, stamina = 0, ask = false, cost = 9, wager = 0, ticks = {}, lifeShown = false, god = false }) => {
     const { attackPoolsHtml, bindAttackPools } = make(() => stamina, () => ask && stamina > 0, () => 0);

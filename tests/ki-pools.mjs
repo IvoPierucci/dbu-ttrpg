@@ -164,7 +164,7 @@ check("the Maneuver's price checked before its Modifiers are paid - theirs count
     [MAN.includes("const held = (divine && !vehicle) ? (Number(actor.system.divineKi?.value) || 0) : (ki.value + (vehicle ? 0 : staminaForKi(actor)));"),
      MAN.includes("const room = (divine && !vehicle) ? (2 * capacity.remaining) : capacity.remaining;"),
      MAN.includes("maxKiWager(actor, own, { divine: wagerFromDivine })"),
-     UM.includes("const costCapacity = ((declared?.costPool === \"dkp\") && actor.system.divineKi?.active) ? Math.ceil(price / 2) : price;")],
+     UM.includes("const costCapacity = costCapacityOf(actor, maneuver, declared, price);")],
     [true, true, true, true]);
 }
 

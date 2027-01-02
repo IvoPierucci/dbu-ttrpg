@@ -447,7 +447,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
     [conditions.includes('keys.indexOf(customBuffThresholdFor(scope.data, scope.data?.threshold?.key ?? "healthy")) >= wanted);'),
      // Arrogant and Unstoppable (2)'s Healthy before it since (adversary.mjs).
      conditions.includes('|| (customBuffThresholdFor(scope.data, scope.data?.threshold?.key ?? "healthy") === "healthy"),'),
-     data.includes("const at = keys.indexOf(customBuffThresholdFor(data, DBUCharacterData.thresholdKey(data.life.value, data.life.max, data.typicalMinion)));"),
+     data.includes("const at = keys.indexOf(customBuffThresholdFor(data, DBUCharacterData.thresholdKey(data.life.value, data.life.thresholdMax ?? data.life.max, data.typicalMinion)));"),
      hurt.system.threshold.key, hurt.system.threshold.penalty ?? 0, plain.system.threshold.penalty ?? 0],
     [true, true, true, plain.system.threshold.key, 0, 0]);
   const tiers = { baseTier: 3, tier: 3 };

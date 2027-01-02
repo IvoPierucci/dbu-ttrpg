@@ -14,7 +14,8 @@ text: >
 
 ---
 
-# (1) The Destruction Profile's Ki Point Cost in Divine Ki Points: half of it, never under the attack's Minimum (maneuvers.mjs divineCostLess).
+# (1) The Destruction Profile's Ki Point Cost in Divine Ki Points: only half of it is paid, under the attack's Minimum too - the cost is
+# no lower for it (maneuvers.mjs divineCostLess).
 [passive, effect 1]
 allow profile.destruction.divineHalf;
 

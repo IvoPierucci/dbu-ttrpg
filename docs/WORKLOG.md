@@ -300,7 +300,7 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2027-01-01 (Ivo's Claude, the review's chat):** Power of Destruction. New and general: `life.maxLost` (Maximum Life taken, after a Minion's division), `wound.minimumNatural`, `surging.everyFocus`
+- **2027-01-01 (Ivo's Claude, the review's chat):** Power of Destruction. New and general: `life.maxLost` (Maximum Life taken, after a Minion's division), `life.thresholdMax` (the Maximum before it: what the Health Thresholds are read against), `wound.minimumNatural`, `surging.everyFocus`
   (`isFocusOf`, allies.mjs: ask it, never the `surgingFocus` flag), `profile.<id>.divineHalf` (`divineCostLess`), `firstDamaged` (once an attack), a Clash's `lifeLossLost` and `destroys`. Headless only.
 - **2027-01-01 (Ivo's Claude, the review's chat):** a review of 48726097..0.3.88, four passes: each change against its text, who else reads or calls it, how it is paid and given back, and the
   owner's answers of 2026-12-27 where else they apply. For whoever writes code: what of an

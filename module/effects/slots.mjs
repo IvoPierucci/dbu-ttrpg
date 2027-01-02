@@ -1514,7 +1514,7 @@ const PATTERNS = [
     doc: "Godly Powers' Divine Ki: spent on a Strike or Dodge Roll (chat.mjs rollSide) or a Might Clash (clashStage), gained from a Ki Surge "
        + "(takeSurge), a Divine Ki Wager's Wound once more, the Divine Ki Points usable outside God Ki (actor-character.mjs)." },
   { match: /^profile\.([a-zA-Z]+)\.divineHalf$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
-    doc: "That Profile's Ki Point Cost paid in Divine Ki Points: half of it (maneuvers.mjs divineCostLess), never under the attack's Minimum." },
+    doc: "That Profile's Ki Point Cost paid in Divine Ki Points: only half of it paid (maneuvers.mjs divineCostLess), under the attack's Minimum too." },
   { match: /^attack\.divineWound$/, phase: PHASES.REACTIVE, kind: F, ops: ["allow", "set"], valid: () => true,
     doc: "Written at declare-maneuver: the Divine Ki Points spent on this attack's Ki Point Cost and its Strike Roll on its Wound (Godly Training (2))." },
   { match: /^clash\.godlyWin$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,

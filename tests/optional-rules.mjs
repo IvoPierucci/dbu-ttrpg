@@ -248,7 +248,7 @@ await R.setOptionalRule("stamina", false);
     [CH.includes('const offGuard = (attack.offGuardLosers ?? []).includes(target.uuid) ? 2 : 1;'),
       CH.includes("const dealt = (ghostly || consumed) ? 0 : ((resistedBy ? Math.floor(unresisted / 2) : unresisted) * offGuard);")], [true, true]);
   check("Off-Guard: knocked through Injured or Critical by it - Defeated, their Life to its least; its Guard Down off as the Damage is dealt",
-    [CH.includes('&& ["injured", "critical"].includes(DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)));'),
+    [CH.includes('&& ["injured", "critical"].includes(DBUCharacterData.thresholdKey(floor, target.system.life.thresholdMax ?? target.system.life.max, typicalMinion(target)));'),
       CH.includes("const lifeAfter = offGuardDown ? Math.min(floor, Number(target.system.life?.min) || 0) : floor;"),
       CH.includes('"system.life.value": lifeAfter,'),
       CH.includes('if (offGuarded && (attack.offGuardSet ?? []).includes(target.uuid)) await (await import("./conditions.mjs")).setCondition(target, "guard-down", 0);')],

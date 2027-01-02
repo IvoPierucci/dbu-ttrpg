@@ -235,7 +235,7 @@ export function resolvePath(p, scope) {
   if (p === "lifeOverNextThreshold") {
     const system = scope.data ?? {};
     const value = Number(scope.context?.lifeAfter ?? system.life?.value) || 0;
-    const line = system.constructor?.nextThresholdLine?.(value, Number(system.life?.max) || 0, Boolean(system.typicalMinion)) ?? null;
+    const line = system.constructor?.nextThresholdLine?.(value, Number(system.life?.thresholdMax ?? system.life?.max) || 0, Boolean(system.typicalMinion)) ?? null;
     return (line === null) ? Infinity : (value - line);
   }
 
@@ -243,7 +243,7 @@ export function resolvePath(p, scope) {
   // damage-cut Moment's `damage`).
   if (p === "overDeepestThreshold") {
     const system = scope.data ?? {};
-    return system.constructor?.overDeepestThreshold?.(Number(system.life?.value) || 0, Number(scope.context?.damage) || 0, Number(system.life?.max) || 0,
+    return system.constructor?.overDeepestThreshold?.(Number(system.life?.value) || 0, Number(scope.context?.damage) || 0, Number(system.life?.thresholdMax ?? system.life?.max) || 0,
       Boolean(system.typicalMinion)) ?? 0;
   }
 

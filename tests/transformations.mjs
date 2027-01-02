@@ -1755,14 +1755,33 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const P = M.PROFILES.destruction;
   check("the Destruction Profile: all Foundations, Lethal, 10(T), an Energy Charge, given by an effect alone", [P.foundations.length, P.damageCategory, P.kiCostPerTier, P.grantsEnergyCharge, P.accessSlot,
     M.profileOpen(alone, "destruction"), M.profileOpen(holding([]), "destruction")], [3, "lethal", 10, 1, "profile.destruction", true, false]);
-  // In the Realm (1): half of the Profile's Ki Point Cost in Divine Ki, never under the attack's Minimum.
+  // In the Realm (1): half of the Profile's Ki Point Cost paid in Divine Ki, under the attack's Minimum too - the cost is not lowered (the owner's, 2027-01-01).
   const listed = M.profileListedKiCost("destruction", alone);
-  check("In the Realm (1): paid in Divine Ki, half of the Destruction Profile's Ki Point Cost; another's whole; never under the Minimum, Ki Wager apart; and the chip asks for the half",
+  check("In the Realm (1): paid in Divine Ki, half of the Destruction Profile's Ki Point Cost; another's whole; of a cost lowered to its Minimum, half of that; the Ki Wager none of it; and the chip asks for the half",
     [M.divineCostLess(alone, "destruction") * 2 === listed, M.divineCostLess(alone, "beam"), M.divineCostLess(holding([]), "destruction"),
-     M.divineCostLess(alone, "destruction", { cost: listed - 4, floor: listed / 2 }) === (listed / 2) - 4,
+     [M.divineCostLess(alone, "destruction", { cost: listed / 2, floor: listed / 2 }) === Math.ceil(listed / 4),
+      M.divineCostLess(alone, "destruction", { cost: listed + 7, floor: (listed / 2) + 7, apart: 7 }) * 2 === listed,
+      M.divineCostLess({ system: { effects: { slots: { "attack.divineKiCost": { add: -2 * listed } } } } }, "destruction", { cost: listed, floor: listed / 2 }) * 2 === listed].join(),
      KP.kiPayers({ system: { ki: { value: 0 }, capacity: { remaining: 99 }, divineKi: { active: true, value: 6 } } }, { amount: 10, divineLess: 5 }).find(each => each.id === "dkp").ok,
      KP.kiPayers({ system: { ki: { value: 0 }, capacity: { remaining: 99 }, divineKi: { active: true, value: 6 } } }, { amount: 10 }).find(each => each.id === "dkp").ok],
-    [true, 0, 0, true, true, false]);
+    [true, 0, 0, "true,true,true", true, false]);
+  // Paid: what the sheet takes of the Divine Ki Points, its Ki Wager whole beside it.
+  {
+    const payer = made(0), spent = [];
+    Object.assign(payer.system, { divineKi: { active: true, value: 500 }, capacity: { remaining: 999, spent: 0, max: 999 } });
+    payer.update = async changes => { spent.push(changes["system.divineKi.value"]); };
+    const declared = { profile: "destruction", kiWager: 6 }, least = M.minimumAttackKiCost("destruction", payer), maneuver = { id: "basic-attack", name: "Basic Attack", attacking: true, costPool: "dkp" };
+    await M.spendManeuverCost(payer, { ...maneuver, kiFloor: M.attackKiFloor(maneuver, declared, payer), kiApart: M.attackKiApart(declared), divineProfile: "destruction" }, least + 6);
+    check("(1) paid at its Minimum Ki Point Cost with a Ki Wager of 6: half of that Minimum and the 6; its Capacity half of them",
+      [500 - spent[0], M.costCapacityOf(payer, maneuver, { ...declared, costPool: "dkp" }, least + 6)], [Math.floor(least / 2) + 6, Math.ceil((Math.floor(least / 2) + 6) / 2)]);
+  }
+  // The Health Thresholds stay at the Maximum Life Points before any were taken (the owner's, 2027-01-01).
+  {
+    const whole = holding([]), worn = holding([], { conditions: { "life-eroded": 40 } }), max = whole.system.life.max;
+    worn.system.life.value = Math.floor(max / 2);
+    check("Maximum Life Points taken: the Maximum lower, the Health Thresholds where they were",
+      [max - worn.system.life.max, worn.system.life.thresholdMax === max, CH.crossesThreshold(worn, Math.floor(max / 2) + 1, Math.floor(max / 2))], [Math.min(40, max - 1), true, 1]);
+  }
   // Greater Destroyer (2): every Opponent the Focus, for the Surging State alone.
   const foe = { uuid: "Actor.foe", name: "Foe", type: "character", system: {} }, was = { from: globalThis.fromUuidSync, game: globalThis.game };
   globalThis.fromUuidSync = uuid => (uuid === foe.uuid) ? foe : null;
@@ -5434,7 +5453,7 @@ allow counter.free;`).program.blocks[0].requires;
     [TR.includes('const statesLeft = [fileOf(item)?.leavesStates, ...ownTraits.map(trait => trait?.leavesStates)]'),
      MN.includes('+ Math.max(0, Number(actor?.system?.effects?.slots?.["energyCharges.max"]?.add) || 0);'),
      CH.includes("export async function lifeToKi(actor, most, mode = \"\", context = {}) {"),
-     MR.includes('const set = Math.floor((Number(life.max) || 0) * DBUCharacterData.THRESHOLDS[keys[at - 1]].above) - 1;'),
+     MR.includes('const set = Math.min(Math.floor((Number(life.thresholdMax ?? life.max) || 0) * DBUCharacterData.THRESHOLDS[keys[at - 1]].above) - 1, Number(life.ceiling ?? life.max) || 0);'),
      CH.includes("...vsOpponentClashBonus(actor, clash, uuid), ...resourceClashBonus(actor, clash, uuid),"),
      CH.includes('const until = outcomes.includes("turn") ? "end-now" : outcomes.includes("theirTurn") ? "their-end" : "start";'),
      CH.includes("offerExploitTo(message, target, challenger,")],

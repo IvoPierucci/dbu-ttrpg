@@ -986,9 +986,10 @@ async function runVerb(actor, call, context) {
       const keys = Object.keys(DBUCharacterData.THRESHOLDS);
       const at = keys.indexOf(String(knocked.system.threshold?.key ?? "healthy"));
       if (at < 1) return UNSPENT;
-      const max = Number(knocked.system.life.max) || 0;
+      const held = knocked.system.life, max = Number(held.thresholdMax ?? held.max) || 0;
       const line = Math.floor(max * DBUCharacterData.THRESHOLDS[keys[at - 1]].above);
-      const set = Math.max(0, line - 1);
+      // No higher than they can be: Maximum Life Points taken leave the line where it was.
+      const set = Math.max(0, Math.min(line - 1, Number(held.ceiling ?? held.max) || 0));
       if (set === (Number(knocked.system.life.value) || 0)) return;
       const { requestActorUpdate } = await import("../chat.mjs");
       return requestActorUpdate(knocked, { "system.life.value": set });
@@ -1014,7 +1015,7 @@ async function runVerb(actor, call, context) {
       const keys = Object.keys(DBUCharacterData.THRESHOLDS);
       const at = keys.indexOf(String(actor.system.threshold?.key ?? "healthy"));
       const below = keys.indexOf(String(args[0] ?? "injured").toLowerCase());
-      const max = Number(life.max) || 0;
+      const max = Number(life.thresholdMax ?? life.max) || 0;
       const line = DBUCharacterData.nextThresholdLine(Number(life.value) || 0, max, Boolean(actor.system.typicalMinion));
       const set = ((below >= 0) && (at > below)) || (line === null)
         ? (Number(life.min) || 0)
@@ -1037,7 +1038,7 @@ async function runVerb(actor, call, context) {
       const keys = Object.keys(DBUCharacterData.THRESHOLDS);
       const at = keys.indexOf(String(args[0] ?? "critical").toLowerCase());
       if (at < 1) return UNSPENT;
-      const set = Math.floor((Number(life.max) || 0) * DBUCharacterData.THRESHOLDS[keys[at - 1]].above) - 1;
+      const set = Math.min(Math.floor((Number(life.thresholdMax ?? life.max) || 0) * DBUCharacterData.THRESHOLDS[keys[at - 1]].above) - 1, Number(life.ceiling ?? life.max) || 0);
       if (set === (Number(life.value) || 0)) return;
       return actor.update({ "system.life.value": set }, { dbuForceUp: true });
     }
@@ -1435,13 +1436,14 @@ async function runVerb(actor, call, context) {
       if (!life) return UNSPENT;
       const { default: DBUCharacterData } = await import("../data/actor-character.mjs");
       const keys = Object.keys(DBUCharacterData.THRESHOLDS);
-      const max = Number(life.max) || 0;
+      const max = Number(life.thresholdMax ?? life.max) || 0;
       const own = DBUCharacterData.thresholdKey(Number(life.value) || 0, max, Boolean(actor.system?.typicalMinion));
       const key = keys.includes(String(context?.threshold ?? "")) ? String(context.threshold) : own;
       const at = keys.indexOf(key);
       if (at < 1) return UNSPENT;
       let set = Math.floor(max * DBUCharacterData.THRESHOLDS[keys[at - 1]].above);
       while ((set > 0) && (DBUCharacterData.thresholdKey(set, max, Boolean(actor.system?.typicalMinion)) !== key)) set -= 1;
+      set = Math.min(set, Number(life.ceiling ?? life.max) || 0);
       if (set <= (Number(life.value) || 0)) return;
       return actor.update({ "system.life.value": set }, { dbuForceUp: true });
     }

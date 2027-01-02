@@ -14069,6 +14069,8 @@ async function dealDamageWindow(message, target, attack) {
   const choices = dealDamageChoices(target, own, attack);
   const life = Number(target.system.life?.value) || 0;
   const max = Number(target.system.life?.max) || 0;
+  // The Health Thresholds where they were before any Maximum Life Points were taken (`life.thresholdMax`).
+  const lineMax = Number(target.system.life?.thresholdMax ?? max) || 0;
   const category = DAMAGE_CATEGORIES[own.damageCategory]?.label ?? "";
   // What it will be once a Resource held for it halves it (Numb's - halveByResource, as it is taken): what the Life Points lost, the
   // Narrative Stamina and the Health Thresholds are shown for.
@@ -14089,7 +14091,7 @@ async function dealDamageWindow(message, target, attack) {
   const halfSoak = Math.floor((Number(target.system.soakValue) || 0) / 2);
   // Narrative Stamina (the user's): what they have, a box for how much of it to spend - any mix of it and Life Points - the
   // Life Points lost for it, and their Life with the Health Thresholds marked, to see whether the hit knocks them through one.
-  const lines = thresholdLines(max, DBUCharacterData.THRESHOLDS);
+  const lines = thresholdLines(lineMax, DBUCharacterData.THRESHOLDS).filter(line => line.at <= max);
   const staminaMost = Math.min(choices.stamina, lifeLost(taken));
   const staminaSection = choices.stamina ? `<div data-stamina>${rollSection("Narrative Stamina", `<div class="dbu-stamina-spend">
       <label><span>Stamina to spend</span><input type="number" name="stamina" value="0" min="0" max="${staminaMost}" step="1"/></label>
@@ -14098,9 +14100,9 @@ async function dealDamageWindow(message, target, attack) {
       <button type="button" class="dbu-manage" data-stay data-tooltip="The least Narrative Stamina that keeps this hit from knocking them through the next Health Threshold">Stay above the line</button>
     </div>
     <div class="dbu-stamina-bar"><i class="dbu-stamina-after" data-after></i><i class="dbu-stamina-loss" data-loss></i>${
-      lines.map(line => `<span class="dbu-stamina-line" style="left: ${line.fraction * 100}%" data-tooltip="${esc(line.label)} at ${line.at} Life Points or fewer"><em>${esc(line.label)} ${line.at}</em></span>`).join("")}</div>
+      lines.map(line => `<span class="dbu-stamina-line" style="left: ${line.fraction * 100 * (lineMax / (max || 1))}%" data-tooltip="${esc(line.label)} at ${line.at} Life Points or fewer"><em>${esc(line.label)} ${line.at}</em></span>`).join("")}</div>
     <div class="dbu-stamina-says" data-says></div>`)}</div>` : "";
-  const thresholdOf = value => DBUCharacterData.THRESHOLDS[DBUCharacterData.thresholdKey(value, max, typicalMinion(target))]?.label ?? "";
+  const thresholdOf = value => DBUCharacterData.THRESHOLDS[DBUCharacterData.thresholdKey(value, lineMax, typicalMinion(target))]?.label ?? "";
   const healingManeuver = choices.healing ? getManeuver("divine-healing") : null;
   const healingSection = healingManeuver ? `<div class="dbu-divine-healing" data-healing>${rollSection("God Maneuver", `<label class="dbu-respond-option"
       data-tooltip="${esc(String(healingManeuver.text ?? "").split("–Effect:")[1]?.trim() ?? healingManeuver.description ?? "")}">
@@ -14223,7 +14225,7 @@ async function dealDamageWindow(message, target, attack) {
       dialog.element.querySelectorAll("input").forEach(input => input.addEventListener("change", () => redraw(dialog.element)));
       dialog.element.querySelector('input[name="stamina"]')?.addEventListener("input", () => redraw(dialog.element));
       dialog.element.querySelector("[data-stay]")?.addEventListener("click", () => {
-        const stay = staminaToStay(life, max, lifeLost(beforeDamage(dialog.element).damage), choices.stamina, DBUCharacterData.THRESHOLDS);
+        const stay = staminaToStay(life, lineMax, lifeLost(beforeDamage(dialog.element).damage), choices.stamina, DBUCharacterData.THRESHOLDS);
         dialog.element.querySelector('input[name="stamina"]').value = stay.needed;
         if (!stay.enough) ui.notifications.info(`${target.name}: all the Narrative Stamina there is does not keep this hit above the line.`);
         redraw(dialog.element);
@@ -21204,7 +21206,7 @@ export async function endShapeshift(actor, why) {
  * Check asked as any other.
  */
 export function shapeDestroyedLife(actor) {
-  const max = Number(actor?.system?.life?.max) || 0;
+  const max = Number(actor?.system?.life?.thresholdMax ?? actor?.system?.life?.max) || 0;
   const now = Number(actor?.system?.life?.value) || 0;
   const order = Object.keys(DBUCharacterData.THRESHOLDS);
   const here = order.indexOf(actor?.system?.threshold?.key ?? "healthy");
@@ -23536,6 +23538,13 @@ export async function undyingEnds(actor) {
   return actor.update({ "system.life.value": Number(actor.system.life?.min) || 0 });
 }
 
+/** 1 Life Point below the Critical Health Threshold: a tenth of the Maximum the Thresholds are set at, rounded down, less 1 - 1 at least, and no more than they can have. */
+function justBelowCritical(actor) {
+  const life = actor.system.life ?? {};
+  const critical = Math.floor((Number(life.thresholdMax ?? life.max) || 0) * DBUCharacterData.THRESHOLDS.injured.above);
+  return Math.max(1, Math.min(critical - 1, Number(life.ceiling ?? life.max) || 0));
+}
+
 /**
  * Battle at the Edge (2): "Roll a 1d10. If you score a result of 7 or higher, set your Life Points to 1 lower than the Critical
  * Health Threshold." The Critical Health Threshold a tenth of the Max Life Points, rounded down; 1 under it, at 1 at least.
@@ -23545,9 +23554,7 @@ export async function battleEdge(actor) {
   const roll = await new Roll("1d10").evaluate();
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: "Battle at the Edge - 7 or more" });
   if (roll.total < 7) return;
-  const max = Number(actor.system.life?.max) || 0;
-  const critical = Math.floor(max * DBUCharacterData.THRESHOLDS.injured.above);
-  return requestActorUpdate(actor, { "system.life.value": Math.max(1, critical - 1) });
+  return requestActorUpdate(actor, { "system.life.value": justBelowCritical(actor) });
 }
 
 /**
@@ -23558,7 +23565,7 @@ export async function battleEdge(actor) {
  */
 export async function highRiskForgo(actor, before) {
   if (!actor || !game.combat?.started || (actor.system?.effects?.slots?.["highRisk.forgo"] !== true)) return;
-  const max = Number(actor.system.life?.max) || 0;
+  const max = Number(actor.system.life?.thresholdMax ?? actor.system.life?.max) || 0;
   const gained = (Number(actor.system.life?.value) || 0) - (Number(before) || 0);
   if (gained <= 0) return;
   if (!["injured", "critical"].includes(customBuffThresholdFor(actor.system, DBUCharacterData.thresholdKey(before, max, typicalMinion(actor))))) return;
@@ -30118,7 +30125,7 @@ function ghostCategory(entry, attack) {
  */
 export async function threeEyesDrop(actor) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
-  const max = Number(actor.system.life?.max) || 0;
+  const max = Number(actor.system.life?.thresholdMax ?? actor.system.life?.max) || 0;
   // The Critical line: at a tenth of the Maximum Life Points or under it - 1 below that.
   const line = Math.floor(max * DBUCharacterData.THRESHOLDS.injured.above);
   const to = line - 1;
@@ -30151,7 +30158,7 @@ async function askKnocker(actor, crossed) {
  * Opponent's Attacking Maneuver" - whose, asked, once an Encounter (`dbuKnockedAs`, combat.mjs announceThreshold); "" where not. `after`: their Life then. */
 export async function knockedAsOnce(actor, after) {
   if (!game.combat?.started || (actor.getFlag?.(SCOPE, "knockedAsEncounter") === game.combat.id)) return "";
-  const keys = Object.keys(DBUCharacterData.THRESHOLDS), max = Number(actor.system.life?.max) || 0;
+  const keys = Object.keys(DBUCharacterData.THRESHOLDS), max = Number(actor.system.life?.thresholdMax ?? actor.system.life?.max) || 0;
   const at = value => keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor)));
   const crossed = keys.slice(at(Number(actor.system.life?.value) || 0) + 1, at(after) + 1);
   const by = crossed.length ? await askKnocker(actor, crossed) : "";
@@ -30182,7 +30189,7 @@ export async function lifeToKi(actor, most, mode = "", context = {}) {
   const lost = Math.max(0, Math.min(room, Math.floor(Number(await askPlayerAmount(actor, `${actor.name}: ${context?.use?.name || "Life for Ki"}`,
     room, `Life Points to lose - as many Ki Points (up to ${room})`)) || 0)));
   if (!lost) return UNSPENT;
-  const max = Number(life.max) || 0;
+  const max = Number(life.thresholdMax ?? life.max) || 0;
   const keys = Object.keys(DBUCharacterData.THRESHOLDS);
   const before = keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor)));
   // Dead (2): half of it lost, all of it regained.
@@ -30636,9 +30643,7 @@ export async function bioBerserk(actor) {
  * for the rest of the Encounter.
  */
 export async function saiyanGenesPassed(actor) {
-  const max = Number(actor.system.life?.max) || 0;
-  const critical = Math.floor(max * DBUCharacterData.THRESHOLDS.injured.above);
-  await requestActorUpdate(actor, { "system.life.value": Math.max(1, critical - 1) });
+  await requestActorUpdate(actor, { "system.life.value": justBelowCritical(actor) });
   const { resourceLimits } = await import("./effects/traits.mjs");
   const most = Number(resourceLimits(actor).adaptation) || 0;
   if (most) await setResource(actor, "adaptation", most);
@@ -36355,7 +36360,7 @@ async function takeOffer(message, actor, offer, undo = {}) {
   // a Reflect, which pays its own price and nothing of the attack it throws back.
   const paysLife = !offer.free && !crossing && !reflecting;
   // The Ki Point Cost's share of the Capacity: half where Divine Ki pays it (the user's, 2026-12-04).
-  const costCapacity = ((declared?.costPool === "dkp") && actor.system.divineKi?.active) ? Math.ceil(price / 2) : price;
+  const costCapacity = (await import("./maneuvers.mjs")).costCapacityOf(actor, maneuver, declared, price);
   const lifeProblem = paysLife ? lifeWagerProblem(actor, declared, costCapacity) : null;
   if (lifeProblem) {
     ui.notifications.warn(lifeProblem);
@@ -36367,7 +36372,10 @@ async function takeOffer(message, actor, offer, undo = {}) {
   const fromStore = (paysLife && price) ? await payFromStore(actor, maneuver, declared, price) : false;
   if (fromStore === null) return;
   // With its Minimum Ki Point Cost, for what is taken off it as it is paid - a Reflect's price is its own.
-  if (declared && !reflecting) maneuver = { ...maneuver, kiFloor: (await import("./maneuvers.mjs")).attackKiFloor(maneuver, declared, actor), divineProfile: declared.profile };
+  if (declared && !reflecting) {
+    const { attackKiApart, attackKiFloor } = await import("./maneuvers.mjs");
+    maneuver = { ...maneuver, kiFloor: attackKiFloor(maneuver, declared, actor), kiApart: attackKiApart(declared), divineProfile: declared.profile };
+  }
   if (price && !fromStore && !await spendManeuverCost(actor, maneuver, price)) return;
   if (paysLife) await spendLifeWager(actor, declared);
   if (declared) declared = { ...declared, paid: paidSince(actor, before) };
@@ -44285,7 +44293,7 @@ export async function setOwnLife(actor, after, changes = {}, { momentum = true }
 }
 
 /** How many Health Thresholds Life Points going from one value to another pass, 0 where none - a Minion has the one line. */
-export function crossesThreshold(actor, from, to, max = Number(actor?.system?.life?.max) || 0) {
+export function crossesThreshold(actor, from, to, max = Number(actor?.system?.life?.thresholdMax ?? actor?.system?.life?.max) || 0) {
   const minion = typicalMinion(actor);
   const keys = Object.keys(DBUCharacterData.THRESHOLDS), at = value => keys.indexOf(DBUCharacterData.thresholdKey(value, max, minion));
   return Math.min(minion ? 1 : keys.length, Math.max(0, at(to) - at(from)));
@@ -44315,9 +44323,9 @@ export async function reduceLifePoints(target, amount, { reason = "Life Point re
   const linesCrossed = crossesThreshold(target, target.system.life.value, floor);
   const thresholds = Object.keys(DBUCharacterData.THRESHOLDS);
   const knockedThrough = thresholds.indexOf(
-    DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)))
+    DBUCharacterData.thresholdKey(floor, target.system.life.thresholdMax ?? target.system.life.max, typicalMinion(target)))
     > thresholds.indexOf(DBUCharacterData.thresholdKey(target.system.life.value,
-      target.system.life.max, typicalMinion(target)));
+      target.system.life.thresholdMax ?? target.system.life.max, typicalMinion(target)));
 
   // Of their own doing, and to 0 or below - Revenge Bomber's "Defeated by one of your effects reducing your Life Points to
   // 0". Written with the Life Points, so the defeat it begins already knows.
@@ -46852,14 +46860,14 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // A Vehicle has no Health Thresholds (the user's): nothing to be knocked through.
   const linesCrossed = crossesThreshold(target, target.system.life.value, floor);
   const knockedThrough = !isVehicle(target) && thresholds.indexOf(
-    DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)))
+    DBUCharacterData.thresholdKey(floor, target.system.life.thresholdMax ?? target.system.life.max, typicalMinion(target)))
     > thresholds.indexOf(DBUCharacterData.thresholdKey(target.system.life.value,
-      target.system.life.max, typicalMinion(target)));
+      target.system.life.thresholdMax ?? target.system.life.max, typicalMinion(target)));
 
   // Off-Guard: "If this Attacking Maneuver knocks you through the Injured or Critical Health Thresholds, you are Defeated" - their Life to
   // its least.
   const offGuardDown = offGuarded && knockedThrough && (damage > 0)
-    && ["injured", "critical"].includes(DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)));
+    && ["injured", "critical"].includes(DBUCharacterData.thresholdKey(floor, target.system.life.thresholdMax ?? target.system.life.max, typicalMinion(target)));
   const lifeAfter = offGuardDown ? Math.min(floor, Number(target.system.life?.min) || 0) : floor;
 
   // Pain Resistant (2): an Opponent knocking them through - no Bonus Momentum for them, nothing of theirs answering it.
@@ -48837,7 +48845,7 @@ async function desperateHalving(actor, into, total) {
   if (actor.getFlag?.(SCOPE, "desperateStress") === encounter) return false;
   const life = actor.system.life ?? {};
   const value = Number(life.value) || 0;
-  const max = Number(life.max) || 0;
+  const max = Number(life.thresholdMax ?? life.max) || 0;
   const halved = Math.floor(value / 2);
   const keys = Object.keys(DBUCharacterData.THRESHOLDS);
   const before = keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor)));
@@ -49536,8 +49544,9 @@ async function surgeTaken(actor, kind, { source, dicePerBaseTier, lifeMultiplier
     else await actor.update({ "system.life.value": value + restored }, { dbuSurge: true });
     // Above a Health Threshold you were under: what answers it - Lightning Surge (3)'s.
     const keys = Object.keys(DBUCharacterData.THRESHOLDS);
-    const crossedUp = Boolean(restored) && (keys.indexOf(DBUCharacterData.thresholdKey(value + restored, max, typicalMinion(actor)))
-      < keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor))));
+    const lineMax = actor.system.life.thresholdMax ?? max;
+    const crossedUp = Boolean(restored) && (keys.indexOf(DBUCharacterData.thresholdKey(value + restored, lineMax, typicalMinion(actor)))
+      < keys.indexOf(DBUCharacterData.thresholdKey(value, lineMax, typicalMinion(actor))));
 
     // The Surge announces itself: a separate message for the Maneuver would say the
     // same thing twice.
@@ -51279,8 +51288,9 @@ export async function injuryTransfer(actor) {
   // "Their Maximum Life Points" as they are: over whatever else may hold them lower (the owner's, 2026-12-27).
   const allyMax = Number(ally.system.life?.max) || mine;
   const { default: Data } = await import("./data/actor-character.mjs");
-  const before = Data.thresholdKey(mine, Number(actor.system.life?.max) || 1, actor.system.typicalMinion);
-  const after = Data.thresholdKey(theirs, Number(actor.system.life?.max) || 1, actor.system.typicalMinion);
+  const lineMax = Number(actor.system.life?.thresholdMax ?? actor.system.life?.max) || 1;
+  const before = Data.thresholdKey(mine, lineMax, actor.system.typicalMinion);
+  const after = Data.thresholdKey(theirs, lineMax, actor.system.typicalMinion);
   if (after !== before) await actor.setFlag(SCOPE, "steadfastAutoFail", { threshold: after, by: "Injury Transfer" });
   await setOwnLife(actor, theirs);
   await requestActorUpdate(ally, { "system.life.value": Math.min(allyMax, mine) });
@@ -52987,7 +52997,7 @@ export async function thresholdForKi(actor, perBaseTier = 7) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   const life = actor?.system?.life ?? {};
   const value = Number(life.value) || 0;
-  const max = Number(life.max) || 0;
+  const max = Number(life.thresholdMax ?? life.max) || 0;
   const keyOf = amount => DBUCharacterData.thresholdKey(amount, max, typicalMinion(actor));
   const now = keyOf(value);
   if (now === "critical") return UNSPENT;

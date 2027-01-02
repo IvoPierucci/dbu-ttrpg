@@ -356,7 +356,7 @@ const dark = PROFILES.elementalDark;
   // Broken, off a Threshold crossed by this one write, until the end of the attacker's turn.
   const apply = source(CHAT, "applyAttackDamage");
   check("the Threshold is read on both sides of the write",
-    [apply.includes("DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)))"),
+    [apply.includes("DBUCharacterData.thresholdKey(floor, target.system.life.thresholdMax ?? target.system.life.max, typicalMinion(target)))"),
      apply.includes("DBUCharacterData.thresholdKey(target.system.life.value,")], [true, true]);
   check("the Threshold's Condition only for a Threshold crossed, to the end of their next turn",
     apply.includes("const onThreshold = PROFILES[id]?.onThreshold;\n      // \"If you knock an Opponent through a Health Threshold\".\n      if (onThreshold && knockedFor && areOpponents(attacker, target)) {")
