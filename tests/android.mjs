@@ -195,7 +195,7 @@ function dbuFiles(folder) {
     check("... nor a Delayed Technique's detonation, which carries its hit's answer", (await told({ ...hitting("O"), detonation: true }, { kept: { marks: {}, pressure: true } })).slice(0, 2), [[], []]);
     // The Wound's questions: what asks for an Opponent hit, and what making the attack is enough for - gathered and answered alike.
     const asked = async (name, struck, attack = {}) => {
-      const log = [], names = ["spendCriticalEye", "spendBlasterKi", "geniusWoundKi", "burningFuryBreak", "assassinateCategory", "impalingCategory", "styleGreed", "furiousFlexAsk", "battleBornAsked",
+      const log = [], names = ["spendCriticalEye", "spendBlasterKi", "geniusWoundKi", "burningFuryBreak", "assassinateCategory", "impalingCategory", "styleGreed", "furiousFlexAsk", "battleBornAsked", "ferocityOnWound",
         "cerealianWoundFor"];
       const ask = Object.fromEntries(names.map(each => [each, async () => { log.push(each); return (each === "spendCriticalEye") ? {} : null; }]));
       const body = (name === "hitQuestions") ? source(CHAT, name) : source(CHAT, name).replace(/await \(await import\([^)]*\)\)\.fireMoment/, "await (async () => {})").replace("  if (!struck.length) return answer;", "  return answer;");

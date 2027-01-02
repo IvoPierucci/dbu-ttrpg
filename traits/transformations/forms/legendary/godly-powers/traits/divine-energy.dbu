@@ -18,6 +18,7 @@ requires !inState("god-ki");
 gain(divine-energy-mark);
 expires(divine-energy-mark, start-of-next-turn);
 
-# (2) A Strike or Dodge Roll, while your Divine Ki Points can be spent: up to 4(bT) of them on it, 1 each - asked (chat.mjs rollSide).
+# (2) A Strike or Dodge Roll, while your Divine Ki Points can be spent: up to 4(bT) of them on it, 1 each - typed in
+# its window (chat.mjs divineRollRow).
 [passive, effect 2]
 allow roll.divineSpend;

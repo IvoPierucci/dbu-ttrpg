@@ -329,6 +329,7 @@ const someone = (tier = 3, normal = 6, boosted = 12) => ({
 function draconicParts() { return []; }\nfunction telepathicDodge() { return []; }\nfunction guidanceDodgeParts() { return []; }\nfunction partyParts() { return []; }\nfunction bioBondParts() { return []; }\nfunction fleetDodge() { return []; }
 function weakParts() { return []; }
 function balancedParts() { return []; }
+function dodgeStackParts() { return []; }
 function mysticCover() { return false; }
 function coverIgnoredBy() { return ""; }
 function speedsterDodge() { return []; }

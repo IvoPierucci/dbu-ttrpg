@@ -39,7 +39,8 @@ if (states.feral >= 2) {
 [passive, effect 4]
 allow maneuver.movement-instant;
 
-# (6) Ferocity on a Dodge Roll, (7) on an attack's Wound Roll once a Round - asked (chat.mjs stacksOnRoll).
+# (6) Ferocity on a Dodge Roll, a row of Declare Defense (chat.mjs dodgeStackRows); (7) on an attack's Wound Roll once a Round, in its window
+# (ferocityOnWound).
 [passive, effect 6]
 allow stacksOnRoll.ferocityDodge;
 

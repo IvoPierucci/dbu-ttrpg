@@ -453,11 +453,11 @@ const basic = M.getManeuver("basic-attack");
   check("one list of offers, read by postAttack and probed by the window; each asked through declareQuestion",
     [CHAT.includes("export async function postAttackOffers(actor, maneuver, { reflecting = null, everyone = [], foundation = \"\", modifiers = [],"),
      CHAT.includes("const postAsk = async key => (postOffers.has(key) ? declareQuestion(actor, { windowPicks }, postOffers.get(key)) : false);"),
-     ...["combatMode", "suitCharge", "gambit", "nekoWound", "neoGreater", "oniCharges", "beatdown", "arcosianShift", "feast", "scaldingLife", "amplifyLife", "amplifyCharge", "evilPoints", "evilCategory", "monsterSpeed", "punchSizes", "beyondLethal", "pierceQuarter",
+     ...["combatMode", "suitCharge", "gambit", "nekoWound", "neoGreater", "oniCharges", "beatdown", "arcosianShift", "feast", "scaldingLife", "amplifyLife", "amplifyCharge", "evilPoints", "evilCategory", "monsterSpeed", "punchSizes", "beyondLethal", "toppling", "pierceQuarter",
        "bioBerserker", "zoonerCalled", "mindsetCalled"].map(key => CHAT.includes(`postAsk("${key}")`)),
      USE.includes("for (const offer of plain) await declareQuestion(actor, draft, offer);"),
      USE.includes("if (!known.has(offer.key)) await declareQuestion(actor, draft, { ...offer, when: `awModifier~${calledBox.id}` });")],
-    Array(25).fill(true));
+    Array(26).fill(true));
   const between = CHAT.slice(CHAT.indexOf("export async function postAttack(actor, target, maneuver,"),
     CHAT.indexOf("const clawed = reflecting ? null : actor.getFlag?.(SCOPE, \"clawsTarget\");"));
   check("none of them opens its own window there any more - but Minion Army's, the Master's", (between.match(/DialogV2\.confirm|askPlayerAmount\(/g) ?? []).length, 0);
@@ -2268,7 +2268,7 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   }
   check("... paid as the attack is made", SRC.includes("await payOwnLife(actor, spent, { [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });"), true);
   // "If it does not say on hit, it is the attack window's" (the owner's, 2027-01-02): what says "when you make (use) an Attacking Maneuver".
-  const MADE = ["amplifyLife", "amplifyCharge", "evilPoints", "evilCategory", "punchSizes", "monsterSpeed", "beyondLethal"];
+  const MADE = ["toppling", "amplifyLife", "amplifyCharge", "evilPoints", "evilCategory", "punchSizes", "monsterSpeed", "beyondLethal"];
   const maker = (slots, { flags = {}, system = {} } = {}) => Object.assign(Object.create(parent), { uuid: "AB", getFlag: (scope, key) => flags[key],
     system: Object.assign(Object.create(model), { baseTierOfPower: 2, tierOfPower: 2, life: { value: 60, max: 60, min: 0 }, size: { steps: 0, key: "medium" },
       speed: { boosted: 13 }, resources: {}, effects: { slots } }, system) });
@@ -2291,6 +2291,12 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   const equal = { ...small, uuid: "EQ", system: { size: { steps: 0, key: "medium" } } };
   check("Golden Beast (5): every one aimed at small enough - not where one is not, nor with nobody",
     [brief(await made(maker(big))), brief(await made(maker(big), { everyone: [small, equal] })), brief(await made(maker(big), { everyone: [] }))], [[["punchSizes", null, ""]], [], []]);
+  // Power of the Bottle (4): "If you target an Opponent" - any number of Toppling, on the Strike and the Wound.
+  const tipsy = { "stacksOnRoll.toppling": true }, drunk = () => maker(tipsy, { system: { resources: { toppling: { stacks: 3 } } } });
+  const poured = await CHA.previewAttack(drunk(), M.getManeuver("basic-attack"), { profile: "simple", foundation: "physical", advantages: [] }, { target: small, answers: { "toppling-on": true, toppling: "2" } });
+  check("Power of the Bottle (4): Toppling in the attack window, 1(T) each on the Strike and the Wound; none held or nobody targeted, none",
+    [brief(await made(drunk())), brief(await made(maker(tipsy))), brief(await made(drunk(), { everyone: [] })), poured.strikeExtra.map(part => part.value), poured.woundExtra.map(part => part.value)],
+    [[["toppling", 3, ""]], [], [], [4], [4]]);
   const swift = { "monster.highSpeedWound": true };
   check("Monstrous Ascension (4): moved the Boosted Speed this Round, once a Round - half of it",
     [(await made(maker(swift, { flags: { boostedRound: "none:0" } }))).map(offer => offer.half), await made(maker(swift)),

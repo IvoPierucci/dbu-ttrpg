@@ -3913,9 +3913,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      Number(wrath.system.effects.slots["punchingDown.sizeSteps"]?.add), rage.system.effects.slots["conditions.guardDownHidden"]],
     [drunk.system.tierOfPower, true, true, true, 2, true]);
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
-  check("wired: stacks spent on a roll, Toppling carried to the Wound, every attack's Damage Category, Punching Down's Size",
-    [CH.includes("const stacked = (collect && combatRoll) ? await stacksOnRoll(actor, slot, attackingManeuver) : null;"),
-     CH.includes("strikeToppled: Number(attack.result?.strike?.toppled) || 0,"), !CH.includes("attack.damageCategory.all"),
+  check("wired: Toppling spent as the attack is made, on its Strike and its Wound; every attack's Damage Category, Punching Down's Size",
+    [CH.includes("strikeExtra = [...strikeExtra, topplingPart(actor, spent)];\n      woundExtra = [...woundExtra, topplingPart(actor, spent)];"),
+     CH.includes("strikeExtra.push(topplingPart(actor, toppled));\n    woundExtra.push(topplingPart(actor, toppled));"), !CH.includes("attack.damageCategory.all"),
      CH.includes('slots?.["punchingDown.sizeSteps"]?.add')], [true, true, true, true]);
 }
 
@@ -7387,6 +7387,43 @@ check("index.json names every file under transformations/ and aspects/, and no o
        CH.includes("+ stepsOn(attack, -evilGuardSteps(attack, uuid))"), CH.includes("roll.damageWith(key, balanced, steps, evilGuard)"), CH.includes("roll.damageGuarded(key, balanced, steps, evilGuard)")],
       Array(5).fill(true));
   }
+  // Stacks and Divine Ki spent on a roll, typed in its window (the owner's, 2027-01-03): Mad Dog Attack (6)(7), Chosen by the Speed (3), Divine Energy (2).
+  {
+    const set = [], flags = {};
+    let asked = 0;
+    const foe = { uuid: "Actor.foe" }, W = new Function("SCOPE", "ATTACK_FLAG", "requestEdit", "requestActorUpdate", "setResource", "slotEffectLine", "Handlebars", "roundKey", "answersDenied",
+      "areOpponents", "fromUuidSync", "askPlayerAmount",
+      `${CH.slice(CH.indexOf("const DODGE_STACKS ="), CH.indexOf("]);", CH.indexOf("const DODGE_STACKS =")) + 3)}
+       ${["dodgeStacksOf", "dodgeStackRows", "readDodgeStacks", "payDodgeStacks", "dodgeStackParts", "ferocityOnWound", "topplingPart", "divineRollMost", "divineRollRow", "readDivineRoll"].map(cut).join("\n")}
+       return { dodgeStacksOf, dodgeStackRows, readDodgeStacks, payDodgeStacks, dodgeStackParts, ferocityOnWound, topplingPart, divineRollMost, divineRollRow, readDivineRoll };`)("dbu-ttrpg", "attack",
+      async (message, edit) => { message.attack = edit.attack; }, async (who, changes) => { Object.assign(flags, { ferocityWoundRound: changes["flags.dbu-ttrpg.ferocityWoundRound"] }); },
+      async (who, name, stacks) => { set.push([name, stacks]); who.system.resources[name].stacks = stacks; }, () => "", { escapeExpression: text => String(text) }, () => "none:0",
+      attack => Boolean(attack.denied), one => !one.ally, uuid => ((uuid === "Actor.ally") ? { uuid, ally: true } : foe), async () => { asked++; return 2; });
+    const who = (slots, resources = {}, more = {}) => ({ id: "w", uuid: "Actor.w", getFlag: (scope, key) => flags[key], system: { tierOfPower: 3, baseTierOfPower: 2, resources, effects: { slots }, ...more } });
+    const both = () => who({ "stacksOnRoll.ferocityDodge": true, "stacksOnRoll.speedBlitz": true }, { ferocity: { stacks: 3 }, speedblitz: { stacks: 2 } });
+    const at = { attackerUuid: "Actor.foe" }, open = (actor, attack = at) => W.dodgeStacksOf(actor, attack).map(entry => [entry.resource, entry.most, entry.each]);
+    check("Mad Dog Attack (6) and Chosen by the Speed (3) as one is targeted: Ferocity 1(T) each, one Speed Blitz for 2(T); Ferocity against an Opponent alone; none for the attacker, nor where nothing may answer",
+      [open(both()), open(both(), { attackerUuid: "Actor.ally" }), open(both(), { attackerUuid: "Actor.w" }), open(both(), { ...at, denied: true }), open(who({}, { ferocity: { stacks: 3 } }))],
+      [[["ferocity", 3, 3], ["speedblitz", 1, 6]], [["speedblitz", 1, 6]], [], [], []]);
+    const rows = W.dodgeStackRows(both(), at, true);
+    check("... a number for the one, a box for the other, with an answer that is a Dodge alone", [(rows.match(/type="number"/g) ?? []).length, (rows.match(/type="checkbox"/g) ?? []).length,
+      (rows.match(/data-roll-slots="dodge"/g) ?? []).length, W.dodgeStackRows(both(), at, false)], [1, 1, 2, ""]);
+    const on = { attack: { ...at }, getFlag() { return this.attack; } }, dodger = both();
+    await W.payDodgeStacks(on, dodger, { ferocity: 9, speedblitz: 1 });
+    await W.payDodgeStacks(on, dodger, { ferocity: 1, speedblitz: 1 });
+    check("... spent as it is carried out, held to those held, once an attack - on the Dodge Rolls that answer it, theirs alone",
+      [set.splice(0), W.dodgeStackParts(dodger, on.attack).map(part => [part.label, part.value, part.written]), W.dodgeStackParts(foe, on.attack), balancedParts(dodger, on.attack, "Defense Value")],
+      [[["ferocity", 0], ["speedblitz", 1]], [["Mad Dog Attack", 9, "+3(T)"], ["Chosen by the Speed", 6, "+2(T)"]], [], []]);
+    const biter = who({ "stacksOnRoll.ferocityWound": true }, { ferocity: { stacks: 3 } });
+    check("Mad Dog Attack (7): Ferocity on the Wound with the hit's questions, once a Round", [await W.ferocityOnWound(biter), await W.ferocityOnWound(biter), set.splice(0), asked], [2, 0, [["ferocity", 1]], 1]);
+    const god = (value, active = true) => who({ "roll.divineSpend": true }, {}, { divineKi: { value, active } });
+    check("Divine Energy (2): up to 4(bT) Divine Ki Points, while they can be spent; on a Strike, a Parry or a Dodge - its row, 0 an answer too",
+      [W.divineRollMost(god(30)), W.divineRollMost(god(3)), W.divineRollMost(god(30, false)), W.divineRollRow(god(0)), W.divineRollRow(god(30)).includes('data-roll-slots="strike dodge"'),
+       W.readDivineRoll({ querySelector: () => ({ value: "0", max: "8", closest: () => null }) }), W.readDivineRoll({ querySelector: () => ({ value: "5", max: "8", closest: () => ({}) }) })],
+      [8, 3, 0, "", true, 0, null]);
+    check("wired: nothing of them asked as the roll is made but where no window could say", [CH.includes("async function stacksOnRoll("), CH.includes("Number(typed ? said : await askPlayerAmount(actor, `${actor.name}: Divine Energy`"),
+      CH.includes("parts.push(...dodgeStackParts(actor, attack));"), (CH.match(/await ferocityOnWound\(attacker\)/g) ?? []).length], [false, true, true, 2]);
+  }
   // Kept on the Cross Counter made in answer, which is Out-of-Sequence: the attack it answers is still going (the owner's, 2026-12-21).
   const { attackAnsweredBy, carriedMarks, carriedRolls } = new Function("SCOPE", "ATTACK_FLAG", "attackTargets",
     `${["attackAnsweredBy", "carriedMarks", "carriedRolls", "counterGuardParts", "weakParts"].map(cut).join("\n")}
@@ -7410,7 +7447,7 @@ check("index.json names every file under transformations/ and aspects/, and no o
      CH.includes("    strikeExtra.push(...carried.strike);\n    woundExtra.push(...carried.wound);"), CH.includes("    duringAttack = before;\n")], [true, true, true, true]);
   check("wired: in every roll that responds (respondingParts), carried out after the Counter; the Strike's declared bonus from the window to the roll",
     [CH.includes("const guard = counterGuardParts(actor, attack);"), CH.includes("if (choice.counterGuard) await payCounterGuard(message, choice.actor);"),
-     CH.includes('join("")}${evilGuard}${guarded}${karmic}`,'), UM.includes("momentStrike: { value: strikeAdd,"), CH.includes("...((momentStrike && !reflecting) ? { momentStrike } : {}),"),
+     CH.includes('join("")}${byNumber}${evilGuard}${guarded}${karmic}`,'), UM.includes("momentStrike: { value: strikeAdd,"), CH.includes("...((momentStrike && !reflecting) ? { momentStrike } : {}),"),
      CH.includes("out.momentStrike = { value: strikeAdd,"), CH.includes("...(attack?.momentStrike?.value ?")], Array(7).fill(true));
 }
 

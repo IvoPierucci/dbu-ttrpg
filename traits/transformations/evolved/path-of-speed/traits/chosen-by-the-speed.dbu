@@ -35,7 +35,7 @@ if (hasResource("speedblitz") && speedblitz.stacks >= 2) {
     allow maneuver.path-of-speed-shed;
 }
 
-# (3) A Dodge Roll: a stack for 2(T) on it, asked (chat.mjs stacksOnRoll).
+# (3) Targeted: a stack for 2(T) on the Dodge Roll, a box of Declare Defense (chat.mjs dodgeStackRows).
 [passive, effect 3]
 allow stacksOnRoll.speedBlitz;
 

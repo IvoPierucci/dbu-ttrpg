@@ -765,6 +765,9 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   that card, still have it in Apply effects.
 - **What an effect spends by the number on a Combat Roll is typed on its own row of that roll's window** (the owner's, 2027-01-03, of Artificial Warrior
   (2)'s Adaptation Points): no box to tick and then a window of its own as it is rolled. In Declare Defense only with an answer that rolls one.
+  Each in the window its text asks for: "if you target" the attack window (Power of the Bottle (4)), "if you are targeted" Declare Defense (Mad Dog
+  Attack (6), Chosen by the Speed (3)), "if you hit" the Wound's (Mad Dog Attack (7)), "when making a Strike or Dodge Roll" that roll's (Divine
+  Energy (2), a Parry's Strike too). Yardrat Genes (2) keeps its window: an Ally is asked of another's roll.
 - **Ascended Signature is a box in the Options** (the owner's, 2026-12-04), never a window of its own. **Unticked - as a Super -
   where it is passive** (the Technique's own Advantage); **ticked to begin with where it was applied for this use** - an option
   picked (Earthling-Raised, Quick to Master, Quick Thinking) or a [Triggered] effect taken: **Violent Monster (7) and Legacy of the

@@ -161,7 +161,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
       [CH.includes("return amount ? rollAmountRow(entry, amount) : `"), CH.includes("return amount ? rollAmountRow(effect, amount, `trigger-amount-${actor.id}`) : `"),
        CH.includes("if (chosen.rollAmount) Object.assign(changes, rollAmountChanges(actor, chosen.rollAmount, chosen.triggers));"),
        CH.includes("if (choice.rollAmount) await choice.actor.update(rollAmountChanges(choice.actor, choice.rollAmount));"), CH.includes("rollAmount: choice.rollAmount ?? null"),
-       CH.includes('row.hidden = !(evading || (defending && !["directHit", "guard"].includes(option ?? "")));'), CH.includes("const ready = await prepareRoll(actor, byNumber,")], Array(7).fill(true));
+       CH.includes('({ parry: "strike", powerFlare: "wound", directHit: "", guard: "" }[option ?? ""] ?? "dodge");'), CH.includes("const ready = await prepareRoll(actor, byNumber,")], Array(7).fill(true));
   }
   check("wired: the Combat Roll's Adaptation Points asked and on its Dice Score; the hit's on the Damage Reduction; the two new Moments fired",
     [CH.includes('const adapted = (answered?.slots?.["adaptationSpend.roll"] === true) ? await spendAdaptation(actor, "this Combat Roll") : 0;'),
@@ -1185,7 +1185,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      C.includes("const presetOpen = preset?.defence && open.some(([key]) => key === preset.defence);"),
      C.includes("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);"),
      C.includes('label: fromPicker ? "Save" : "Declare Defense"'), C.includes('{ action: "confirm", label: "Done", default: true,'),
-     C.includes('? { actor: entry.actor, counter: "dodge", instant: null, willing: null, karma: null, triggers: [], convert: 0 } : null)')],
+     C.includes('? { actor: entry.actor, counter: "dodge", instant: null, willing: null, karma: null, triggers: [], convert: 0,') && C.includes("...(divineRollMost(entry.actor) ? { divineRoll: 0 } : {}) } : null)).filter(Boolean)")],
     [true, true, true, true, true, true, true, true, true]);
   check("Karmic Desperation: off but with the Defend, ticked and kept where no Counter Action is left; Counters greyed without one but the Defend "
     + "where Karmic Desperation can pay it",

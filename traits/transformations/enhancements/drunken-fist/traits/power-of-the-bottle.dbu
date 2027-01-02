@@ -34,6 +34,6 @@ if (inState("drunk")) {
 requires dodgedOpponent;
 toppling.stacks += 1;
 
-# (4) Spent on an attack: Strike and Wound 1(T) a stack - asked at its Strike (chat.mjs stacksOnRoll).
+# (4) Spent on an attack: Strike and Wound 1(T) a stack - a row of the attack window (chat.mjs postAttackOffers).
 [passive, effect 4]
 allow stacksOnRoll.toppling;

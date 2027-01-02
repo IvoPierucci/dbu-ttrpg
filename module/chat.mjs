@@ -11563,7 +11563,7 @@ export async function prepareRoll(actor, effects, title, hint = "",
                                     combatRoll = false, attackingManeuver = false,
                                     difficulties = false, senses = [], formula = null, offerWilling = true,
                                     pick = null, boxes = [], slot = null, top = "", confirmLabel = null, spend = "",
-                                    heartbeat = false, woundLayout = null, amountTimes = 1 } = {}) {
+                                    heartbeat = false, woundLayout = null, amountTimes = 1, spendSlot = slot } = {}) {
   // Heartbeat: the first roll of a Maneuver's card - its Strike, a Clash's side (the user's).
   const heartbeatPart = heartbeat ? heartbeatSection(actor) : "";
   // What each offered effect would do to this roll, worked out before it is ticked - so the box shows it the moment it is
@@ -11579,6 +11579,9 @@ export async function prepareRoll(actor, effects, title, hint = "",
       <span class="dbu-respond-name">${Handlebars.escapeExpression(entry.sourceName)}</span>
       <span class="dbu-respond-source">${Handlebars.escapeExpression(triggerText(entry))}</span>
     </label>`; }).join("");
+
+  // Divine Energy (2), on a Strike or Dodge Roll (`spendSlot`: the roll it is, where its caller gives no Slot).
+  const divineRow = (rolling && ["strike", "dodge"].includes(spendSlot)) ? divineRollRow(actor) : "";
 
   // A Karmic Effect is an effect like any other, so it belongs in the same dialog - it
   // simply costs a Karma Point where the rest are free. Kept in its own group with the
@@ -11675,7 +11678,7 @@ export async function prepareRoll(actor, effects, title, hint = "",
 
   // The attacker's Wound Roll (the user's design, 2026-12-10): Declare Defense's and Apply effects' shape - its left column the caller's
   // (whom it hit, the Additional Strikes, Strike again), on the right the Wound in its box, the pools, then what is spent and the Effects.
-  const effectsInner = `${spend ? `<div class="dbu-hw-group">Spend on this roll</div>${spend}` : ""}${willing}${rows}${traitRows}${karmicRows}`;
+  const effectsInner = `${spend ? `<div class="dbu-hw-group">Spend on this roll</div>${spend}` : ""}${willing}${rows}${divineRow}${traitRows}${karmicRows}`;
   const content = woundLayout ? `<div class="dbu-aw dbu-dw dbu-hw dbu-ww">
       <div class="dbu-aw-left">${woundLayout.left ?? ""}</div>
       <div class="dbu-aw-right">
@@ -11701,8 +11704,8 @@ export async function prepareRoll(actor, effects, title, hint = "",
       // What is spent on the roll (the Wound's), then the Effects - Willing failure, the Triggered ones never folded, the
       // Traits' and the Karmic ones - each section titled, as Respond's are (the user's).
       body: `${heartbeatPart}${difficultyRows}${pickRow}${boxRows}${senseRows}${spend ? rollSection("Spend on this roll", spend) : ""}${
-        (willing || rows || traitGroup || karmicGroup) ? rollSection("Effects", `${willing}${rows
-          ? `<div class="dbu-respond-group dbu-respond-fixed"><div class="dbu-respond-fixed-title">Triggered Effects</div>${rows}</div>` : ""}${traitGroup}${karmicGroup}`) : ""}`
+        (willing || rows || divineRow || traitGroup || karmicGroup) ? rollSection("Effects", `${willing}${(rows || divineRow)
+          ? `<div class="dbu-respond-group dbu-respond-fixed"><div class="dbu-respond-fixed-title">Triggered Effects</div>${rows}${divineRow}</div>` : ""}${traitGroup}${karmicGroup}`) : ""}`
     }),
     // The box follows what is ticked and spent, before anything is rolled.
     render: (event, dialog) => {
@@ -11728,6 +11731,7 @@ export async function prepareRoll(actor, effects, title, hint = "",
               : Math.max(0, Math.min(Number(input.max) || Infinity, Number(input.value) || 0))])),
           triggers: [...dialog.element.querySelectorAll('input[name="trigger"]:checked')].map(input => input.value),
           rollAmount: readRollAmount(dialog.element),
+          divineRoll: readDivineRoll(dialog.element),
           willing: dialog.element.querySelector('input[name="willing"]')?.checked ?? null,
           karmic: dialog.element.querySelector('input[name="karmic"]:checked')?.value ?? null,
           difficulty: dialog.element.querySelector('select[name="difficulty"]')?.value ?? "",
@@ -11752,6 +11756,7 @@ export async function prepareRoll(actor, effects, title, hint = "",
   if (chosen.triggers.length) {
     changes["system.armedTalents"] = [...new Set([...actor.system.armedTalents, ...chosen.triggers])];
   }
+  if (Number.isFinite(chosen.divineRoll)) changes[`flags.${SCOPE}.divineRoll`] = chosen.divineRoll;
   if (chosen.rollAmount) Object.assign(changes, rollAmountChanges(actor, chosen.rollAmount, chosen.triggers));
   // Written even when it is being turned back off: the reader may have armed it from
   // the sheet and changed their mind here, and leaving it set would spend it silently.
@@ -12210,6 +12215,8 @@ async function respondDialog(message, respondable, { initials = new Map(), check
     const guarded = counterGuardOption(actor, attack, answersAttack);
     // Power of Evil (3): Evil Points for Damage Reduction against this attack.
     const evilGuard = evilGuardOption(actor, attack, answersAttack);
+    // Stacks on its Dodge Roll; Divine Energy (2) on its Dodge or its Parry's Strike.
+    const byNumber = `${dodgeStackRows(actor, attack, answersAttack)}${answersAttack ? divineRollRow(actor, `roll-divine-${actor.id}`) : ""}`;
     // The Declare Defense window's parts (the user's, 2026-12-05): the Counters' list, the Defend's options, Heartbeat's Transformations,
     // the Effects - Willing failure, Balanced Defender, the Triggered effects, the Karmic Effects.
     const layout = {
@@ -12221,7 +12228,7 @@ async function respondDialog(message, respondable, { initials = new Map(), check
       absolute: Boolean(attack?.absolute),
       heartbeat: heartbeatOptions(actor),
       effects: `${willing}${balanced}${triggers.filter(askable).length ? triggerRows : ""}${targetedTriggers.map(effect => rowOf(effect)).join("")}${
-        counterTriggers.map(effect => rowOf(effect, "counter")).join("")}${evilGuard}${guarded}${karmic}`,
+        counterTriggers.map(effect => rowOf(effect, "counter")).join("")}${byNumber}${evilGuard}${guarded}${karmic}`,
       counterRequires
     };
     return {
@@ -12498,14 +12505,17 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     const counterGuard = guardBox?.checked ?? false;
     const { evilGuard, evilLower } = readEvilGuard(element, id);
     const rollAmount = readRollAmount(element, `trigger-amount-${id}`);
+    const dodgeStacks = readDodgeStacks(element, id), divineRoll = readDivineRoll(element, `roll-divine-${id}`);
     const summary = [counter ? `${String(picked?.textContent ?? "").trim()}${defendOption ? ` (${optionText})` : ""}` : "",
       balanced ? "Balanced Defender" : "", counterGuard ? name(guardBox) : "", evilGuard ? `Power of Evil (${evilGuard})` : "",
-      rollAmount?.amount ? `${name(element.querySelector(`input[name="trigger-amount-${id}"]`))} (${rollAmount.amount})` : "", ...triggers.map(name), karma ? name(karmaInput) : ""].filter(Boolean).join(" &middot; ");
+      rollAmount?.amount ? `${name(element.querySelector(`input[name="trigger-amount-${id}"]`))} (${rollAmount.amount})` : "",
+      ...DODGE_STACKS.filter(each => dodgeStacks[each.resource]).map(each => `${each.name} (${dodgeStacks[each.resource]})`), divineRoll ? `Divine Energy (${divineRoll})` : "",
+      ...triggers.map(name), karma ? name(karmaInput) : ""].filter(Boolean).join(" &middot; ");
     return {
       actor, counter, instant: null, defendOption,
       flareFoundation: element.querySelector(`select[name="flareFoundation-${id}"]`)?.value || "energy",
       willing: element.querySelector(`input[name="willing-${id}"]`)?.checked ?? null,
-      karma, triggers: triggers.map(input => input.value), balanced, counterGuard, evilGuard, evilLower, rollAmount,
+      karma, triggers: triggers.map(input => input.value), balanced, counterGuard, evilGuard, evilLower, rollAmount, dodgeStacks, divineRoll,
       heartbeat: element.querySelector(`select[name="heartbeat-${id}"]`)?.value ?? "",
       convert: Math.max(0, Math.min(Number(element.querySelector(`input[name="convert-${id}"]`)?.max) || 0,
         Number(element.querySelector(`input[name="convert-${id}"]`)?.value) || 0)),
@@ -12585,7 +12595,10 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     // What is spent by the number on a Combat Roll, only with an answer that rolls one: none with Direct Hit or Guard, nor with a Counter that
     // is no defence - it would wait for the next roll, whatever that was.
     const evading = counter === "dodge" || String(counter ?? "").startsWith("ua:") || (getManeuver(counter ?? "")?.cancelCharge === true);
-    for (const row of element.querySelectorAll("[data-roll-amount]")) row.hidden = !(evading || (defending && !["directHit", "guard"].includes(option ?? "")));
+    const rolled = evading ? "dodge" : !defending ? "" : ({ parry: "strike", powerFlare: "wound", directHit: "", guard: "" }[option ?? ""] ?? "dodge");
+    for (const row of element.querySelectorAll("[data-roll-amount]")) {
+      row.hidden = !rolled || Boolean(row.dataset.rollSlots && !row.dataset.rollSlots.split(" ").includes(rolled));
+    }
 
     // Each Defend option priced again with the Effects ticked (Legacy of the Scholars', Martial Artist's) - Guard Down and the attack's
     // Energy Charges in it always (defendPrice).
@@ -12694,6 +12707,12 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
         if (evilLowerBox && initial.evilLower) evilLowerBox.checked = true;
         const amountBox = element.querySelector(`input[name="trigger-amount-${id}"]`);
         if (amountBox && initial.rollAmount?.amount) amountBox.value = String(Math.min(Number(amountBox.max) || 0, initial.rollAmount.amount));
+        for (const input of element.querySelectorAll(`input[name="dodgeStacks-${id}"]`)) {
+          const many = Number(initial.dodgeStacks?.[input.dataset.resource]) || 0;
+          if (input.type === "checkbox") input.checked = many > 0; else input.value = String(Math.min(Number(input.max) || 0, many));
+        }
+        const divineBox = element.querySelector(`input[name="roll-divine-${id}"]`);
+        if (divineBox && initial.divineRoll) divineBox.value = String(Math.min(Number(divineBox.max) || 0, initial.divineRoll));
         const willing = element.querySelector(`input[name="willing-${id}"]`);
         if (willing && (initial.willing !== null) && (initial.willing !== undefined)) willing.checked = initial.willing;
         const convert = element.querySelector(`input[name="convert-${id}"]`);
@@ -12762,7 +12781,9 @@ async function respondPicker(message, entries, initials = new Map()) {
     buttons: [
       { action: "confirm", label: "Done", default: true, callback: () => entries.filter(entry => entry.usable).map(entry =>
         picks.get(entry.actor.uuid) ?? (entry.isTarget
-          ? { actor: entry.actor, counter: "dodge", instant: null, willing: null, karma: null, triggers: [], convert: 0 } : null)).filter(Boolean) },
+          ? { actor: entry.actor, counter: "dodge", instant: null, willing: null, karma: null, triggers: [], convert: 0,
+            // Its window never opened: nothing of it asked as it is rolled.
+            ...(divineRollMost(entry.actor) ? { divineRoll: 0 } : {}) } : null)).filter(Boolean) },
       { action: "cancel", label: "Cancel" }
     ],
     rejectClose: false
@@ -15151,6 +15172,8 @@ async function applyResponses(message, chosen, attack) {
 
     // And what was typed for its roll, in its place.
     if (choice.rollAmount) await choice.actor.update(rollAmountChanges(choice.actor, choice.rollAmount));
+    if (Number.isFinite(choice.divineRoll)) await choice.actor.update({ [`flags.${SCOPE}.divineRoll`]: choice.divineRoll });
+    if (Object.keys(choice.dodgeStacks ?? {}).length) await payDodgeStacks(message, choice.actor, choice.dodgeStacks);
 
     // A Karmic Effect pays for itself: the cost is the effect rather than a separate
     // step, so choosing one here is what spends the Karma Point.
@@ -15739,7 +15762,7 @@ function rolledDice(roll, { rolled, natural, forcedNatural }, groups = [], criti
  */
 export async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combatRoll = false,
                                            slot = null, collect = true, outcomes = collect, strikeAdapted = 0, strikeCritical = false, oneCharge = "", criticalCharge = "", signatureRoll = false,
-                                           tailRoll = false, ultimateRoll = false, strikeToppled = 0,
+                                           tailRoll = false, ultimateRoll = false,
                                            attackingManeuver = false,
                                            minimumNatural = 0, criticalTarget = null,
                                            botchUnlessCritical = false,
@@ -15791,7 +15814,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // the triggered effects again - they answered the first - and the one set aside is named.
   if (linked) {
     const again = { extraDice, criticalDice, combatRoll, slot, attackingManeuver, minimumNatural, strikeAdapted, strikeCritical, oneCharge, criticalCharge, signatureRoll,
-      tailRoll, ultimateRoll, strikeToppled,
+      tailRoll, ultimateRoll,
       // And which Foundation's it is: what is a Wound Roll's by its Foundation is the second roll's too.
       criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks,
       // Profile Focus (2)'s "regardless of your Natural Result", an Armed Attack's own, an Urgent Roll, what a Critical Result brings it: the same roll.
@@ -15835,27 +15858,21 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     && await spendActions(actor, 1, "counter");
   // Artificial Warrior (2): how many Adaptation Points, typed in the window; 1(T) on this Combat Roll's Dice Score each.
   const adapted = (answered?.slots?.["adaptationSpend.roll"] === true) ? await spendAdaptation(actor, "this Combat Roll") : 0;
-  // Power of the Bottle (4), Mad Dog Attack (6)(7): stacks spent on this roll, 1(T) each - how many, asked.
-  const stacked = (collect && combatRoll) ? await stacksOnRoll(actor, slot, attackingManeuver) : null;
-  if (stacked?.value) parts.push({ label: stacked.label, value: stacked.value });
   // Divine Energy (2): "When making a Strike or Dodge Roll, you may spend up to 4(bT) Divine Ki Points to increase the Dice Score by an equal
-  // amount" - how many, asked, while they can be spent (`roll.divineSpend`).
+  // amount" - how many, typed in the roll's window (divineRollRow); asked only where none could say.
   let divineOnRoll = 0;
   const divineHeld = Number(actor.system.divineKi?.value) || 0;
-  if (collect && combatRoll && ["strike", "dodge"].includes(slot) && (actor.system.effects?.slots?.["roll.divineSpend"] === true)
-    && actor.system.divineKi?.active && (divineHeld > 0)) {
-    const most = Math.min(divineHeld, 4 * Math.max(1, Number(actor.system.baseTierOfPower) || 1));
-    divineOnRoll = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Divine Energy`, most,
-      `Divine Ki Points on this ${(slot === "strike") ? "Strike" : "Dodge"} Roll, 1 each`)) || 0));
+  if (collect && combatRoll && ["strike", "dodge"].includes(combatRollOf(slot)) && divineRollMost(actor)) {
+    const most = divineRollMost(actor), said = actor.getFlag?.(SCOPE, "divineRoll");
+    const typed = (said !== null) && (said !== undefined) && Number.isFinite(Number(said));
+    if (typed) await requestActorUpdate(actor, { [`flags.${SCOPE}.divineRoll`]: null });
+    divineOnRoll = Math.max(0, Math.min(most, Number(typed ? said : await askPlayerAmount(actor, `${actor.name}: Divine Energy`, most,
+      `Divine Ki Points on this ${(combatRollOf(slot) === "strike") ? "Strike" : "Dodge"} Roll, 1 each`)) || 0));
     if (divineOnRoll) {
       await requestActorUpdate(actor, { "system.divineKi.value": divineHeld - divineOnRoll });
       parts.push({ label: `Divine Ki (${divineOnRoll})`, value: divineOnRoll });
       await divineSpent(actor, divineOnRoll);
     }
-  }
-  // Power of the Bottle (4): what was spent on the Strike, on its Wound Roll as well.
-  if ((slot === "wound") && attackingManeuver && strikeToppled) {
-    parts.push({ label: `Toppling (${strikeToppled}, spent on the Strike)`, value: strikeToppled * Math.max(1, Number(actor.system.tierOfPower) || 1) });
   }
   // Earthling Genes (3): "Double the bonus to the Wound Rolls of your Signature Techniques from your Adaptation Points."
   // And Genetic Focus: Arcosian (3)'s: "Double the bonus to your Wound Rolls of your Tail Attack from your Adaptation Points."
@@ -16308,7 +16325,6 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     ...(criticalCharged ? { criticalCharged: true } : {}),
     // Adaptation Points spent on it - Offensive Design (4) counts an attack's Strike and Wound together.
     ...(adapted ? { adapted } : {}),
-    ...(stacked?.spent?.toppling ? { toppled: stacked.spent.toppling } : {}),
     // Divine Energy (2)'s, on a Strike Roll - Godly Training (2) puts it on the Wound.
     ...(divineOnRoll ? { divineSpent: divineOnRoll } : {}),
     actorUuid: actor.uuid,
@@ -17804,10 +17820,12 @@ async function clashStage(message, actor) {
   // Skilled Ogre (3): an Oni's Skill Bonus for theirs, within their Area of Rule - a box, once a Round theirs.
   const ogre = ogreLendOpen(actor, opened, picked);
   // What is spent by the number on a Combat Roll, where this Clash is one (a Grapple Check, Strike against Strike).
-  const byNumber = kind.options?.(actor, { ...opened, ...answer }, actor.uuid)?.combatRoll
+  const clashRoll = kind.options?.(actor, { ...opened, ...answer }, actor.uuid);
+  const byNumber = clashRoll?.combatRoll
     ? triggersFor(actor, ["combat-roll"]).filter(entry => rollAmountOf(actor, entry)?.most && requiresMet(actor, entry, { roll: true })) : [];
   const ready = await prepareRoll(actor, byNumber, `${actor.name}: before the roll`, "",
     { urgent: Boolean(opened.urgent), senses,
+      spendSlot: clashRoll?.combatRoll ? (clashRoll.slot ?? null) : null,
       heartbeat: true,
       boxes: [...(thief ? [{ name: "thief", label: `Thief: a stack of Tension, +${thief}`,
         tip: "Once a Round. Won, the Basic Attack or a Signature Technique out of sequence at them." }] : []),
@@ -32598,6 +32616,106 @@ function evilGuardSteps(attack, uuid) {
   return (attack?.balanced ?? []).filter(entry => (entry.uuid === uuid) && !entry.carried).reduce((sum, entry) => sum + (Number(entry.lowers) || 0), 0);
 }
 
+/**
+ * Stacks spent on the Dodge Roll that answers an attack, as one is targeted by it - typed, or a box where one is the most, in Declare Defense: Mad
+ * Dog Attack (6): "If you are targeted by an Opponent's Attacking Maneuver, you may spend any number of Ferocity stacks to increase your Dodge
+ * Rolls by 1(T) for each Ferocity stack spent"; Chosen by the Speed (3): "a stack of Speed Blitz to increase your Dodge Roll against that Attacking
+ * Maneuver by 2(T)".
+ */
+const DODGE_STACKS = Object.freeze([
+  { slot: "stacksOnRoll.ferocityDodge", resource: "ferocity", label: "Ferocity", name: "Mad Dog Attack", opponent: true },
+  { slot: "stacksOnRoll.speedBlitz", resource: "speedblitz", label: "Speed Blitz", name: "Chosen by the Speed", tiers: 2, most: 1 }
+]);
+
+/** Those open to this one against that attack, each with the most it may spend and what one adds; none spent on it already. */
+function dodgeStacksOf(actor, attack) {
+  if (!attack || !actor || (actor.uuid === attack.attackerUuid) || answersDenied(attack, actor)) return [];
+  const tier = Math.max(1, Number(actor.system?.tierOfPower) || 1);
+  const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  return DODGE_STACKS.filter(entry => (actor.system?.effects?.slots?.[entry.slot] === true) && (!entry.opponent || (attacker && areOpponents(attacker, actor)))
+    && !(attack.balanced ?? []).some(mark => (mark.uuid === actor.uuid) && (mark.source === entry.name) && !mark.carried))
+    .map(entry => ({ ...entry, each: tier * (entry.tiers ?? 1), most: Math.min(Number(actor.system.resources?.[entry.resource]?.stacks) || 0, entry.most ?? Infinity) }))
+    .filter(entry => entry.most > 0);
+}
+
+/** Their rows in the Declare Defense window's Effects, shown with an answer that is a Dodge Roll. */
+function dodgeStackRows(actor, attack, answering) {
+  const esc = text => Handlebars.escapeExpression(text);
+  return !answering ? "" : dodgeStacksOf(actor, attack).map(entry => `
+    <label class="dbu-respond-option" data-tooltip="${esc(slotEffectLine(actor, entry.slot))}" data-roll-amount data-roll-slots="dodge">
+      <input ${(entry.most === 1) ? 'type="checkbox"' : `type="number" class="dbu-roll-number" min="0" max="${entry.most}" value="0"`} name="dodgeStacks-${actor.id}"
+             data-resource="${entry.resource}" data-spend="${entry.resource}" data-per="${entry.each}" data-label="${esc(entry.label)}"/>
+      <span class="dbu-respond-name">${esc(entry.name)}</span>
+      <span class="dbu-respond-source">${esc((entry.most === 1) ? `A stack of ${entry.label}: Dodge +${entry.each}` : `${entry.label} - Dodge +${entry.each} each (up to ${entry.most})`)}</span>
+    </label>`).join("");
+}
+
+/** What they say, those shown: how many of each Resource. */
+function readDodgeStacks(element, id) {
+  return Object.fromEntries([...element.querySelectorAll(`input[name="dodgeStacks-${id}"]`)].filter(input => !input.closest("[hidden]"))
+    .map(input => [input.dataset.resource, (input.type === "checkbox") ? (input.checked ? 1 : 0) : Math.max(0, Math.min(Number(input.max) || 0, Math.floor(Number(input.value) || 0)))])
+    .filter(([, many]) => many > 0));
+}
+
+/** Them picked, carried out: the stacks spent, what they add kept on the attack for the Dodge Rolls that answer it. */
+async function payDodgeStacks(message, actor, said = {}) {
+  for (const entry of dodgeStacksOf(actor, message.getFlag(SCOPE, ATTACK_FLAG))) {
+    const spent = Math.min(entry.most, Math.max(0, Number(said[entry.resource]) || 0));
+    if (!spent || message.getFlag(SCOPE, ATTACK_FLAG)?.result) continue;
+    await setResource(actor, entry.resource, (Number(actor.system.resources?.[entry.resource]?.stacks) || 0) - spent);
+    const now = message.getFlag(SCOPE, ATTACK_FLAG);
+    await requestEdit(message, { type: "attack", attack: { ...now, balanced: [...(now.balanced ?? []),
+      { uuid: actor.uuid, value: spent * entry.each, source: entry.name, written: `+${spent * (entry.tiers ?? 1)}(T)`, only: "Dodge Roll" }] } });
+  }
+}
+
+/** Those on that attack for this one's Dodge Roll. */
+function dodgeStackParts(actor, attack) {
+  return (attack?.balanced ?? []).filter(entry => (entry.uuid === actor?.uuid) && (entry.only === "Dodge Roll"))
+    .map(entry => ({ label: entry.source, written: entry.written, value: Number(entry.value) || 0 }));
+}
+
+/** Mad Dog Attack (7): "If you hit an Opponent with an Attacking Maneuver, you may spend any number of Ferocity stacks to increase your Wound Roll for that
+ *  Attacking Maneuver by 1(T) for each" - once a Round. How many, asked with the hit's questions; spent. */
+async function ferocityOnWound(attacker) {
+  const held = Number(attacker?.system?.resources?.ferocity?.stacks) || 0;
+  if (!held || (attacker.system.effects?.slots?.["stacksOnRoll.ferocityWound"] !== true) || (attacker.getFlag?.(SCOPE, "ferocityWoundRound") === roundKey())) return 0;
+  const spent = Math.min(held, Number(await askPlayerAmount(attacker, `${attacker.name}: Mad Dog Attack`, held, "Ferocity stacks: 1(T) Wound each, once a Round",
+    { per: Math.max(1, Number(attacker.system.tierOfPower) || 1) })) || 0);
+  if (spent <= 0) return 0;
+  await requestActorUpdate(attacker, { [`flags.${SCOPE}.ferocityWoundRound`]: roundKey() });
+  await setResource(attacker, "ferocity", held - spent);
+  return spent;
+}
+
+/** Power of the Bottle (4)'s Toppling spent on an attack, on its Strike and on its Wound. */
+function topplingPart(actor, spent) {
+  return { label: `Power of the Bottle (${spent} Toppling)`, written: `+${spent}(T)`, value: spent * Math.max(1, Number(actor.system.tierOfPower) || 1) };
+}
+
+/** Divine Energy (2): the most Divine Ki Points a Strike or Dodge Roll may take - up to 4(bT), while they can be spent; 0 where it is not theirs. */
+function divineRollMost(actor) {
+  if ((actor?.system?.effects?.slots?.["roll.divineSpend"] !== true) || !actor.system.divineKi?.active) return 0;
+  return Math.max(0, Math.min(Number(actor.system.divineKi.value) || 0, 4 * Math.max(1, Number(actor.system.baseTierOfPower) || 1)));
+}
+
+/** Its row in the window of such a roll: how many, in the roll's box as it is typed. */
+function divineRollRow(actor, name = "roll-divine") {
+  const most = divineRollMost(actor);
+  return !most ? "" : `
+    <label class="dbu-respond-option" data-tooltip="${Handlebars.escapeExpression(slotEffectLine(actor, "roll.divineSpend"))}" data-roll-amount data-roll-slots="strike dodge">
+      <input type="number" class="dbu-roll-number" name="${name}" data-spend="divineRoll" data-per="1" data-label="Divine Ki" min="0" max="${most}" value="0"/>
+      <span class="dbu-respond-name">Divine Energy</span>
+      <span class="dbu-respond-source">Divine Ki Points - 1 each (up to ${most})</span>
+    </label>`;
+}
+
+/** What it says - 0 is an answer, nothing asked as it is rolled; null where it was not drawn or is hidden. */
+function readDivineRoll(element, name = "roll-divine") {
+  const input = element.querySelector(`input[name="${name}"]`);
+  return (!input || input.closest("[hidden]")) ? null : Math.max(0, Math.min(Number(input.max) || 0, Math.floor(Number(input.value) || 0)));
+}
+
 /** It picked, carried out - after the Counter Maneuver picked beside it, whose Counter Action goes first: paid, and kept on the attack. */
 async function payCounterGuard(message, actor) {
   const { value, source, taken } = counterGuardOf(actor, message.getFlag(SCOPE, ATTACK_FLAG));
@@ -36917,6 +37035,14 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
         text: "Its Damage Category 1 higher?", when: `ask-evilPoints-on&ask-evilPoints>=${5 * base}` });
     }
   }
+  // Power of the Bottle (4): "If you target an Opponent with an Attacking Maneuver, you may spend any number of Toppling stacks" - 1(T) each on
+  // its Strike and Wound.
+  const toppling = Number(actor.system.resources?.toppling?.stacks) || 0;
+  if (wounding && (slots["stacksOnRoll.toppling"] === true) && (toppling > 0)
+    && everyone.some(who => who && (who.uuid !== actor.uuid) && areOpponents(who, actor))) {
+    offers.push({ key: "toppling", slot: "stacksOnRoll.toppling", kind: "amount", max: toppling, title: `${actor.name}: Power of the Bottle`,
+      tip: "Spent whether it hits or not.", text: "Toppling - +1(T) each on the Strike and the Wound" });
+  }
   // Golden Beast (5): every one it is aimed at small enough for Punching Down.
   const sizes = wounding ? punchSizesWound(actor, everyone) : 0;
   if (sizes) offers.push({ key: "punchSizes", slot: "wound.punchSizes", title: `${actor.name}: Golden Beast`, text: `+${sizes} on the Wound?` });
@@ -37259,6 +37385,15 @@ export async function postAttack(actor, target, maneuver,
       if (evilShift) await actor.setFlag(SCOPE, "evilCategoryRound", roundKey());
       await setResource(actor, "evilpoints", (Number(actor.system.resources?.evilpoints?.stacks) || 0) - spent);
       woundExtra = [...woundExtra, { label: "Power of Evil (Evil Points)", value: spent }];
+    }
+  }
+  // Power of the Bottle (4): Toppling, 1(T) each on its Strike and its Wound.
+  if (postOffers.has("toppling")) {
+    const spent = Math.min(postOffers.get("toppling").max, Number(await postAsk("toppling")) || 0);
+    if (spent > 0) {
+      await setResource(actor, "toppling", (Number(actor.system.resources?.toppling?.stacks) || 0) - spent);
+      strikeExtra = [...strikeExtra, topplingPart(actor, spent)];
+      woundExtra = [...woundExtra, topplingPart(actor, spent)];
     }
   }
   // Monstrous Ascension (4), High Speed: half the Boosted Speed on its Wound Roll.
@@ -39510,10 +39645,12 @@ function answerOf(choice) {
   const answer = { counter: choice.counter ?? null, instant: choice.instant ?? null, defendOption: choice.defendOption ?? null,
     flareFoundation: choice.flareFoundation ?? "energy", willing: choice.willing ?? null, karma: choice.karma ?? null,
     triggers: choice.triggers ?? [], convert: Number(choice.convert) || 0, balanced: Boolean(choice.balanced), counterGuard: Boolean(choice.counterGuard),
-    evilGuard: Number(choice.evilGuard) || 0, evilLower: Boolean(choice.evilLower), rollAmount: choice.rollAmount ?? null, summary: choice.summary ?? "",
+    evilGuard: Number(choice.evilGuard) || 0, evilLower: Boolean(choice.evilLower), rollAmount: choice.rollAmount ?? null,
+    dodgeStacks: choice.dodgeStacks ?? {}, divineRoll: choice.divineRoll ?? null, summary: choice.summary ?? "",
     windowMoments: choice.windowMoments ?? [] };
   const something = answer.counter || (answer.instant && (answer.instant !== "none")) || answer.triggers.length || answer.karma
-    || answer.willing || answer.balanced || answer.counterGuard || answer.evilGuard || answer.rollAmount?.amount;
+    || answer.willing || answer.balanced || answer.counterGuard || answer.evilGuard || answer.rollAmount?.amount
+    || answer.divineRoll || Object.keys(answer.dodgeStacks).length;
   return something ? answer : null;
 }
 
@@ -39588,7 +39725,8 @@ async function changeAttacker(message, attacker) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack || attack.result || attackIsReady(attack)) return;
   const armed = new Set(attack.attackerArmed ?? []);
-  if (armed.size) await attacker.update({ "system.armedTalents": (attacker.system.armedTalents ?? []).filter(id => !armed.has(id)) });
+  await attacker.update({ "system.armedTalents": (attacker.system.armedTalents ?? []).filter(id => !armed.has(id)),
+    [`flags.${SCOPE}.rollAmount`]: null, [`flags.${SCOPE}.divineRoll`]: null });
   await requestEdit(message, { type: "unready", uuid: attacker.uuid });
 }
 
@@ -39989,6 +40127,11 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
   const evilSpent = offers.has("evilPoints") ? Math.floor(Number(await asked("evilPoints")) || 0) : 0;
   if (evilSpent > 0) woundExtra.push({ label: "Power of Evil (Evil Points)", value: evilSpent });
   const evilShift = (evilSpent >= 5 * Math.max(1, Number(actor.system.baseTierOfPower) || 1)) && Boolean(await asked("evilCategory"));
+  const toppled = offers.has("toppling") ? Math.floor(Number(await asked("toppling")) || 0) : 0;
+  if (toppled > 0) {
+    strikeExtra.push(topplingPart(actor, toppled));
+    woundExtra.push(topplingPart(actor, toppled));
+  }
   if (await asked("monsterSpeed")) woundExtra.push({ label: "Monstrous Ascension (half the Boosted Speed)", value: offers.get("monsterSpeed").half });
   const punchSizes = Boolean(await asked("punchSizes"));
   if ((maneuver.id === "bite-attack") && (slots["fangs.savage"] === true)) woundExtra.push({ label: "Savage (Fangs)", written: "+2(T)", value: 2 * tier });
@@ -41934,6 +42077,7 @@ async function hitQuestions(attacker, attack, struck) {
       await styleGreed(attacker);
       await furiousFlexAsk(attacker);
       await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");
+      await ferocityOnWound(attacker);
     }
     // A Critical Result on its Strike, whoever it hit. What says "when you make an Attacking Maneuver" is the attack window's (postAttackOffers).
     await cerealianWoundFor(attacker, attack);
@@ -42031,6 +42175,9 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
   // Full Power of the Super Saiyan (4): Battle Born on the Wound, asked.
   const bornWound = await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");
   if (bornWound) answer.marks.battleBornWound = bornWound;
+  // Mad Dog Attack (7): Ferocity on the Wound, asked, once a Round.
+  const ferocity = await ferocityOnWound(attacker);
+  if (ferocity) answer.marks.ferocityWound = ferocity;
   }
   // Cerealian Genes (3): a Critical Strike - an Adaptation Point for 3(T) on the Wound Roll, asked.
   const cerealian = await cerealianWoundFor(attacker, attack);
@@ -42644,6 +42791,8 @@ function twoWorldsWoundParts(attacker, attack) {
   if ((attacker.system.effects?.slots?.["wound.quarterKiCost"] === true) && Math.floor((Number(attack.baseKiCost) || 0) / 4)) {
     parts.push({ label: "Spiritual Elite (1/4 of the Ki Point Cost)", value: Math.floor((Number(attack.baseKiCost) || 0) / 4) });
   }
+  if (attack.ferocityWound) parts.push({ label: `Mad Dog Attack (${attack.ferocityWound} Ferocity)`, written: `+${attack.ferocityWound}(T)`,
+    value: (Number(attack.ferocityWound) || 0) * Math.max(1, Number(attacker.system.tierOfPower) || 1) });
   // Full Power of the Super Saiyan (4), taken as the hit landed.
   if (attack.battleBornWound) parts.push({ label: "Full Power of the Super Saiyan (Battle Born)", value: Number(attack.battleBornWound) || 0 });
   if (attack.momentWound?.value) parts.push({ label: attack.momentWound.source || "On this attack", value: Number(attack.momentWound.value) || 0 });
@@ -43445,8 +43594,6 @@ async function rollAttackWoundWork(message, attack) {
     strikeAdapted: Number(attack.result?.strike?.adapted) || 0,
     // Archetype Focus (2): once an attack, its Strike's Critical Result the first.
     strikeCritical: Boolean(attack.strikeWasCritical) || (attack.result?.strike?.outcome === "critical"),
-    // Power of the Bottle (4): the Toppling spent on its Strike.
-    strikeToppled: Number(attack.result?.strike?.toppled) || 0,
     // Android Cybernetics (5): one Energy Charge's dice, for a Signature Technique's.
     oneCharge: effectSignature(attacker, attack) ? energyChargeDice(attacker, { ...attack, energyCharges: 1 }) : "",
     // Earthling Genes (3): a Signature Technique's. Genetic Focus: Arcosian (3): the Tail Attack's.
@@ -43997,6 +44144,8 @@ function dodgeBonus(actor, { halved = false, attack = null } = {}) {
   parts.push(...weakParts(actor, attack));
   // Balanced Defender (2).
   parts.push(...balancedParts(actor, attack, "Defense Value"));
+  // Mad Dog Attack (6)'s Ferocity, Chosen by the Speed (3)'s Speed Blitz.
+  parts.push(...dodgeStackParts(actor, attack));
   // Mind Reading's, against the one who read: the Dodge, and Combat Telepath's on it.
   parts.push(...mindReadBonus(actor, fromUuidSync(attack?.attackerUuid ?? ""), { defending: true }));
   // Telepathy: Defense Value 1(bT) higher beside a mind it is linked with.
@@ -45135,7 +45284,7 @@ async function blockStage(message, attack, target, shields) {
     ...thresholdPenalty(target)
   ];
   const ready = await prepareRoll(target, [], `Block - ${shield.name}`, `Beat ${toBeat}`,
-    { combatRoll: true, formula: { base: baseDieFormula(target, "strike"), dice: combatDiceGroups(target, null, "strike"),
+    { combatRoll: true, spendSlot: "strike", formula: { base: baseDieFormula(target, "strike"), dice: combatDiceGroups(target, null, "strike"),
       parts: windowParts(target, parts, "strike") } });
   if (!ready) return;
   if (!await payCounter(target, getManeuver("block") ?? { id: "block", name: "Block" }, 1)) return;
@@ -52755,45 +52904,6 @@ export async function instantOneOf(actor, ids = []) {
     ids.map(each => ({ value: each, label: getManeuver(each)?.name ?? each })));
   if (!id) return UNSPENT;
   return (await ownOutOfSequence(actor, id)) ? undefined : UNSPENT;
-}
-
-/** Stacks spent on a roll, 1(T) each - which, by the roll it is (chat.mjs stacksOnRoll). */
-const STACKS_ON_ROLL = Object.freeze([
-  // Power of the Bottle (4): "If you target an Opponent with an Attacking Maneuver, you may spend any number of Toppling stacks to increase the
-  // Strike and Wound Rolls of that Attacking Maneuver by 1(T) for each Toppling stack spent" - asked at its Strike, its Wound carrying it.
-  { slot: "stacksOnRoll.toppling", resource: "toppling", label: "Toppling", roll: "strike", attack: true },
-  // Mad Dog Attack (6): "If you are targeted by an Opponent's Attacking Maneuver, you may spend any number of Ferocity stacks to increase your
-  // Dodge Rolls by 1(T) for each Ferocity stack spent."
-  { slot: "stacksOnRoll.ferocityDodge", resource: "ferocity", label: "Ferocity", roll: "dodge", attack: false },
-  // (7): "If you hit an Opponent with an Attacking Maneuver, you may spend any number of Ferocity stacks to increase your Wound Roll" - once a Round.
-  { slot: "stacksOnRoll.ferocityWound", resource: "ferocity", label: "Ferocity", roll: "wound", attack: true, perRound: true },
-  // Chosen by the Speed (3): "If you are targeted by an Attacking Maneuver, you may spend a stack of Speed Blitz to increase your Dodge Roll against
-  // that Attacking Maneuver by 2(T)" - one, 2(T).
-  { slot: "stacksOnRoll.speedBlitz", resource: "speedblitz", label: "Speed Blitz", roll: "dodge", attack: false, tiers: 2, most: 1 }
-]);
-
-/** What of those this roll spends - how many of each, asked; spent. */
-async function stacksOnRoll(actor, slot, attackingManeuver) {
-  const tier = Math.max(1, Number(actor?.system?.tierOfPower) || 1);
-  const spent = {};
-  let total = 0;
-  const labels = [];
-  for (const entry of STACKS_ON_ROLL) {
-    if ((entry.roll !== slot) || (entry.attack && !attackingManeuver) || (actor?.system?.effects?.slots?.[entry.slot] !== true)) continue;
-    if (entry.perRound && (actor.getFlag?.(SCOPE, `${entry.slot}Round`) === roundKey())) continue;
-    const held = Number(actor.system.resources?.[entry.resource]?.stacks) || 0;
-    if (!held) continue;
-    const most = Math.min(held, entry.most ?? held);
-    const n = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: ${entry.label}`, most,
-      `${entry.label} spent on this roll, ${entry.tiers ?? 1}(T) each`)) || 0));
-    if (!n) continue;
-    await setResource(actor, entry.resource, held - n);
-    if (entry.perRound) await requestActorUpdate(actor, { [`flags.${SCOPE}.${entry.slot}Round`]: roundKey() });
-    spent[entry.resource] = n;
-    total += n * (entry.tiers ?? 1);
-    labels.push(`${entry.label} (${n})`);
-  }
-  return { spent, value: total * tier, label: labels.join(", ") };
 }
 
 /** The Defend Maneuver's definition, for counter-maneuver's `maneuverId`. */
