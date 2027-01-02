@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.92
+
 - **Adaptation Points on a Combat Roll** (Artificial Warrior (2)): how many is typed on the effect's own line of the Strike, Wound and Declare Defense windows, the roll's box counting
   them; no window opens for it any more. Offered on a Grapple Check and any other Clash of Combat Rolls too, where it was not.
 - **Power of the Bottle (4)**, **Mad Dog Attack (6) and (7)**, **Chosen by the Speed (3)** and **Divine Energy (2)** the same: a line in the attack window, in Declare Defense, in the Wound's
