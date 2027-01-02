@@ -300,6 +300,8 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2027-01-02 (Ivo's Claude, the review's chat):** 0.3.90 gone over, played in the simulator to two clean passes in a row. Put right: an attack called off (`leavesAfter` on the attack, a State lent), Battle Born owed
+  (`ownFreeStacks`), a Duel Clash's Critical Target and Extra Dice (`duelCriticalTarget`, `duelDice`), what an effect adds to the Damage said on the card.
 - **2027-01-02 (Ivo's Claude, the review's chat):** in 0.3.90. Savior from Heaven. New and general: `<resource>.own`, `aspectHad`, `woundRolled`, the Moment `botch-scored`, `wound.chargeForStack.<resource>`,
   `united.lends.<state>.for.<resource>`, `clash.duelCharges<n>`, `<maneuver>.encounterUses`, `feral.signatureOnce` / `feral.signatureAlways`, `gainUpTo`, `leaveAfterAttack`, `lendStateForStacks`. Played in the
   simulator at every part. Left out: lending Borrowed Light to an Ally who joins the Initiating Attack of a Duel you answered with.

@@ -688,6 +688,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
     Transformation window offers the Form in use, picked alone, for it.
 - **Light Consumption (1)** at one in several Transformations with the Light Dependent Aspect: out of each, each one's Light Stacks; left so, Exhausting gives its Impediment
   and no Stress Exhaustion. *My reading*, 2027-01-02.
+- **Duel Clash, "of the Initiating Attack's Wound Roll"** (my reading, 2027-01-02): the Tier of Power Extra Dice and the reductions to the Critical Target are each side's own attack's. A Power Duel's side has no
+  attack: every Combat Roll's dice, no reduction.
 - **Savior from Heaven** (the owner's link, 2027-01-02). "Unstable Battle Born" is the real Battle Born on the Wound, "el que es originalmente asi" - not what an effect says is counted as Battle Born,
   as Divine Battle Born (the owner's). In a script: `battlebornwound.own`; `battlebornwound.stacks` is any. *My readings:*
   - Scarring Light (4), "If you deal Damage to an Opponent ... you may apply an Energy Charge to that Attacking Maneuver": taken once the Wound Roll is seen to deal Damage, before it is dealt - the Energy Charge's
