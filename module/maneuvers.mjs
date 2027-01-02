@@ -6886,10 +6886,11 @@ export async function askFerocious(actor, maneuver, preset = undefined) {
   await actor.setFlag("dbu-ttrpg", through.flag, encounter);
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "ferocious-mark", 1);
+  await actor.setFlag("dbu-ttrpg", "ferociousThrough", through.flag);
   return through.flag;
 }
 
-/** Ferocious Fighter (4) asked, and the Signature Technique not used after all: its mark off, its once an Encounter back. */
+/** Ferocious Fighter (4) asked, and the Signature Technique not used after all - or called off (chat.mjs cancelByInstantaneousControl): its mark off, its once an Encounter back. */
 export async function ferociousUndo(actor, flag = "ferociousEncounter") {
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "ferocious-mark", 0);

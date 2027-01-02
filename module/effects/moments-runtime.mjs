@@ -1371,7 +1371,7 @@ async function runVerb(actor, call, context) {
     case "studiedAllySurging": return (await import("../chat.mjs")).studiedAllySurging(actor, call?.use?.name ?? "");
     case "defeatKnocked": return (await import("../chat.mjs")).defeatKnocked(actor, context?.knockedUuid);
     case "superiorOrSurgingInferior": return (await import("../chat.mjs")).superiorOrSurgingInferior(actor, String(args[0] ?? "turn"), call?.use?.name ?? "");
-    case "leaveAfterAttack": return (await import("../chat.mjs")).leaveAfterAttack(actor, call?.use ?? null);
+    case "leaveAfterAttack": return (await import("../chat.mjs")).leaveAfterAttack(actor, call?.use ?? null, context?.maneuver ?? null);
     case "lendStateForStacks": return (await import("../chat.mjs")).lendStateForStacks(actor, String(args[0] ?? ""), String(args[1] ?? ""), Number(args[2]) || 1,
       String(args[3] ?? ""), context?.targets?.[0] ?? null, call?.use ?? null);
     case "gainUpTo": {

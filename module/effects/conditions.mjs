@@ -1277,8 +1277,19 @@ const PREDICATES = {
 /** The stacks of a Resource somebody may spend: those held, less those owed till an attack is over (`stacksOwed`, chat.mjs oweStacks). */
 export function freeStacks(actor, resource) {
   const key = String(resource ?? "").toLowerCase();
-  const own = name => Math.max(0, (Number(actor?.system?.resources?.[name]?.stacks) || 0) - (Number(actor?.getFlag?.("dbu-ttrpg", "stacksOwed")?.[name]) || 0));
+  const own = name => ownFreeStacks(actor, name);
   return own(key) + payersOf(actor, key).reduce((sum, { name, each }) => sum + own(name) * each, 0);
+}
+
+/** Its own alone, without what else pays for it: held, less those owed - the Battle Born an attack owes too (`battleBornOwed`, by what pays each; "" the most held). */
+export function ownFreeStacks(actor, resource) {
+  const name = String(resource ?? "").toLowerCase();
+  const held = each => Number(actor?.system?.resources?.[each]?.stacks) || 0;
+  const owed = actor?.getFlag?.("dbu-ttrpg", "battleBornOwed");
+  const born = ["battlebornwound", "battlebornstrike", "battleborndodge"];
+  const unsaid = [...born].sort((a, b) => held(b) - held(a))[0];
+  const bornOwed = Array.isArray(owed) ? owed.filter(each => (each === name) || (!each && (unsaid === name))).length : 0;
+  return Math.max(0, held(name) - (Number(actor?.getFlag?.("dbu-ttrpg", "stacksOwed")?.[name]) || 0) - bornOwed);
 }
 
 /**

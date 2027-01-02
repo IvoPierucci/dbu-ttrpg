@@ -20,7 +20,7 @@ import { chargedForDuel, duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoun
 import { featureDef } from "./technique.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
 import { answersEntering, automaticIds, burstLimitBlock, changesWound, chosenAsItHappens, dodgeOnly, momentOf, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
-import { bondOf, evaluate as evaluateCondition, partnerOf as partnerOfSync, suffers } from "./effects/conditions.mjs";
+import { bondOf, evaluate as evaluateCondition, ownFreeStacks, partnerOf as partnerOfSync, suffers } from "./effects/conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
 import { actionPool, actionsLeft, actionsWithin, convertActions, convertibleActions, counterSpared, counterWithin, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
   from "./combat.mjs";
@@ -302,7 +302,7 @@ function applyRequest(request) {
     // A Combat Condition put on a character by a client that may not ask them what it could be instead (gainedInstead).
     case "setCondition": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? import("./conditions.mjs").then(({ setCondition }) => setCondition(who, request.key, request.stacks)) : null; }
     case "answerFor": return answerFor(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {});
-    case "leaveOwed": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? leaveOwed(who, String(request.messageId ?? "")) : null; }
+    case "leaveOwed": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? leaveOwed(who, String(request.id ?? ""), String(request.messageId ?? "")) : null; }
     case "lentStateEnds": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? lentStateEnds(who, String(request.state ?? "")) : null; }
     case "payOwedBattleBorn": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? payOwedBattleBorn(who) : null; }
     case "payOwedStacks": return payOwedStacks(fromUuidSync(request.actorUuid ?? ""));
@@ -8396,7 +8396,7 @@ function stackChargeOptions(situation, message) {
   const always = (slots["wound.chargeForStackAlways"] === true) || Boolean(had?.always);
   return [...new Set([...Object.keys(slots).filter(key => key.startsWith("wound.chargeForStack.") && (slots[key] === true)), ...(had?.keys ?? [])])].map(key => {
     const resource = key.slice("wound.chargeForStack.".length);
-    const held = (Number(actor.system.resources?.[resource]?.stacks) || 0) - (Number(actor.getFlag?.(SCOPE, "stacksOwed")?.[resource]) || 0);
+    const held = ownFreeStacks(actor, resource);
     const label = resourceDefinitions()[resource]?.label ?? resource;
     const dealt = woundRedoBranches(attack).some(entry => ((Number(entry.own?.damage) || 0) > 0) && areOpponents(fromUuidSync(entry.uuid), actor));
     const charges = Number(attack.energyCharges) || 0;
@@ -14519,6 +14519,9 @@ async function cancelByInstantaneousControl(message) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack?.attackerUuid || attack.result) return;
   await regainRefund(fromUuidSync(attack.attackerUuid), attack.refund ?? attack.paid ?? {});
+  const maker = fromUuidSync(attack.attackerUuid);
+  if (attack.technique && ((Number(maker?.system?.conditions?.["ferocious-mark"]) || 0) > 0)) await (await import("./maneuvers.mjs")).ferociousUndo(maker, maker.getFlag?.(SCOPE, "ferociousThrough"));
+  await lentStatesEnd(attack);
   await freeGeneticUse(message);
   return requestEdit(message, { type: "attack", attack: { ...attack, icCancelled: true, pending: [] } });
 }
@@ -21970,13 +21973,13 @@ async function frozenTurnAfterAttack(attack, message = null, { marked = false, l
     await requestEdit(message, { type: "cardMark", key: "chargesTaken" });
   }
   if (charged) attack = { ...attack, niceFatigue: 0, zoonerExposed: 0, warriorTension: false, boom: null, rangerRetreat: "", oniDrained: false, beatdownSpent: false,
-    entrustedAllIn: false };
+    entrustedAllIn: false, leavesAfter: "" };
   // And whatever lasted "for the duration of that Attacking Maneuver" - Heart of Glass's Surging - with it.
   await glassSurgeEnds(attack);
   await attackDurationEnds(attack);
   // "After concluding that Maneuver, lose 1 stack of Battle Born": it hit or not (it was lost only where nobody was hit).
   await settleOwedBattleBorn(attack);
-  await leaveOwed(fromUuidSync(attack?.attackerUuid ?? ""), message?.id ?? "");
+  await leaveOwed(fromUuidSync(attack?.attackerUuid ?? ""), attack?.leavesAfter, message?.id ?? "");
   await combatWisdomEnds(attack);
   await fleetSpent(attack);
   if (!charged) {
@@ -36956,6 +36959,7 @@ export async function postAttack(actor, target, maneuver,
     await actor.setFlag(SCOPE, "gambitEncounter", game.combat?.id ?? "none");
     charges = (Number(charges) || 0) + 2;
   }
+  const leavesAfter = reflecting ? "" : await leaveOwedOnAttack(actor, maneuver);
   const everyone = [target, ...extraTargets.map(entry => fromUuidSync(entry.uuid)).filter(Boolean)];
   // The Vehicles among them (vehicles.mjs): ready at once, its Pilot's Dodge Roll with its Defense Value - or none, with no Pilot.
   const vehicleSide = everyone.some(isVehicle)
@@ -37447,6 +37451,8 @@ export async function postAttack(actor, target, maneuver,
           ...((sparedAllies?.length && !reflecting) ? { sparedAllies } : {}),
           // Made in the Determined State, for its duration: that State left as it is done (attackDurationEnds).
           ...(determinedNow ? { determinedNow: true } : {}),
+          // A Transformation of its maker's left once it is over (the verb `leaveAfterAttack`).
+          ...(leavesAfter ? { leavesAfter } : {}),
           // Godly Training (2): its Divine Ki on its Wound, taken as it was declared (divineWoundParts).
           ...((divineWound && !reflecting) ? { divineWound: true } : {}),
           // What its declaration put on it (Crimson Sacrifice (5)).
@@ -46350,6 +46356,19 @@ function duelSideWager(attack, side) {
 }
 
 /**
+ * "Any reductions to the Critical Target of the Initiating Attack's Wound Roll are also applied to a Duel Clash" - each side's own attack in it: its
+ * Profile's, and what its maker's effects take off a Wound Roll's (rollSide's `combatShift`), to the least it may be. Null where nothing lowers it.
+ */
+export function duelCriticalTarget(actor, { profile = null, foundation = "", armed = false, signature = false } = {}) {
+  const own = Number(actor?.system?.criticalTarget) || 10;
+  const base = Number.isFinite(profile) ? Math.min(profile, own) : own;
+  const lower = ["combat", "wound", ...(armed ? ["woundArmed"] : []), ...(foundation ? [`wound.${foundation}`] : []), ...(signature ? ["signature.wound"] : [])]
+    .reduce((sum, key) => sum + (Number(actor?.system?.effects?.slots?.[`criticalTarget.${key}`]?.add) || 0), 0);
+  const target = (lower < 0) ? Math.max(Math.min(base, DBUCharacterData.CRITICAL_TARGET_MIN), base + lower) : base;
+  return (target < own) || Number.isFinite(profile) ? target : null;
+}
+
+/**
  * A Duel Clash, rolled once every wager is in. "A Clash that uses the higher of each Character's Force
  * or Magic Modifier for their rolls. Any Tier of Power Extra Dice that would be applied to the Wound
  * Roll of the Initiating Attack are also applied", and so is any lower Critical Target it has.
@@ -46366,15 +46385,15 @@ async function rollDuelClash(message, attack) {
   const sides = duelSides(attack);
   const wagers = side => duel.wagers.filter(entry => (entry.side === side) && (entry.amount > 0))
     .map(entry => ({ label: `Ki Wager (${entry.name})`, value: entry.amount }));
-  const critical = (actor, target) => (Number.isFinite(target)
-    ? Math.min(target, Number(actor.system.criticalTarget) || target) : null);
   const [mine, theirs] = await Promise.all([
     rollSide(attacker, [...duelSideRows(attack, "attacker"), ...wagers("attacker"), ...duelClashBonus(attacker)], {
       extraDice: attacker.system.dice.extra.formula, criticalDice: attacker.system.dice.critical.formula,
-      criticalTarget: critical(attacker, profileFor(attack)?.woundCriticalTarget) }),
+      criticalTarget: duelCriticalTarget(attacker, { profile: profileFor(attack)?.woundCriticalTarget, foundation: attack.foundation,
+        armed: Boolean(attack.weapon && !attack.weapon.unarmed), signature: effectSignature(attacker, attack) }) }),
     rollSide(initiator, [...duelSideRows(attack, "defender"), ...wagers("defender"), ...duelClashBonus(initiator)], {
       extraDice: initiator.system.dice.extra.formula, criticalDice: initiator.system.dice.critical.formula,
-      criticalTarget: critical(initiator, duel.initiating?.woundCriticalTarget) })
+      criticalTarget: (duel.initiating?.kind === "power") ? null : duelCriticalTarget(initiator, { profile: duel.initiating?.woundCriticalTarget,
+        foundation: duel.initiating?.foundation, signature: duel.initiating?.kind === "technique" }) })
   ]);
   const settled = settleDuelClash(duel, { attacker: mine.total, defender: theirs.total, wagers: duel.wagers });
   const clashes = [...settled.duel.clashes];
@@ -51526,21 +51545,27 @@ export async function settleOwedBattleBorn(attack) {
  * "If you do, after concluding that Attacking Maneuver, leave this Transformation" (the verb `leaveAfterAttack`): the Transformation that Trait is of - the
  * higher Stage had it through - left once the attack being made is over, as by any means (its Exhausting with it).
  */
-export async function leaveAfterAttack(actor, use) {
+export async function leaveAfterAttack(actor, use, maneuver = null) {
   const T = await import("./transformations.mjs");
   const id = T.traitThrough(actor, actor?.items?.get(String(use?.sourceId ?? ""))?.system?.transformation ?? "");
-  if (id) await requestActorUpdate(actor, { [`flags.${SCOPE}.leaveOwed`]: id });
+  if (id) await requestActorUpdate(actor, { [`flags.${SCOPE}.leaveOwed`]: { id, of: String(maneuver?.itemId ?? maneuver?.id ?? "") } });
 }
 
-/** Theirs, by whoever may write on them: the GM, where another player concluded it. */
-async function leaveOwed(who, messageId = "") {
-  const id = who?.getFlag?.(SCOPE, "leaveOwed");
-  if (!id) return;
+/** That one, taken off its maker and onto the attack as it is made (postAttack): one called off, or another made meanwhile, leaves nothing. */
+async function leaveOwedOnAttack(actor, maneuver) {
+  const owed = actor?.getFlag?.(SCOPE, "leaveOwed");
+  if (!owed?.id) return "";
+  await requestActorUpdate(actor, { ...unset(`flags.${SCOPE}.leaveOwed`) });
+  return [maneuver?.itemId, maneuver?.id].includes(owed.of) ? owed.id : "";
+}
+
+/** Left, by whoever may write on them: the GM, where another player concluded it. */
+async function leaveOwed(who, id, messageId = "") {
+  if (!who || !id) return;
   if (!who.isOwner) {
-    if (game.users.activeGM && !game.user.isGM) game.socket.emit(CHANNEL, { type: "leaveOwed", actorUuid: who.uuid, messageId });
+    if (game.users.activeGM && !game.user.isGM) game.socket.emit(CHANNEL, { type: "leaveOwed", actorUuid: who.uuid, id, messageId });
     return;
   }
-  await who.update({ ...unset(`flags.${SCOPE}.leaveOwed`) });
   // What it may still do with the Damage of that attack, not dealt yet (stackChargeOptions).
   const slots = who.system?.effects?.slots ?? {}, keys = Object.keys(slots).filter(key => key.startsWith("wound.chargeForStack.") && (slots[key] === true));
   if (messageId && keys.length) {
@@ -51558,7 +51583,7 @@ function unitedLends(actor) {
   const slots = actor?.system?.effects?.slots ?? {};
   return Object.keys(slots).filter(key => slots[key] === true).map(key => /^united\.lends\.([\w-]+)\.for\.(\w+)$/.exec(key)).filter(Boolean)
     .map(([key, state, resource]) => ({ key, state, resource,
-      free: (Number(actor.system.resources?.[resource]?.stacks) || 0) - (Number(actor.getFlag?.(SCOPE, "stacksOwed")?.[resource]) || 0) }));
+      free: ownFreeStacks(actor, resource) }));
 }
 
 /**
@@ -51603,13 +51628,14 @@ async function lentStatesEnd(attack) {
   }
 }
 
-async function lentStateEnds(who, state) {
+/** One's, as its attack is over - or, that attack never made, as the turn changes (combat.mjs): no State named, any. */
+export async function lentStateEnds(who, state = "") {
   const timed = [...(who?.system?.timed ?? [])];
-  const at = timed.findIndex(each => (each.kind === "state") && (each.key === state) && (each.source === LENT_FOR));
+  const at = timed.findIndex(each => (each.kind === "state") && (!state || (each.key === state)) && (each.source === LENT_FOR));
   if (at < 0) return;
   const [entry] = timed.splice(at, 1);
   await who.update({ "system.timed": timed });
-  await (await import("./conditions.mjs")).lowerState(who, state, Math.max(1, Number(entry.levels) || 1));
+  await (await import("./conditions.mjs")).lowerState(who, entry.key, Math.max(1, Number(entry.levels) || 1));
 }
 
 /**
@@ -51620,7 +51646,7 @@ export async function lendStateForStacks(actor, state, resource, most, duration,
   const { UNSPENT, enterState } = await import("./effects/moments-runtime.mjs");
   const who = ally?.system ? ally : ally?.actor ?? null;
   const key = resource.toLowerCase(), label = resourceDefinitions()[key]?.label ?? key;
-  const free = (Number(actor.system.resources?.[key]?.stacks) || 0) - (Number(actor.getFlag?.(SCOPE, "stacksOwed")?.[key]) || 0);
+  const free = ownFreeStacks(actor, key);
   if (!who || (who.uuid === actor.uuid) || (free <= 0)) {
     ui.notifications.warn(!who || (who.uuid === actor.uuid) ? `${use?.name ?? "It"} needs an Ally as its target.` : `${actor.name}: no ${label} to spend.`);
     return UNSPENT;

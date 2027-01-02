@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **A Duel Clash's Critical Target**: what your effects take off a Wound Roll's (Savior from Heaven, Feral Fist, Bruising Wound...) counts there too, as the Duel's rules say - only the Profile's did.
+- **Savior from Heaven**: a Signature Technique called off with Instantaneous Control no longer has the next attack leave the Transformation; Borrowed Light lent for an attack called off ends with it.
+- **Battle Born an attack owes** (Saiyans Are a True Warrior Race (7)) is not there to be spent again before it is lost.
+
 ## 0.3.90
 
 - **Savior from Heaven** (the owner's link): a Legendary Form for Saiyans, 2+ - Primal Light, Awakened to Emptiness, its four Mastery Traits, Scarring Light and the **Borrowed Light** State, which your stacks

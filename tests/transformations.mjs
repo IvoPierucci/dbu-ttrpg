@@ -1784,6 +1784,23 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     try { check("an Ally lent Borrowed Light: their Modifier read again on the Wound Roll, 1/4 in a Duel", [[entry], [{ ...entry, lent: "borrowed-light" }]].flatMap(united => [{}, { duel: {} }].map(more =>
       UA.unitedWoundParts({ united, foundation: "physical", ...more })[0].value)), [5, 2, 10, 5]); } finally { globalThis.fromUuidSync = was; }
   }
+  // "Any reductions to the Critical Target of the Initiating Attack's Wound Roll are also applied to a Duel Clash": its maker's effects' too (found 2027-01-02).
+  {
+    const source = CHS.slice(CHS.indexOf("export function duelCriticalTarget("), CHS.indexOf("\n}\n", CHS.indexOf("export function duelCriticalTarget(")) + 2).replace("export ", "");
+    const target = new Function("DBUCharacterData", `${source}; return duelCriticalTarget;`)({ CRITICAL_TARGET_MIN: 7 });
+    check("a Duel Clash's Critical Target: what comes off the Wound Roll's, by stacks, Profile, Foundation and Signature - to the least it may be; none, its own",
+      [target(made(0, { battlebornwound: 2 })), target(made(0, { battlebornwound: 9 })), target(made(0)), target(made(0), { profile: 5 }), target(made(0, { battlebornwound: 2 }), { profile: 5 }),
+       target({ system: { criticalTarget: 10, effects: { slots: { "criticalTarget.wound.energy": { add: -1 }, "criticalTarget.signature.wound": { add: -1 } } } } }, { foundation: "energy", signature: true })],
+      [8, 7, null, 5, 5, 8]);
+  }
+  // What an attack owes is on the attack: one called off leaves nothing behind (found 2027-01-02). And a stack the attack owes Battle Born with is spent.
+  const { ownFreeStacks } = await import(modUrl("effects/conditions.mjs"));
+  const owing = (owed, bag) => ({ system: { resources: bag }, getFlag: (scope, key) => (key === "battleBornOwed") ? owed : undefined });
+  check("the Transformation left is the attack's own to say; a State lent ends with an attack called off or never made; Battle Born owed is not there to spend",
+    [CHS.includes('await leaveOwed(fromUuidSync(attack?.attackerUuid ?? ""), attack?.leavesAfter, message?.id ?? "");'), CHS.includes("...(leavesAfter ? { leavesAfter } : {}),"),
+     /async function cancelByInstantaneousControl[\s\S]{0,900}await lentStatesEnd\(attack\);/.test(CHS), fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8").includes(".lentStateEnds(actor);"),
+     [["battlebornwound"], ["", ""], ["battlebornstrike"]].map(owed => ownFreeStacks(owing(owed, { battlebornwound: { stacks: 3 }, battlebornstrike: { stacks: 1 } }), "battlebornwound"))],
+    [true, true, true, true, [2, 1, 3]]);
   // The Moments `critical` and `botch` change the roll itself and carry out nothing else: what gives a stack, a Counter Action or a Maneuver answers the
   // scored ones (Ferocity, Focused State of Mind (5), Fury Infusement (5) did nothing, found 2027-01-02).
   check("nothing but a change of the roll answers `critical` or `botch`; Primal Light (5) a Wound Roll's Critical Result alone",

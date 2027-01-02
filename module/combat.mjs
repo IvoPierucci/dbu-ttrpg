@@ -950,6 +950,8 @@ export function registerCombatHooks() {
     // A Kamikaze Ghost gone off, and Mirrored Attack's Duplicate, its attack concluded by the time the turn moves on - gone, if nothing took it yet (chat.mjs).
     // Determined for an attack that was never made, or never settled: not into another turn - it would skip their own (Determined (3)).
     for (const actor of combatants(combat)) if ((Number(actor.system?.states?.determined) || 0) > 0) await (await import("./chat.mjs")).determinedAttackEnds(actor);
+    // And a State lent for an attack never settled.
+    for (const actor of combatants(combat)) if ((actor.system?.timed ?? []).some(entry => entry.kind === "state")) await (await import("./chat.mjs")).lentStateEnds(actor);
     const mirrored = combatants(combat).filter(actor => actor.getFlag?.("dbu-ttrpg", "mirrorOf") || actor.getFlag?.("dbu-ttrpg", "ceasesAfterAttack"));
     if (mirrored.length) await dismissDuplicates(mirrored);
 
