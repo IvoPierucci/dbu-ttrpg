@@ -484,7 +484,8 @@ const TABLE = [
     doc: "Biological Weapon (4): ticked as a Signature Technique is declared - how many Adaptation Points, asked; half as many Energy "
        + "Charges, 1(bT) Ki Points each (use-maneuver.mjs, chat.mjs bioWeaponCharges)." },
   { key: "adaptationSpend.roll", phase: PHASES.REACTIVE, kind: F, ops: ["set"],
-    doc: "Artificial Warrior (2): ticked before a Combat Roll - how many Adaptation Points, asked; 1(T) on its Dice Score each (chat.mjs rollSide)." },
+    doc: "Artificial Warrior (2): before a Combat Roll, how many Adaptation Points - typed on its row of the roll's window; 1(T) on its Dice Score each "
+       + "(chat.mjs rollAmountOf, rollSide)." },
   { key: "lingering.nine", phase: PHASES.REACTIVE, kind: F, ops: ["set"],
     doc: "This Strike or Dodge Roll: a Counter Action spent, its Natural Result 9, no Critical or Botch, and 1 more for "
        + "each effect that would have raised its Natural Result or lowered its Critical Target (chat.mjs rollSide)." },

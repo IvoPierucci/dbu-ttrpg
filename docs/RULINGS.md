@@ -763,6 +763,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   **And the one targeted's is Declare Defense's** (the owner's, the same day): Power of Evil (3), "when you are targeted", with Controlled Dark Ki (6) -
   spent hit or not. My readings: one who Intervenes was not targeted, so it is not theirs; the losers of a Duel, who declared no defence against
   that card, still have it in Apply effects.
+- **What an effect spends by the number on a Combat Roll is typed on its own row of that roll's window** (the owner's, 2027-01-03, of Artificial Warrior
+  (2)'s Adaptation Points): no box to tick and then a window of its own as it is rolled. In Declare Defense only with an answer that rolls one.
 - **Ascended Signature is a box in the Options** (the owner's, 2026-12-04), never a window of its own. **Unticked - as a Super -
   where it is passive** (the Technique's own Advantage); **ticked to begin with where it was applied for this use** - an option
   picked (Earthling-Raised, Quick to Master, Quick Thinking) or a [Triggered] effect taken: **Violent Monster (7) and Legacy of the

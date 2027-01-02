@@ -48,7 +48,8 @@ allow adaptationSpend.hit;
 [triggered/power, toggle, effect 1]
 adaptation.stacks += 1;
 
-# (2) Ticked in the window before a Combat Roll, with Adaptation Points: how many, asked - 1(T) on its Dice Score each (chat.mjs rollSide).
+# (2) Before a Combat Roll, with Adaptation Points: how many, typed on its row of the roll's window - 1(T) on its Dice Score each (chat.mjs
+# rollAmountOf, rollSide).
 [triggered/combat-roll, effect 2]
 requires hasResource("adaptation");
 adaptationSpend.roll = true;

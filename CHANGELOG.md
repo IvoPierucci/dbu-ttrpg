@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Adaptation Points on a Combat Roll** (Artificial Warrior (2)): how many is typed on the effect's own line of the Strike, Wound and Declare Defense windows, the roll's box counting
+  them; no window opens for it any more. Offered on a Grapple Check and any other Clash of Combat Rolls too, where it was not.
 - **Scalding Assault (6)** (Boiling Rage): its Life Points are a row of the attack window, spent as the attack is made at an Opponent - hit or miss. It was asked only once it hit.
 - **What says "when you make (use) an Attacking Maneuver"** is a row of the attack window too, no longer asked as it hits: Dangerous Amplification (2) and its Energy Charge (4),
   Power of Evil (2), Controlled Dark Ki (5), Golden Beast (5), Monstrous Ascension (4)'s High Speed and Coup de Grace (4).

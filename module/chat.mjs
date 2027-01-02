@@ -2180,11 +2180,62 @@ async function greedReductionFor(target, attack, uuid) {
   return reachedBefore(attack, before) ? (Number(before.greedReduction) || 0) : 0;
 }
 
-/** Artificial Warrior: how many Adaptation Points to spend, asked of whoever plays them; spent. How many. */
+/**
+ * What a Triggered effect of a Combat Roll spends by the number, typed on its own row of the roll's window in place of a box (the owner's,
+ * 2027-01-03: no window of its own as it is rolled) - Artificial Warrior (2)'s Adaptation Points, 1(T) each. Null for any other; `most` 0 with none held: no row.
+ * `times`: how many times over each counts on this roll (adaptationTimes).
+ */
+export function rollAmountOf(actor, entry, times = 1) {
+  if (!JSON.stringify(entry?.program?.blocks ?? []).includes('"adaptationSpend.roll"')) return null;
+  const held = Number(actor?.system?.resources?.adaptation?.stacks) || 0;
+  return { most: Math.max(0, held), each: Math.max(1, Number(actor.system.tierOfPower) || 1) * times, label: "Adaptation Points" };
+}
+
+/** Its row: the number, its name, what each adds - in the roll's box as it is typed (`data-spend`, livePreview). */
+function rollAmountRow(entry, amount, name = "trigger-amount") {
+  const esc = Handlebars.escapeExpression;
+  return !amount.most ? "" : `
+    <label class="dbu-respond-option"${triggerTip(entry)} data-roll-amount>
+      <input type="number" class="dbu-roll-number" name="${name}" data-block="${entry.blockId}" data-spend="amount:${entry.blockId}" data-per="${amount.each}"
+             data-label="${amount.label}" min="0" max="${amount.most}" value="0"/>
+      <span class="dbu-respond-name">${esc(entry.sourceName)}</span>
+      <span class="dbu-respond-source">${amount.label} - +${amount.each} each (up to ${amount.most})</span>
+    </label>`;
+}
+
+/** What that row says: how many, and the effect it is for - null where none was drawn or it is hidden, which answers nothing: what another window had stands. */
+function readRollAmount(element, name = "trigger-amount") {
+  const input = [...element.querySelectorAll(`input[name="${name}"]`)][0];
+  if (!input || input.closest("[hidden]")) return null;
+  const amount = Math.max(0, Math.min(Number(input.max) || 0, Math.floor(Number(input.value) || 0)));
+  return { block: input.dataset.block, amount };
+}
+
+/** It answered, for the roll to come: the effect armed with its number - or, none typed, neither, whatever an earlier window had left. */
+function rollAmountChanges(actor, said, triggers = []) {
+  const armed = new Set([...(actor.system.armedTalents ?? []), ...triggers]);
+  if (said.amount > 0) armed.add(said.block); else armed.delete(said.block);
+  return { "system.armedTalents": [...armed], [`flags.${SCOPE}.rollAmount`]: (said.amount > 0) ? said.amount : null };
+}
+
+/** How many times over an Adaptation Point counts on this roll, and by what: Earthling Genes (3)'s Signature Techniques, Genetic Focus: Arcosian (3)'s Tail Attack. */
+function adaptationTimes(actor, { slot = null, signatureRoll = false, tailRoll = false } = {}) {
+  const slots = actor?.system?.effects?.slots ?? {};
+  const by = (slot !== "wound") ? "" : (signatureRoll && (slots["earthlingGenes.signatureWound"] === true)) ? "Earthling Genes"
+    : (tailRoll && (slots["focusArcosian.tailWound"] === true)) ? "Genetic Focus: Arcosian" : "";
+  return { times: by ? 2 : 1, by };
+}
+
+/**
+ * Artificial Warrior (2): the Adaptation Points typed in the roll's window, spent. How many. Asked only where no window of this roll could say.
+ */
 async function spendAdaptation(actor, what) {
   const held = Number(actor?.system?.resources?.adaptation?.stacks) || 0;
+  const said = actor?.getFlag?.(SCOPE, "rollAmount");
+  const typed = (said !== null) && (said !== undefined) && Number.isFinite(Number(said));
+  if (typed) await requestActorUpdate(actor, { [`flags.${SCOPE}.rollAmount`]: null });
   if (held <= 0) return 0;
-  const spent = Math.min(held, await askPlayerAmount(actor, `${actor.name}: Artificial Warrior - ${what}`, held,
+  const spent = Math.min(held, typed ? Math.max(0, Number(said)) : await askPlayerAmount(actor, `${actor.name}: Artificial Warrior - ${what}`, held,
     `Adaptation Points (1(T) each)`, { note: adaptationNote(held) }));
   if (spent <= 0) return 0;
   await setResource(actor, "adaptation", held - spent);
@@ -11477,7 +11528,7 @@ function triggerPreview(actor, entry, slot, context = {}) {
 function livePreview(actor, formula, combatRoll, slot, previews, element, triggerName = "trigger") {
   const ticked = [...element.querySelectorAll(`input[name="${triggerName}"]:checked`)].map(input => previews[input.value]).filter(Boolean);
   // One for a roll of its own alone (`data-slot`) - Balanced Defender's Defense Value on the Dodge, not a Parry's Strike.
-  const spent = [...element.querySelectorAll("[data-spend]")].filter(input => (input.tagName !== "SELECT")
+  const spent = [...element.querySelectorAll("[data-spend]")].filter(input => (input.tagName !== "SELECT") && !input.closest?.("[hidden]")
     && (!input.dataset.slot || (input.dataset.slot === slot))).map(input => {
     const count = (input.type === "checkbox") ? (input.checked ? 1 : 0)
       : Math.max(0, Math.min(Number(input.max) || Infinity, Number(input.value) || 0));
@@ -11512,7 +11563,7 @@ export async function prepareRoll(actor, effects, title, hint = "",
                                     combatRoll = false, attackingManeuver = false,
                                     difficulties = false, senses = [], formula = null, offerWilling = true,
                                     pick = null, boxes = [], slot = null, top = "", confirmLabel = null, spend = "",
-                                    heartbeat = false, woundLayout = null } = {}) {
+                                    heartbeat = false, woundLayout = null, amountTimes = 1 } = {}) {
   // Heartbeat: the first roll of a Maneuver's card - its Strike, a Clash's side (the user's).
   const heartbeatPart = heartbeat ? heartbeatSection(actor) : "";
   // What each offered effect would do to this roll, worked out before it is ticked - so the box shows it the moment it is
@@ -11521,12 +11572,13 @@ export async function prepareRoll(actor, effects, title, hint = "",
     ? Object.fromEntries(effects.map(entry => [entry.blockId, triggerPreview(actor, entry, slot, { attackingManeuver })]))
     : {};
   // One set Automatic on its button: ticked already (automaticTicked).
-  const rows = effects.map(entry => `
+  // One that spends by the number has it on its row, in place of the box (rollAmountOf).
+  const rows = effects.map(entry => { const amount = rollAmountOf(actor, entry, amountTimes); return amount ? rollAmountRow(entry, amount) : `
     <label class="dbu-respond-option"${triggerTip(entry)}>
       <input type="checkbox" name="trigger" value="${entry.blockId}"${automaticTicked(entry)}/>
       <span class="dbu-respond-name">${Handlebars.escapeExpression(entry.sourceName)}</span>
       <span class="dbu-respond-source">${Handlebars.escapeExpression(triggerText(entry))}</span>
-    </label>`).join("");
+    </label>`; }).join("");
 
   // A Karmic Effect is an effect like any other, so it belongs in the same dialog - it
   // simply costs a Karma Point where the rest are free. Kept in its own group with the
@@ -11675,6 +11727,7 @@ export async function prepareRoll(actor, effects, title, hint = "",
             (input.type === "checkbox") ? input.checked : (input.tagName === "SELECT") ? input.value
               : Math.max(0, Math.min(Number(input.max) || Infinity, Number(input.value) || 0))])),
           triggers: [...dialog.element.querySelectorAll('input[name="trigger"]:checked')].map(input => input.value),
+          rollAmount: readRollAmount(dialog.element),
           willing: dialog.element.querySelector('input[name="willing"]')?.checked ?? null,
           karmic: dialog.element.querySelector('input[name="karmic"]:checked')?.value ?? null,
           difficulty: dialog.element.querySelector('select[name="difficulty"]')?.value ?? "",
@@ -11699,6 +11752,7 @@ export async function prepareRoll(actor, effects, title, hint = "",
   if (chosen.triggers.length) {
     changes["system.armedTalents"] = [...new Set([...actor.system.armedTalents, ...chosen.triggers])];
   }
+  if (chosen.rollAmount) Object.assign(changes, rollAmountChanges(actor, chosen.rollAmount, chosen.triggers));
   // Written even when it is being turned back off: the reader may have armed it from
   // the sheet and changed their mind here, and leaving it set would spend it silently.
   // Null means the dialog never asked, and then it is left exactly as it was.
@@ -12081,7 +12135,8 @@ async function respondDialog(message, respondable, { initials = new Map(), check
             : option(`instant-${actor.id}`, maneuver.id, maneuver.name, maneuver.source, false, "")
         ).join("");
 
-    const triggers = relevantTriggers(actor, message, "response");
+    // What is spent by the number on a Combat Roll is one's own defence's here - the attacker's is in their Strike's window.
+    const triggers = relevantTriggers(actor, message, "response").filter(entry => answersAttack || !rollAmountOf(actor, entry));
     // Shown with what it answers (the user's, 2026-12-05): Direct Hit's with Direct Hit, Guard's or Direct Hit's with either, the Defend's
     // with the Defend Maneuver - the rest always.
     const triggerWhen = effect => {
@@ -12105,12 +12160,12 @@ async function respondDialog(message, respondable, { initials = new Map(), check
             <span class="dbu-respond-source">${Handlebars.escapeExpression(triggerText(effect))}</span>
           </label>`;
     const triggerRows = triggers.filter(askable).length
-      ? triggers.filter(askable).map(effect => `
+      ? triggers.filter(askable).map(effect => { const amount = rollAmountOf(actor, effect); return amount ? rollAmountRow(effect, amount, `trigger-amount-${actor.id}`) : `
           <label class="dbu-respond-option"${triggerTip(effect)}${triggerWhen(effect) ? ` data-dw-when="${triggerWhen(effect)}"` : ""}>
             <input type="checkbox" name="trigger-${actor.id}" value="${effect.blockId}"${automaticTicked(effect)}/>
             <span class="dbu-respond-name">${Handlebars.escapeExpression(effect.sourceName)}</span>
             <span class="dbu-respond-source">${Handlebars.escapeExpression(triggerText(effect))}</span>
-          </label>`).join("")
+          </label>`; }).join("")
       : `<p class="dbu-respond-note">Nothing applies here.</p>`;
 
     // Karmic Effects sit beside the Counters and Instants rather than inside the
@@ -12442,13 +12497,15 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     const guardBox = element.querySelector(`input[name="counterGuard-${id}"]`);
     const counterGuard = guardBox?.checked ?? false;
     const { evilGuard, evilLower } = readEvilGuard(element, id);
+    const rollAmount = readRollAmount(element, `trigger-amount-${id}`);
     const summary = [counter ? `${String(picked?.textContent ?? "").trim()}${defendOption ? ` (${optionText})` : ""}` : "",
-      balanced ? "Balanced Defender" : "", counterGuard ? name(guardBox) : "", evilGuard ? `Power of Evil (${evilGuard})` : "", ...triggers.map(name), karma ? name(karmaInput) : ""].filter(Boolean).join(" &middot; ");
+      balanced ? "Balanced Defender" : "", counterGuard ? name(guardBox) : "", evilGuard ? `Power of Evil (${evilGuard})` : "",
+      rollAmount?.amount ? `${name(element.querySelector(`input[name="trigger-amount-${id}"]`))} (${rollAmount.amount})` : "", ...triggers.map(name), karma ? name(karmaInput) : ""].filter(Boolean).join(" &middot; ");
     return {
       actor, counter, instant: null, defendOption,
       flareFoundation: element.querySelector(`select[name="flareFoundation-${id}"]`)?.value || "energy",
       willing: element.querySelector(`input[name="willing-${id}"]`)?.checked ?? null,
-      karma, triggers: triggers.map(input => input.value), balanced, counterGuard, evilGuard, evilLower,
+      karma, triggers: triggers.map(input => input.value), balanced, counterGuard, evilGuard, evilLower, rollAmount,
       heartbeat: element.querySelector(`select[name="heartbeat-${id}"]`)?.value ?? "",
       convert: Math.max(0, Math.min(Number(element.querySelector(`input[name="convert-${id}"]`)?.max) || 0,
         Number(element.querySelector(`input[name="convert-${id}"]`)?.value) || 0)),
@@ -12524,6 +12581,11 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
       // Hidden, unticked: the roll's box and the Defend's price read every box ticked, and read() only those shown.
       if (row.hidden) for (const input of row.querySelectorAll("input:checked")) input.checked = false;
     }
+
+    // What is spent by the number on a Combat Roll, only with an answer that rolls one: none with Direct Hit or Guard, nor with a Counter that
+    // is no defence - it would wait for the next roll, whatever that was.
+    const evading = counter === "dodge" || String(counter ?? "").startsWith("ua:") || (getManeuver(counter ?? "")?.cancelCharge === true);
+    for (const row of element.querySelectorAll("[data-roll-amount]")) row.hidden = !(evading || (defending && !["directHit", "guard"].includes(option ?? "")));
 
     // Each Defend option priced again with the Effects ticked (Legacy of the Scholars', Martial Artist's) - Guard Down and the attack's
     // Energy Charges in it always (defendPrice).
@@ -12630,6 +12692,8 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
         if (evilBox && initial.evilGuard) evilBox.value = String(Math.min(Number(evilBox.max) || 0, initial.evilGuard));
         const evilLowerBox = element.querySelector(`input[name="evilLower-${id}"]`);
         if (evilLowerBox && initial.evilLower) evilLowerBox.checked = true;
+        const amountBox = element.querySelector(`input[name="trigger-amount-${id}"]`);
+        if (amountBox && initial.rollAmount?.amount) amountBox.value = String(Math.min(Number(amountBox.max) || 0, initial.rollAmount.amount));
         const willing = element.querySelector(`input[name="willing-${id}"]`);
         if (willing && (initial.willing !== null) && (initial.willing !== undefined)) willing.checked = initial.willing;
         const convert = element.querySelector(`input[name="convert-${id}"]`);
@@ -15085,6 +15149,9 @@ async function applyResponses(message, chosen, attack) {
       });
     }
 
+    // And what was typed for its roll, in its place.
+    if (choice.rollAmount) await choice.actor.update(rollAmountChanges(choice.actor, choice.rollAmount));
+
     // A Karmic Effect pays for itself: the cost is the effect rather than a separate
     // step, so choosing one here is what spends the Karma Point.
     if (choice.karma) await applyKarmic(message, choice.actor, choice.karma);
@@ -15766,7 +15833,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // Natural Result of 9, no Critical and no Botch.
   let lingering = (answered?.slots?.["lingering.nine"] === true) && ["strike", "dodge"].includes(slot)
     && await spendActions(actor, 1, "counter");
-  // Artificial Warrior (2): ticked in the window - how many Adaptation Points, asked; 1(T) on this Combat Roll's Dice Score each.
+  // Artificial Warrior (2): how many Adaptation Points, typed in the window; 1(T) on this Combat Roll's Dice Score each.
   const adapted = (answered?.slots?.["adaptationSpend.roll"] === true) ? await spendAdaptation(actor, "this Combat Roll") : 0;
   // Power of the Bottle (4), Mad Dog Attack (6)(7): stacks spent on this roll, 1(T) each - how many, asked.
   const stacked = (collect && combatRoll) ? await stacksOnRoll(actor, slot, attackingManeuver) : null;
@@ -15792,9 +15859,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   }
   // Earthling Genes (3): "Double the bonus to the Wound Rolls of your Signature Techniques from your Adaptation Points."
   // And Genetic Focus: Arcosian (3)'s: "Double the bonus to your Wound Rolls of your Tail Attack from your Adaptation Points."
-  const doubledBy = (slot !== "wound") ? ""
-    : (signatureRoll && (actor.system.effects?.slots?.["earthlingGenes.signatureWound"] === true)) ? "Earthling Genes"
-    : (tailRoll && (actor.system.effects?.slots?.["focusArcosian.tailWound"] === true)) ? "Genetic Focus: Arcosian" : "";
+  const { by: doubledBy } = adaptationTimes(actor, { slot, signatureRoll, tailRoll });
   const adaptDoubled = Boolean(doubledBy);
   if (adapted) parts.push({ label: `Adaptation Points (${adapted})${adaptDoubled ? ` x2 (${doubledBy})` : ""}`,
     value: adapted * Math.max(1, Number(actor.system.tierOfPower) || 1) * (adaptDoubled ? 2 : 1) });
@@ -17738,7 +17803,10 @@ async function clashStage(message, actor) {
   const bump = adversaryBumpOpen(actor, opened);
   // Skilled Ogre (3): an Oni's Skill Bonus for theirs, within their Area of Rule - a box, once a Round theirs.
   const ogre = ogreLendOpen(actor, opened, picked);
-  const ready = await prepareRoll(actor, [], `${actor.name}: before the roll`, "",
+  // What is spent by the number on a Combat Roll, where this Clash is one (a Grapple Check, Strike against Strike).
+  const byNumber = kind.options?.(actor, { ...opened, ...answer }, actor.uuid)?.combatRoll
+    ? triggersFor(actor, ["combat-roll"]).filter(entry => rollAmountOf(actor, entry)?.most && requiresMet(actor, entry, { roll: true })) : [];
+  const ready = await prepareRoll(actor, byNumber, `${actor.name}: before the roll`, "",
     { urgent: Boolean(opened.urgent), senses,
       heartbeat: true,
       boxes: [...(thief ? [{ name: "thief", label: `Thief: a stack of Tension, +${thief}`,
@@ -39442,10 +39510,10 @@ function answerOf(choice) {
   const answer = { counter: choice.counter ?? null, instant: choice.instant ?? null, defendOption: choice.defendOption ?? null,
     flareFoundation: choice.flareFoundation ?? "energy", willing: choice.willing ?? null, karma: choice.karma ?? null,
     triggers: choice.triggers ?? [], convert: Number(choice.convert) || 0, balanced: Boolean(choice.balanced), counterGuard: Boolean(choice.counterGuard),
-    evilGuard: Number(choice.evilGuard) || 0, evilLower: Boolean(choice.evilLower), summary: choice.summary ?? "",
+    evilGuard: Number(choice.evilGuard) || 0, evilLower: Boolean(choice.evilLower), rollAmount: choice.rollAmount ?? null, summary: choice.summary ?? "",
     windowMoments: choice.windowMoments ?? [] };
   const something = answer.counter || (answer.instant && (answer.instant !== "none")) || answer.triggers.length || answer.karma
-    || answer.willing || answer.balanced || answer.counterGuard || answer.evilGuard;
+    || answer.willing || answer.balanced || answer.counterGuard || answer.evilGuard || answer.rollAmount?.amount;
   return something ? answer : null;
 }
 
@@ -42294,6 +42362,7 @@ async function woundStage(message, attack, { missed = false } = {}) {
       // The Strike's shape (the user's): what they have, whom it hit, the Wound in its box with its Damage Category - known
       // before the dice, as the Wound is not - and the Effects.
       slot: "wound",
+      amountTimes: adaptationTimes(attacker, { slot: "wound", tailRoll: attack.maneuverId === "tail-attack", signatureRoll: effectSignature(attacker, attack) }).times,
       top: `${resourceLine(attacker)}${rollAttackLine(attack, "Hit")}`,
       combatRoll: true,
       attackingManeuver: true,

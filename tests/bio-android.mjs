@@ -131,6 +131,38 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      resourceCeiling(def, { system: pursuit }), resourceCeiling(def, { system: survivor }), survivor.effects.slots["adaptationSpend.hit"]],
     [2, T, T, T, [T, T, T], true, 4, 3, true]);
   const CH = read("module", "chat.mjs");
+  // (2): how many, typed on its row of the roll's window - no window of its own as it is rolled (the owner's, 2027-01-03).
+  {
+    const cutOut = name => { const at = CH.search(new RegExp(`(export )?(async )?function ${name}\\(`)); return CH.slice(at, CH.indexOf("\n}\n", at) + 2).replace("export ", ""); };
+    let asked = 0;
+    const B = new Function("SCOPE", "Handlebars", "triggerTip", "requestActorUpdate", "setResource", "askPlayerAmount", "adaptationNote",
+      `${["rollAmountOf", "rollAmountRow", "readRollAmount", "rollAmountChanges", "adaptationTimes", "spendAdaptation"].map(cutOut).join("\n")}
+       return { rollAmountOf, rollAmountRow, readRollAmount, rollAmountChanges, adaptationTimes, spendAdaptation };`)("dbu-ttrpg", { escapeExpression: text => String(text) }, () => "",
+      async (who, changes) => { who.flag = changes["flags.dbu-ttrpg.rollAmount"]; }, async (who, name, stacks) => { who.system.resources[name].stacks = stacks; }, async () => { asked++; return 1; }, () => "");
+    const entry = { blockId: "aw#1", sourceName: "Artificial Warrior", program: compile(getTrait("artificial-warrior").script.slice(getTrait("artificial-warrior").script.indexOf("# (2)"))).program };
+    const who = (stacks, flag = null, armed = [], slots = {}) => ({ flag, getFlag() { return this.flag; }, system: { tierOfPower: 3, armedTalents: armed, resources: { adaptation: { stacks } }, effects: { slots } } });
+    const row = B.rollAmountRow(entry, B.rollAmountOf(who(4), entry));
+    check("Artificial Warrior (2): a number on its row, no box - up to those held, 1(T) each in the roll's box; none held, no row; any other effect, its box",
+      [/type="number"[^>]*data-block="aw#1" data-spend="amount:aw#1" data-per="3"/.test(row), row.includes('min="0" max="4"'), row.includes("checkbox"), B.rollAmountRow(entry, B.rollAmountOf(who(0), entry)),
+       B.rollAmountOf(who(4), { program: { blocks: [] } })], [true, true, false, "", null]);
+    check("... twice over on the Wound Rolls that double it, shown so", [B.adaptationTimes(who(4, null, [], { "earthlingGenes.signatureWound": true }), { slot: "wound", signatureRoll: true }).times,
+      B.adaptationTimes(who(4, null, [], { "earthlingGenes.signatureWound": true }), { slot: "strike", signatureRoll: true }).times,
+      B.adaptationTimes(who(4, null, [], { "focusArcosian.tailWound": true }), { slot: "wound", tailRoll: true }).times, B.rollAmountOf(who(4), entry, 2).each], [2, 1, 2, 6]);
+    const window = (value, hidden = false) => ({ querySelectorAll: () => [{ value, max: "4", dataset: { block: "aw#1" }, closest: () => (hidden ? {} : null) }] });
+    check("... read off the window, held to the most; hidden - nothing rolled - or not drawn, nothing answered",
+      [B.readRollAmount(window("9")), B.readRollAmount(window("2", true)), B.readRollAmount({ querySelectorAll: () => [] })], [{ block: "aw#1", amount: 4 }, null, null]);
+    check("... armed with its number beside what was ticked; none typed, neither - what an earlier window left gone",
+      [B.rollAmountChanges(who(4, null, ["x"]), { block: "aw#1", amount: 2 }, ["y"]), B.rollAmountChanges(who(4, 3, ["aw#1", "x"]), { block: "aw#1", amount: 0 })],
+      [{ "system.armedTalents": ["x", "y", "aw#1"], "flags.dbu-ttrpg.rollAmount": 2 }, { "system.armedTalents": ["x"], "flags.dbu-ttrpg.rollAmount": null }]);
+    const typed = who(4, 3), fewer = who(2, 3), none = who(4);
+    check("... spent as it is rolled, nothing asked, its number gone with it; asked only where no window could say",
+      [await B.spendAdaptation(typed, ""), typed.system.resources.adaptation.stacks, typed.flag, await B.spendAdaptation(fewer, ""), asked, await B.spendAdaptation(none, ""), asked], [3, 1, null, 2, 0, 1, 1]);
+    check("wired: the Strike's, the Wound's and a Combat Roll Clash's window, and Declare Defense - there only with an answer that rolls one",
+      [CH.includes("return amount ? rollAmountRow(entry, amount) : `"), CH.includes("return amount ? rollAmountRow(effect, amount, `trigger-amount-${actor.id}`) : `"),
+       CH.includes("if (chosen.rollAmount) Object.assign(changes, rollAmountChanges(actor, chosen.rollAmount, chosen.triggers));"),
+       CH.includes("if (choice.rollAmount) await choice.actor.update(rollAmountChanges(choice.actor, choice.rollAmount));"), CH.includes("rollAmount: choice.rollAmount ?? null"),
+       CH.includes('row.hidden = !(evading || (defending && !["directHit", "guard"].includes(option ?? "")));'), CH.includes("const ready = await prepareRoll(actor, byNumber,")], Array(7).fill(true));
+  }
   check("wired: the Combat Roll's Adaptation Points asked and on its Dice Score; the hit's on the Damage Reduction; the two new Moments fired",
     [CH.includes('const adapted = (answered?.slots?.["adaptationSpend.roll"] === true) ? await spendAdaptation(actor, "this Combat Roll") : 0;'),
      CH.includes("const adapt = (hit || attack.absolute) ? await adaptationReductionFor(target, attack, uuid) : { value: 0, step: 0, soak: 0 };"),

@@ -300,6 +300,9 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2027-01-03 (Ivo's Claude):** Artificial Warrior (2)'s Adaptation Points typed on its row (chat.mjs `rollAmountOf`, `rollAmountRow`, `readRollAmount`, the flag
+  `rollAmount`): another effect that spends by the number on a Combat Roll goes in `rollAmountOf`. Played in the simulator but the Clash's window. Still asked in a
+  window of their own as the roll is made: Yardrat Genes (2) (an Ally's), `STACKS_ON_ROLL` (Toppling, Ferocity, Speed Blitz) and Divine Energy (2).
 - **2027-01-02 (Ivo's Claude):** what says "when you make (use) an Attacking Maneuver" or "if you target" moved from the Wound's window to the attack
   window (chat.mjs postAttackOffers; RULINGS, The attack window). New and general: an offer's `mostOf` / `mostCap` (an amount whose most follows the Ki Point
   Cost as the window is answered, maneuvers.mjs paintMosts). Played in the simulator but Controlled Dark Ki (5), Golden Beast (5) and Monstrous Ascension (4),
