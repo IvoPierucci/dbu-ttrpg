@@ -300,6 +300,8 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2027-01-02 (Ivo's Claude, the review's chat):** 0.3.89 gone over again, played in the simulator: Tides of Time, Light Consumption (1)'s Light Dependent half, Divine Ki in a Duel and a
+  United Attack (`paidAsAttack`), Combat Recovery twice in a Round, Life Points over a Maximum taken. Stopped by the owner before two clean passes in a row.
 - **2027-01-01 (Ivo's Claude, the review's chat):** in 0.3.89. Divine Halo. New and general: `area.orAnotherTarget`, `area.again`, `unique.actionLess`, `combatRecovery.quarterSurgency`,
   `combatRecovery.alliesRegain`, `exploit.onEnterMelee`, `exploit.techniqueOf.<transformation>`, `size.asGigantic`, `kiEntity.held` (bubble.mjs); `usingTechniqueOf(id)`; `recoveryAsIf(n, noExploit)`;
   headers `chosenTechniqueGives:` (a Disadvantage on the Technique a Trait chose) and `standsFor: <maneuver> <actions>` (a Maneuver that is another one, made its way). The table's: whether the one more
