@@ -46286,7 +46286,7 @@ async function submitDuelWager(message, actor) {
   // The side's roll, before the wagers: whose dice they are - the attacker's or the Initiator's.
   const roller = fromUuidSync((side === "attacker") ? attack.attackerUuid : attack.duel.initiatorUuid);
   const formula = roller ? formulaHtml({ base: DBUCharacterData.BASE_DIE,
-    dice: [{ label: "Extra Dice (Tier of Power)", formula: roller.system.dice.extra.formula }],
+    dice: duelDice(attack, side),
     parts: [...duelSideRows(attack, side), ...duelClashBonus(roller)] }) : "";
   const asked = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
@@ -46356,6 +46356,23 @@ function duelSideWager(attack, side) {
 }
 
 /**
+ * "Any Tier of Power Extra Dice that would be applied to the Wound Roll of the Initiating Attack are also applied to the Duel Clash": each side's own attack
+ * in it - as many times as its Wound Roll has them (Super Saiyan Form's once more, Impediment's once less, Branded's against the other side), for the roll
+ * and its window. A Power Duel has no attack: every Combat Roll's.
+ */
+function duelDice(attack, side) {
+  const roller = fromUuidSync((side === "attacker") ? attack.attackerUuid : attack.duel.initiatorUuid);
+  const other = fromUuidSync((side === "attacker") ? attack.duel.initiatorUuid : attack.attackerUuid);
+  if (!roller) return [];
+  const kind = attack.duel.initiating?.kind;
+  const signature = (side === "attacker") ? effectSignature(roller, attack) : (kind === "technique");
+  const roll = ((side === "defender") && (kind === "power")) ? null : "wound";
+  const times = extraTimes(roller, roll, signature), formula = tierDice(roller, roll);
+  return [...Array.from({ length: Math.max(0, 1 + times) }, (each, n) => ({ label: n ? "Extra Dice (Tier of Power), again" : "Extra Dice (Tier of Power)", formula })),
+    ...(roll ? sufferingDice(roller, [other], roll).map(part => ({ label: part.label, formula: part.dice })) : [])].filter(group => group.formula);
+}
+
+/**
  * "Any reductions to the Critical Target of the Initiating Attack's Wound Roll are also applied to a Duel Clash" - each side's own attack in it: its
  * Profile's, and what its maker's effects take off a Wound Roll's (rollSide's `combatShift`), to the least it may be. Null where nothing lowers it.
  */
@@ -46387,11 +46404,11 @@ async function rollDuelClash(message, attack) {
     .map(entry => ({ label: `Ki Wager (${entry.name})`, value: entry.amount }));
   const [mine, theirs] = await Promise.all([
     rollSide(attacker, [...duelSideRows(attack, "attacker"), ...wagers("attacker"), ...duelClashBonus(attacker)], {
-      extraDice: attacker.system.dice.extra.formula, criticalDice: attacker.system.dice.critical.formula,
+      extraDice: duelDice(attack, "attacker"), criticalDice: attacker.system.dice.critical.formula,
       criticalTarget: duelCriticalTarget(attacker, { profile: profileFor(attack)?.woundCriticalTarget, foundation: attack.foundation,
         armed: Boolean(attack.weapon && !attack.weapon.unarmed), signature: effectSignature(attacker, attack) }) }),
     rollSide(initiator, [...duelSideRows(attack, "defender"), ...wagers("defender"), ...duelClashBonus(initiator)], {
-      extraDice: initiator.system.dice.extra.formula, criticalDice: initiator.system.dice.critical.formula,
+      extraDice: duelDice(attack, "defender"), criticalDice: initiator.system.dice.critical.formula,
       criticalTarget: (duel.initiating?.kind === "power") ? null : duelCriticalTarget(initiator, { profile: duel.initiating?.woundCriticalTarget,
         foundation: duel.initiating?.foundation, signature: duel.initiating?.kind === "technique" }) })
   ]);

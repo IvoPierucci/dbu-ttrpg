@@ -1793,6 +1793,16 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        target({ system: { criticalTarget: 10, effects: { slots: { "criticalTarget.wound.energy": { add: -1 }, "criticalTarget.signature.wound": { add: -1 } } } } }, { foundation: "energy", signature: true })],
       [8, 7, null, 5, 5, 8]);
   }
+  // And its Extra Dice, as many times as that Wound Roll has them - the same for its window.
+  {
+    const part = name => CHS.slice(CHS.indexOf(`function ${name}(`), CHS.indexOf("\n}\n", CHS.indexOf(`function ${name}(`)) + 2);
+    const dice = new Function("fromUuidSync", "effectSignature", "sufferingDice", "extraTimes", `${part("tierDice")}\n${part("duelDice")}\nreturn duelDice;`);
+    const roller = { system: { dice: { extra: { formula: "1d10" }, extraWound: { formula: "1d12" } } } };
+    const count = (times, side, kind) => dice(() => roller, () => false, () => [], (who, roll) => times[roll ?? "any"] ?? 0)({ duel: { initiating: { kind } } }, side).map(group => group.formula).join("+");
+    check("a Duel Clash's Extra Dice: the Wound Roll's, once more or none as it has them; a Power Duel's side, every Combat Roll's - in the roll and in its window",
+      [count({}, "attacker", "profile"), count({ wound: 1 }, "attacker", "profile"), count({ wound: -1 }, "defender", "technique"), count({ wound: 1 }, "defender", "power"), (CHS.match(/duelDice\(attack, (side|"attacker"|"defender")\)/g) ?? []).length],
+      ["1d12", "1d12+1d12", "", "1d10", 4]);
+  }
   // What an attack owes is on the attack: one called off leaves nothing behind (found 2027-01-02). And a stack the attack owes Battle Born with is spent.
   const { ownFreeStacks } = await import(modUrl("effects/conditions.mjs"));
   const owing = (owed, bag) => ({ system: { resources: bag }, getFlag: (scope, key) => (key === "battleBornOwed") ? owed : undefined });
