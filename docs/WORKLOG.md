@@ -300,13 +300,13 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2027-01-01 (Ivo's Claude, the review's chat):** Divine Halo. New and general: `area.orAnotherTarget`, `area.again`, `unique.actionLess`, `combatRecovery.quarterSurgency`,
+- **2027-01-01 (Ivo's Claude, the review's chat):** in 0.3.89. Divine Halo. New and general: `area.orAnotherTarget`, `area.again`, `unique.actionLess`, `combatRecovery.quarterSurgency`,
   `combatRecovery.alliesRegain`, `exploit.onEnterMelee`, `exploit.techniqueOf.<transformation>`, `size.asGigantic`, `kiEntity.held` (bubble.mjs); `usingTechniqueOf(id)`; `recoveryAsIf(n, noExploit)`;
   headers `chosenTechniqueGives:` (a Disadvantage on the Technique a Trait chose) and `standsFor: <maneuver> <actions>` (a Maneuver that is another one, made its way). The table's: whether the one more
   Character is in reach, an Opponent entering your Melee Range by what is no Movement Maneuver. Played in the simulator with Power of Destruction (2027-01-02): not the map, nor several players.
-- **2027-01-01 (Ivo's Claude, the review's chat):** Power of Destruction. New and general: `life.maxLost` (Maximum Life taken, after a Minion's division), `life.thresholdMax` (the Maximum before it: what the Health Thresholds are read against), `wound.minimumNatural`, `surging.everyFocus`
+- **2027-01-01 (Ivo's Claude, the review's chat):** in 0.3.89. Power of Destruction. New and general: `life.maxLost` (Maximum Life taken, after a Minion's division), `life.thresholdMax` (the Maximum before it: what the Health Thresholds are read against), `wound.minimumNatural`, `surging.everyFocus`
   (`isFocusOf`, allies.mjs: ask it, never the `surgingFocus` flag), `profile.<id>.divineHalf` (`divineCostLess`), `firstDamaged` (once an attack), a Clash's `lifeLossLost` and `destroys`. Headless only.
-- **2027-01-01 (Ivo's Claude, the review's chat):** a review of 48726097..0.3.88, four passes: each change against its text, who else reads or calls it, how it is paid and given back, and the
+- **2027-01-01 (Ivo's Claude, the review's chat):** in 0.3.89. a review of 48726097..0.3.88, four passes: each change against its text, who else reads or calls it, how it is paid and given back, and the
   owner's answers of 2026-12-27 where else they apply. For whoever writes code: what of an
   attack's price is no Ki Point Cost is `apartFromKiCost(declared)` (the wager in Ki, `wagerPaidInKi`, and `kiSpent`), never `kiWager` by itself; `asAllOut` is asked again once the price is
   settled; an effect's "spend x Ki Points" made a Maneuver says `kiSpent: true` in its file; `pilotedVehicle` (vehicle-crew.mjs) and `pilotedBy` (vehicles.mjs) are the same question, changed together. Headless only, nothing tried in Foundry or the simulator.
