@@ -1585,7 +1585,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("only the Counters held - Defend's alone, none of the catalogue's other Counters", [offeredHere.includes("defend"),
     offeredHere.length, CHM.counterManeuvers().length > 3], [true, 1, true]);
   check("not what answers something else: the Blockade but on a Movement, the Sudden Stop but while moved, never the Exploit nor Duel Escape",
-    CHAT.includes("const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && !maneuver.divineMuscle && (!maneuver.blockade || canBlock)"),
+    CHAT.includes("const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && !maneuver.divineMuscle && (maneuver.id !== \"tides-of-time\") && (!maneuver.blockade || canBlock)"),
     true);
   check("Effects: none set Automatic; using a Counter's (shown once one is picked, its `requires` with the one it names) and being targeted's",
     [CHAT.includes("const askable = effect => !automatic.has(effect.blockId);"),
@@ -1656,7 +1656,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHAT.includes("if (redo) return runRedo(message, redo);"), CHAT.includes('return (effect.trait || !String(effect.key ?? "").startsWith("karmic-")') ||
      CHAT.includes('|| ["karmic-boost", "karmic-chance"].includes(effect.key));')], [true, true, true, true]);
   check("Divine Muscle answers being hit, not a declared attack; Tides of Time and Instant Transmission: Saviour Counters of Apply effects",
-    [CHAT.includes("!maneuver.divineMuscle && (!maneuver.blockade || canBlock)"), CHAT.includes('if ((choice.man === "tides") && entry.tides) {'),
+    [CHAT.includes("!maneuver.divineMuscle && (maneuver.id !== \"tides-of-time\") && (!maneuver.blockade || canBlock)"), CHAT.includes('if ((choice.man === "tides") && entry.tides) {'),
      CHAT.includes("if (clash.winEffects.saviour) return settleSaviour(message, clash, challenger);"),
      CHAT.includes("if (own.saviour?.pending || (own.disarming === \"clash\")) return true;")], [true, true, true, true]);
   // Nothing read before it is declared (Declare Defense's build did - every character "could not be read"), in each of its functions.

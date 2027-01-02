@@ -11847,8 +11847,8 @@ async function respondDialog(message, respondable, { initials = new Map(), check
     // The Intervene answers an Ally being hit, not this declaration (the user's): offered on the card once one is.
     // Not what answers something else (the user's, 2026-12-05): the Blockade a Movement - only where one is to block - the Sudden Stop
     // being moved - only while it is - the Exploit an opening, and Duel Escape the attacker's own, from its card (a Duel is still yours).
-    // Divine Muscle answers being hit (the user's, 2026-12-05): Apply effects', once the hit lands.
-    const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && !maneuver.divineMuscle && (!maneuver.blockade || canBlock)
+    // Divine Muscle and Tides of Time answer being hit (the user's, 2026-12-05): Apply effects', once the hit lands.
+    const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && !maneuver.divineMuscle && (maneuver.id !== "tides-of-time") && (!maneuver.blockade || canBlock)
       && (!maneuver.suddenStop || canStop);
     const counterChoices = [...counterManeuvers(actor).filter(maneuver => godListed(actor, maneuver) && (maneuver.id !== "intervene")
       && answersHere(maneuver)),
